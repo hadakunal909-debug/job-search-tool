@@ -288,8 +288,10 @@ EXTRA_TOUCHES = {
     "test_add_board_api":      ("extension/",),
     # The sign-in pages and the migration they depend on are not reachable from imports.
     "test_auth":               ("templates/", "MIGRATION_auth.sql"),
-    # The job wall is a template and a stylesheet the import walk cannot see.
-    "test_home_jobs":          ("templates/", "static/style.css"),
+    # The job wall is a template, a stylesheet and a layout file the import walk cannot see;
+    # the suite imports the layout's builder through sys.path, which the walk cannot see either.
+    "test_home_jobs":          ("templates/", "static/style.css", "static/home_field.json",
+                                "scripts/build_home_field.py"),
     "test_resume_score":       ("resume_vocab.json", "resume_keywords.json"),
     "test_resume_keywords":    ("resume_keywords.json",),
 }

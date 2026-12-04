@@ -744,30 +744,38 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
 .home-foot a{color:var(--text-secondary)}
 
 
-/* THE JOB FIELD (_showcase.html wall()). Real postings in three sizes, scattered over the
-   panel at spots web._wall_layout draws once, none in a row or a lane with another (owner,
-   2026-12-04: columns "look like they're in a queue"). The whole strip drifts up, and each
-   card bobs on its own beat inside its spot, so no two cards move in step.
-     The strip starts at the panel's left edge and runs past the screen's right one, so only
-   the edge of the screen ever cuts a card, never the side beside the headline. It is
-   drawn twice and travels exactly half the track, one drawing's height, so the loop wraps
-   without a jump. Its spots are packed at each size's TALLEST card, which is why the title and
-   each fact below are clamped: a card taller than its spot could touch the one beneath it.
+/* THE JOB FIELD (_showcase.html wall()). A collage of real postings covering the panel: four
+   sizes at random spots, each turned a degree or two, the ones laid later tucked over their
+   neighbours' edges (static/home_field.json; scripts/build_home_field.py says why it overlaps
+   -- the owner asked for no lines and no gaps, and only a collage has neither). The whole strip
+   drifts up and each card bobs on its own beat, so no two move in step; the card under the
+   pointer comes to the front, so a covered edge can always be read.
+     The strip starts at the panel's left edge and runs past the screen's right one, so only the
+   edge of the screen ever cuts a card, never the side beside the headline. It is drawn twice
+   and travels exactly half the track, one drawing's height, so the loop wraps without a jump,
+   and it starts a little way in, where the drawing above would have laid its overhang.
+     Every card fills a box the layout sized to the tallest it can render, which is why the
+   title and each fact are clamped and the verdict strip sits at the foot.
      Stops under the pointer and while a card has keyboard focus; never moves under reduced
    motion or on the sign-in pages. No Pause button, at the owner's direction. */
 .jwall{position:absolute;inset:0;overflow:hidden}
 .jfield{position:absolute;top:0;left:18px;transform-origin:0 0}
-.jtrack{animation:jw-rise var(--dur,180s) linear infinite}
+.jtrack{animation:jw-rise var(--dur,180s) linear calc(var(--dur,180s)*-.12) infinite}
 .jtile{position:relative}
-.jfloat{position:absolute;--k:1;
+.jfloat{position:absolute;--k:1;z-index:var(--z,1);transform:rotate(var(--r,0deg));
   animation:jw-bob var(--bd,8s) ease-in-out var(--bdl,0s) infinite alternate}
+.jfloat:hover,.jfloat:focus-within{z-index:1000}
+.jfloat .jcard{height:100%}
 .jfloat.is-s{--k:.92}
 .jfloat.is-l{--k:1.1}
+.jfloat.is-c{--k:.94}
 .jwall.is-still .jtrack,.jwall.is-still .jfloat{animation:none}
+.jwall.is-still .jtrack{transform:translateY(-12%)}
 .split-art:hover .jtrack,.split-art:hover .jfloat,
 .jwall:focus-within .jtrack,.jwall:focus-within .jfloat{animation-play-state:paused}
 @keyframes jw-rise{to{transform:translateY(-50%)}}
-@keyframes jw-bob{to{transform:translate(var(--bx,0),var(--by,0))}}
+@keyframes jw-bob{from{transform:rotate(var(--r,0deg))}
+  to{transform:rotate(var(--r,0deg)) translate(var(--bx,0),var(--by,0))}}
 /* The panel's top and bottom edges fade to the blue, so cards arrive and leave rather than
    being cut off, and the Sign In pill and the bar below sit on solid colour. */
 .split-art.is-wall::before,.split-art.is-wall::after{content:"";position:absolute;left:0;right:0;
@@ -777,7 +785,7 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
 .jw-bar{position:absolute;z-index:3;left:20px;right:20px;bottom:18px;display:flex;
   align-items:center;justify-content:space-between;gap:12px}
 .jw-note{margin:0;font-size:var(--text-xs);font-weight:600;color:#fff}
-@media (prefers-reduced-motion:reduce){.jtrack,.jfloat{animation:none}}
+@media (prefers-reduced-motion:reduce){.jtrack,.jfloat{animation:none}.jtrack{transform:translateY(-12%)}}
 
 /* One card: the employer and how fresh it is, the title, the place and pay, and a tinted strip
    holding the sponsorship verdict behind the same ticked box as the "Yes" -- the strip is the
@@ -794,10 +802,13 @@ a.jcard:hover{transform:translateY(-3px);
 a.jcard:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .jc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;
   height:20px}
-.jc-co{display:flex;align-items:center;gap:7px;min-width:0;font-size:calc(var(--text-xs)*var(--k,1));
+/* The employer side gives way to the date: a wide logo in a small card scales down rather than
+   running into "Posted yesterday". */
+.jc-co{display:flex;align-items:center;gap:7px;flex:0 1 auto;min-width:0;overflow:hidden;
+  font-size:calc(var(--text-xs)*var(--k,1));
   font-weight:600;color:var(--text-secondary)}
 .jc-co span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jc-logo{flex:none;height:18px;width:auto;max-width:80px;object-fit:contain;
+.jc-logo{flex:0 1 auto;min-width:0;height:18px;width:auto;max-width:80px;object-fit:contain;
   object-position:left center;border-radius:2px}
 .jc-logo.is-wide{max-width:110px}
 [data-theme="dark"] .jc-logo{background:var(--logo-plate);
@@ -810,7 +821,7 @@ a.jcard:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .jc-facts{display:flex;flex-wrap:wrap;gap:2px 10px;min-width:0;font-size:calc(var(--text-xs)*var(--k,1));
   color:var(--text-primary)}
 .jc-facts span{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jc-verdict{display:flex;align-items:center;gap:7px;margin:6px -14px 0;padding:8px 14px;
+.jc-verdict{display:flex;align-items:center;gap:7px;margin:auto -14px 0;padding:8px 14px;
   background:var(--verdict-bg);border-top:1px solid var(--verdict-line);color:var(--verdict-ink);
   font-size:calc(var(--text-2xs)*var(--k,1));font-weight:700}
 .jc-tick{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:5px;

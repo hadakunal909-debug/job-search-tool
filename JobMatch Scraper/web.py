@@ -25,7 +25,6 @@ import datetime
 import functools
 import collections
 import math
-import random
 
 import io
 import gzip as _gzip
@@ -2282,7 +2281,7 @@ def _rows_clear():
 # -- never pays for the corpus the way a cold feed does. No file yet means the example jobs in
 # _showcase.html instead, never a slow page.
 _HOME_JOBS_FILE = "home_jobs.json"   # not a _rows_stale() name, so /reload leaves it standing
-_HOME_JOBS_N = 36                    # one per spot on the field (_wall_layout)
+_HOME_JOBS_N = 56                    # at least one per spot on the field (_wall_layout)
 _HOME_JOBS_MIN = 12                  # fewer repeats a job too often, so keep the last pick
 _home_jobs_memo = {"stat": None, "jobs": []}
 _HOME_SKIP_FIELDS = frozenset(("healthcare", "construction", "education", "other"))
@@ -2424,127 +2423,34 @@ def home_jobs():
             for j in _home_jobs_memo["jobs"]]
 
 
-# THE FIELD IS A SCATTER, NOT COLUMNS (owner, 2026-12-04: "I don't want lines"). Columns of
-# equal cards read as a queue however their speeds differ. Here cards of three sizes sit at
-# random spots on a strip wider than any panel, none touching another; the strip drifts up and
-# every card bobs on its own beat, so no two move in step and no lane forms.
-#   * The spots are ONE SEEDED DRAW, the same on every worker and every request, so a card a
-#     visitor is reaching for does not move between page loads.
-#   * A card's height is not known here, so each size is packed at the TALLEST that size can be
-#     (style.css clamps the title and each fact to fit). A shorter card only leaves more blue.
-#   * The strip WRAPS: the page draws it twice and drifts exactly one strip, so a card near the
-#     bottom is checked against the top of the next drawing. That is what makes the loop seamless.
-#   * The strip starts at the panel's LEFT edge and runs past the screen's right one, so a card is
-#     only ever cut by the edge of the screen, never beside the headline. (Centred, a laptop's
-#     panel cut cards on both sides, and the cut beside the copy looked broken.)
-_WALL_W = 1000                       # about a 1920 screen's panel
-_WALL_SIZE = {"l": (268, 190), "m": (230, 178), "s": (198, 172)}   # width, tallest card +2 (measured)
-_WALL_MIX = (("l", .25), ("m", .44))  # the rest are small
-_WALL_GAP = 14                       # more than the two bobs together, so cards never touch
-_WALL_SLACK = 6                      # up to this much more, so the gaps are uneven too
-_WALL_BOB = 4                        # the furthest a card bobs from its spot, either way
-_WALL_MIN_H = 1500                   # taller than a 1440p panel, so no screen sees the seam
-_WALL_H0 = 2310                      # the shortest strip that packs, found by trying (below)
-_WALL_PX_PER_S = 13                  # the drift; the old columns' pace
+# WHERE EACH CARD SITS is a committed file, static/home_field.json, built by
+# scripts/build_home_field.py (whose docstring says why it is a collage: the owner asked for
+# "random, but it should cover the entire page", and without overlap those cannot both hold).
+# Built ahead because filling the last holes takes ~0.4 s, which every cold worker's first home
+# page would otherwise pay; it ships with static/ on both deploy paths. Missing or unreadable,
+# the field is empty and the panel is plain blue, never an error.
+_WALL_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "home_field.json")
+_wall_memo = {"stat": None, "field": None}
+_WALL_NONE = {"w": 1000, "h": 0, "dur": 1, "cards": []}
 
 
-def _wall_hits(c, placed, h, g):
-    """Does card c come within g px of any placed card, on a strip that wraps every h px?"""
-    for p in placed:
-        if max(c[0], p[0]) - min(c[0] + c[2], p[0] + p[2]) >= g:
-            continue
-        for s in (-h, 0, h):
-            if max(c[1], p[1] + s) - min(c[1] + c[3], p[1] + s + p[3]) < g:
-                return True
-    return False
-
-
-def _wall_near(c, placed, h, reach):
-    """How many placed cards are within reach px of c: the hole-filling score."""
-    n = 0
-    for p in placed:
-        if max(c[0], p[0]) - min(c[0] + c[2], p[0] + p[2]) >= reach:
-            continue
-        if any(max(c[1], p[1] + s) - min(c[1] + c[3], p[1] + s + p[3]) < reach
-               for s in (-h, 0, h)):
-            n += 1
-    return n
-
-
-def _wall_pack(kinds, h, rnd):
-    """Every card of kinds on a strip h px tall, or None if they do not all fit.
-
-    CONTACT PACKING: each card is tried against a random side of one already placed, at the gap
-    plus some slack and a random offset along that side, and of the first dozen spots that fit
-    it takes the one with the MOST neighbours, which fills holes instead of spreading outward.
-    Spots drawn anywhere at random cover under half the strip however many are tried (measured
-    0.40-0.47); this covers about two thirds (owner, 2026-12-04: "it should look like a
-    collage")."""
-    g, placed = _WALL_GAP, []
-    for k in kinds:
-        w, ht = _WALL_SIZE[k]
-        if not placed:
-            placed.append((rnd.uniform(0, _WALL_W - w), 0.0, w, ht))
-            continue
-        fits = []
-        for _ in range(400):
-            p = rnd.choice(placed)
-            side, r = rnd.randrange(4), g + rnd.uniform(0, _WALL_SLACK)
-            if side < 2:                      # beside it, overlapping its height somewhere
-                x = p[0] + p[2] + r if side == 0 else p[0] - w - r
-                y = p[1] + rnd.uniform(-ht * .6, p[3] * .6)
-            else:                             # above or below it, overlapping its width somewhere
-                x = p[0] + rnd.uniform(-w * .7, p[2] * .7)
-                y = p[1] + p[3] + r if side == 2 else p[1] - ht - r
-            # A spot past either end of the strip moves in to that end rather than being thrown
-            # away: thrown away, the band along the left edge -- the one every screen shows,
-            # beside the headline -- filled visibly worse than the middle.
-            if x < 0:
-                x = rnd.uniform(0, _WALL_SLACK)
-            elif x > _WALL_W - w:
-                x = _WALL_W - w - rnd.uniform(0, _WALL_SLACK)
-            c = (x, y % h, w, ht)
-            if not _wall_hits(c, placed, h, g):
-                fits.append(c)
-                if len(fits) == 12:
-                    break
-        if not fits:
-            return None
-        reach = g + _WALL_SLACK + 30
-        placed.append(max(fits, key=lambda c: _wall_near(c, placed, h, reach)))
-    return placed
-
-
-@functools.lru_cache(maxsize=4)
-def _wall_layout(n=_HOME_JOBS_N, seed=1204):
-    """n spots on the field: {"w", "h", "dur", "cards": [{k, x, y, w, bd, bdl, bx, by}]}, the
-    cards top to bottom so the keyboard meets them in reading order.
-
-    Each strip height is packed with its OWN seed, so whether a height packs does not depend on
-    the heights tried before it. That is what lets _WALL_H0 be found once, by trying heights
-    upward, and the search start there: packing 36 cards takes ~50 ms, and the search from a
-    guess took 300-600 ms on every cold worker's first home page. A change of sizes, gap or n
-    may move the shortest height; the loop still finds one, and test_home_jobs fails if the
-    field comes out sparse, which is the sign _WALL_H0 needs finding again."""
-    kinds = []
-    for k, share in _WALL_MIX:
-        kinds += [k] * round(n * share)
-    kinds = (kinds + ["s"] * n)[:n]           # largest first: they are the hardest to fit
-    h = max(_WALL_MIN_H, _WALL_H0)
-    while True:
-        rnd = random.Random(seed * 100000 + h)
-        placed = _wall_pack(kinds, h, rnd)
-        if placed:
-            break
-        h += 30
-    cards = []
-    for (x, y, w, _ht), k in sorted(zip(placed, kinds), key=lambda t: (t[0][1], t[0][0])):
-        bd = rnd.uniform(6, 10)
-        cards.append({"k": k, "x": int(x), "y": int(y), "w": w,
-                      "bd": round(bd, 1), "bdl": round(rnd.uniform(0, bd), 1),
-                      "bx": round(rnd.uniform(-_WALL_BOB + 1, _WALL_BOB - 1)),
-                      "by": rnd.choice((-1, 1)) * round(rnd.uniform(2, _WALL_BOB))})
-    return {"w": _WALL_W, "h": h, "dur": round(h / _WALL_PX_PER_S), "cards": cards}
+def _wall_layout():
+    """The field: {"w", "h", "dur", "cards": [{k, x, y, w, h, r, z, bd, bdl, bx, by}]}, the
+    cards top to bottom so the keyboard meets them in reading order."""
+    try:
+        st = os.stat(_WALL_FILE)
+        key = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return _WALL_NONE
+    if _wall_memo["stat"] != key:
+        try:
+            with open(_WALL_FILE, encoding="utf-8") as fh:
+                field = json.load(fh)
+            ok = isinstance(field.get("cards"), list) and field.get("h", 0) > 0
+        except Exception:
+            ok = False
+        _wall_memo["stat"], _wall_memo["field"] = key, (field if ok else _WALL_NONE)
+    return _wall_memo["field"]
 
 
 @app.template_global()
