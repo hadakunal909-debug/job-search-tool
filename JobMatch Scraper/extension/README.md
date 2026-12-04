@@ -14,12 +14,13 @@ your **Applications** tracker, and imports jobs the server-side scraper can't re
 3. Turn on **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select this **`extension/`** folder.
 5. Pin **JobMatch Helper** (puzzle-piece icon).
-6. Click it, paste your **token**, set the **App URL** (`https://stemjobs1.astrochakra.co`, or
+6. Click it, paste your **token**, set the **App URL** (`https://jobmatch.astrochakra.co`, or
    `http://127.0.0.1:5000` to test against a local `python web.py`), and hit **Save**.
 
-> The app moved from `stemjobs.astrochakra.co` to **`stemjobs1.astrochakra.co`** (the old cPanel
-> account was suspended). An install still pointing at the old host repoints itself on the next
-> popup open — nothing to do by hand.
+> The app moved from `stemjobs.astrochakra.co` to `stemjobs1.astrochakra.co` (the old cPanel
+> account was suspended), and on 2026-12-04 to **`jobmatch.astrochakra.co`**. An install still
+> pointing at either old host repoints itself on the next popup open — nothing to do by hand,
+> beyond reloading the unpacked extension so Chrome picks up the new host permission.
 
 ## Use
 - **✍️ Fill this application** — appears on any page where a real application form is detected

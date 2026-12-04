@@ -18,8 +18,12 @@ const JM_JD_LIMIT = 25;                        // max detail fetches per run (po
 // there fails every call with no useful error. jmApiBase() reads the user's saved App URL but
 // retires that dead host, which is why an install that was configured before the move heals
 // itself on the next popup open instead of looking broken. Loaded by the popup + the worker.
-const JM_DEFAULT_APIBASE = "https://stemjobs1.astrochakra.co";
-const JM_DEAD_APIBASE_RE = /^https?:\/\/stemjobs\.astrochakra\.co/i;
+//
+// It moved AGAIN on 2026-12-04, to jobmatch.astrochakra.co. stemjobs1 is not dead -- it is the
+// same app, and it still answers /api/ in place -- but its pages now 301 to the new name, so an
+// install saved on it is repointed the same way rather than left one redirect behind.
+const JM_DEFAULT_APIBASE = "https://jobmatch.astrochakra.co";
+const JM_DEAD_APIBASE_RE = /^https?:\/\/(www\.)?stemjobs1?\.astrochakra\.co/i;
 function jmApiBase(saved) {
   const b = String(saved || "").trim().replace(/\/+$/, "");
   if (!b || JM_DEAD_APIBASE_RE.test(b)) return JM_DEFAULT_APIBASE;

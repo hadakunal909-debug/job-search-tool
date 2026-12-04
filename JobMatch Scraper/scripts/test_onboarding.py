@@ -580,7 +580,7 @@ check("...and reads the flag the server sets",
                                encoding="utf-8").read())
 check("both pages that embed the grid pass has_resume",
       all("has_resume=" in s for s in [
-          inspect.getsource(web.feed), inspect.getsource(web.company)]))
+          inspect.getsource(web._feed_page), inspect.getsource(web.company)]))
 
 print("\n" + ("ALL ONBOARDING CHECKS PASS" if not fails else "FAILED: %s" % fails))
 sys.exit(1 if fails else 0)

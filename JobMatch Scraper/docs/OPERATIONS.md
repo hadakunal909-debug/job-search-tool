@@ -647,11 +647,23 @@ its one invariant (**an email on `users` has been proved**) are in `MIGRATION_au
    can go before or after the deploy; until it runs, the profile's sign-in section is hidden and
    sign-up fails with "Couldn't reach the database".
 2. **Google client** — console.cloud.google.com → new project → *Google Auth Platform*:
-   - *Branding*: app name, support email, authorized domain `astrochakra.co`.
+   - *Branding*: app name, support email, authorized domain `astrochakra.co`, home page
+     `https://jobmatch.astrochakra.co`, privacy policy `https://jobmatch.astrochakra.co/privacy`.
+     Google publishes without a review, but it shows the DOMAIN instead of the app name until the
+     brand is verified, and its review rejects a home page that is behind a sign-in, does not say
+     what the app does, or does not link that same privacy page. That is why `/` signed out is
+     `templates/home.html` and not a redirect to `/login`. Adding a logo makes the review
+     mandatory for a published app.
    - *Audience*: **External**, then **Publish app**. Left in *Testing*, only listed test users can sign in.
    - *Clients → Create client → Web application*, redirect URIs
-     `https://stemjobs1.astrochakra.co/auth/google/callback` and `http://localhost:5000/auth/google/callback`.
-   - Put the ID and secret in `.env` as `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+     `https://jobmatch.astrochakra.co/auth/google/callback`,
+     `https://stemjobs1.astrochakra.co/auth/google/callback` (the old name, kept so a sign-in begun
+     there still completes) and `http://localhost:5000/auth/google/callback`.
+   - Put the ID and secret in `.env` as `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. **Google shows
+     a secret once, at creation**; afterwards the console masks it, and the only way to get one
+     is *Add secret* on the client. To check a pair without signing in, POST a made-up `code` to
+     `https://oauth2.googleapis.com/token`: `invalid_grant` means the ID and secret were
+     accepted, `invalid_client` means they were not.
 3. **A mailbox for codes** — any SMTP account; set the `SMTP_*` variables (and `MAIL_FROM`, e.g.
    `JobMatch <noreply@astrochakra.co>`). Port 465 uses SSL, anything else STARTTLS. On a cPanel
    mailbox, check *Email Deliverability* shows SPF and DKIM valid, or codes land in spam.

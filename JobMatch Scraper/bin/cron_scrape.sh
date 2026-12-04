@@ -596,7 +596,7 @@ fi
 # NEVER FATAL. This is a warm-up; the site serves correct pages without it, just slowly. The
 # rc goes in the log the same way every step above does -- captured immediately, because a
 # `$?` read after the blank-line echo would report the echo.
-WARM_URL="${WARM_URL:-https://stemjobs1.astrochakra.co/warm}"
+WARM_URL="${WARM_URL:-https://jobmatch.astrochakra.co/warm}"
 # From .env rather than the environment: cron gets almost none of the latter, which is the
 # same reason the cd above exists. sed -n s///p over `grep | cut` so a value containing '='
 # survives, and tr because a .env edited on Windows would otherwise put a CR in the URL.

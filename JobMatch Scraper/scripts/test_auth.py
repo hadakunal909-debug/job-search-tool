@@ -274,8 +274,8 @@ check("same redirect as a fresh sign-up", r.status_code == 302 and r.location.en
 check("a notice is sent instead of a code",
       len(MAIL) == 1 and "already" in MAIL[-1]["Subject"] and not last_code())
 check("the notice links the LIVE site, not the request's Host",
-      "https://stemjobs1.astrochakra.co/login" in plain(MAIL[-1])
-      and "https://stemjobs1.astrochakra.co/login" in html_of(MAIL[-1])
+      "https://jobmatch.astrochakra.co/login" in plain(MAIL[-1])
+      and "https://jobmatch.astrochakra.co/login" in html_of(MAIL[-1])
       and "evil.example" not in plain(MAIL[-1]) + html_of(MAIL[-1]))
 c = client()                    # the evil-host cookie is not sent to localhost; start clean
 c.post("/signup", data={"email": "new.person@example.com", "password": "another1"})
@@ -533,7 +533,7 @@ with web.app.test_request_context("/", base_url="http://localhost:5000"):
           web._public_url("google_callback") == "http://localhost:5000/auth/google/callback")
 with web.app.test_request_context("/", base_url="http://evil.example"):
     check("any other Host -> the live origin, never the header",
-          web._public_url("login") == "https://stemjobs1.astrochakra.co/login")
+          web._public_url("login") == "https://jobmatch.astrochakra.co/login")
 os.environ["PUBLIC_URL"] = "https://jobs.example.org/"
 with web.app.test_request_context("/", base_url="http://evil.example"):
     check("PUBLIC_URL wins", web._public_url("login") == "https://jobs.example.org/login")
@@ -549,8 +549,50 @@ check("login and signup both link to it",
       b'href="/privacy"' in _c.get("/login").data and b'href="/privacy"' in _c.get("/signup").data)
 
 
+print("\nthe public home page (Google's brand review: visible signed out, says what and why)")
+_c = client()
+_r = _c.get("/")
+_h = _r.data.decode("utf-8", "replace")
+check("/ signed out is a page, not a redirect to /login", _r.status_code == 200, _r.status_code)
+check("it says what JobMatch does", "JobMatch" in _h and "sponsor" in _h.lower()
+      and "career pages" in _h)
+check("it says what Google sign-in shares, and that nothing else is read",
+      "email address" in _h and "Gmail" in _h)
+check("it links the privacy policy, sign-up and sign-in",
+      'href="/privacy"' in _h and 'href="/signup"' in _h and 'href="/login"' in _h)
+check("it offers Google sign-in when Google is configured", 'href="/auth/google"' in _h)
+with _c.session_transaction() as s:
+    s["user"] = "nobody-by-this-name"
+_r = _c.get("/")
+check("signed in, / is still guarded: a vanished account is signed out, not shown the home page",
+      _r.status_code == 302 and "/login" in _r.location, (_r.status_code, _r.location))
+
+
+print("\nthe old address sends people to the new one, and leaves machines alone")
+_old = "http://stemjobs1.astrochakra.co"
+_c = client()
+_r = _c.get("/companies?q=a%20b&x=1", base_url=_old)
+check("a page: 301 to the same path and query on jobmatch",
+      _r.status_code == 301
+      and _r.location == "https://jobmatch.astrochakra.co/companies?q=a%20b&x=1", _r.location)
+_r = _c.get("/", base_url=_old)
+check("the front door too", _r.status_code == 301
+      and _r.location == "https://jobmatch.astrochakra.co/", _r.location)
+check("www. of either name moves as well",
+      _c.get("/login", base_url="http://www.stemjobs1.astrochakra.co").status_code == 301
+      and _c.get("/login", base_url="http://www.jobmatch.astrochakra.co").status_code == 301)
+for _m, _path in (("post", "/api/db"), ("get", "/api/feed"), ("get", "/healthz"),
+                  ("get", "/warm"), ("get", "/auth/google/callback"), ("post", "/login")):
+    _r = getattr(_c, _m)(_path, base_url=_old)
+    check("%s %s on the old host is answered in place" % (_m.upper(), _path),
+          _r.status_code != 301, _r.status_code)
+check("the new host itself is never redirected",
+      _c.get("/login", base_url="https://jobmatch.astrochakra.co").status_code == 200)
+check("nor is localhost", _c.get("/login").status_code == 200)
+
+
 print("\nthe branded emails")
-LIVE = "https://stemjobs1.astrochakra.co/login"
+LIVE = "https://jobmatch.astrochakra.co/login"
 m = authflow.code_email("a@b.co", "482193", "signup", "JobMatch <noreply@astrochakra.co>", LIVE)
 h = html_of(m)
 check("multipart: a plain part AND an html part", m.is_multipart() and bool(plain(m)) and bool(h))
@@ -563,7 +605,7 @@ check("the logo rides INSIDE the message and the html points at it",
       and ("cid:" + authflow.LOGO_CID) in h)
 check("no remote image anywhere (nothing to load, nothing to track)",
       not re.search(r'<img[^>]+src="https?:', h))
-check("the footer names the site", "stemjobs1.astrochakra.co" in h)
+check("the footer names the site", "jobmatch.astrochakra.co" in h)
 for purpose, heading in (("reset", "Reset your password"), ("link", "Add this email")):
     mm = authflow.code_email("a@b.co", "000111", purpose, "x", LIVE)
     check("%s email: its own heading, and the code in both parts" % purpose,

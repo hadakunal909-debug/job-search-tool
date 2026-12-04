@@ -2,7 +2,9 @@
 
 A personal job-search app: Flask (`web.py`) + a scrape/score pipeline (`scraper/`) + a résumé
 grader (`resume_score.py`, `resume_brain/`) + a Chrome extension (`extension/`). Live at
-`stemjobs1.astrochakra.co` on shared cPanel.
+`jobmatch.astrochakra.co` on shared cPanel (until 2026-12-04 `stemjobs1.astrochakra.co`, which
+is the same app and still answers `/api/`, `/warm` and `/healthz` in place; its pages 301 —
+`web._old_host_redirect`).
 
 **Navigate with [docs/INDEX.md](docs/INDEX.md)** — symptom → file:line → the test that guards it.
 [docs/MAP.md](docs/MAP.md) is the full symbol map. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is

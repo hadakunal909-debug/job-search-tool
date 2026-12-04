@@ -667,6 +667,24 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
 .legal ul{padding-left:20px;margin:0}
 .legal li{margin:0 0 8px}
 .legal-link{text-align:center;margin-top:12px}
+/* The public home page (/ signed out, templates/home.html). The reading measure of .legal, and
+   the sign-in pages' neutral Google button, so the one filled button is still the primary action. */
+.home{max-width:680px;margin:0 auto;padding:48px 20px 64px;line-height:1.6;color:var(--ink)}
+.home .brand{font-size:var(--text-xl);margin-bottom:32px}
+.home h1{font-size:var(--text-2xl);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.home .lede{font-size:var(--text-md);color:var(--text-secondary);margin:0 0 28px}
+.home-cta{display:flex;flex-wrap:wrap;gap:12px}
+.home-cta .btn{padding:11px 18px}
+.home .gbtn{gap:10px;background:var(--bg-surface);color:var(--text-primary);border-color:var(--line-strong)}
+.home .gbtn:hover{background:var(--bg-subtle,var(--surface));border-color:var(--ink)}
+.home .gbtn svg{width:18px;height:18px;flex:0 0 auto}
+.home .alt{margin:14px 0 0;font-size:var(--text-sm);color:var(--text-secondary)}
+.home .alt a{color:var(--brand);font-weight:600}
+.home h2{font-size:var(--text-md);margin:40px 0 8px}
+.home ul{padding-left:20px;margin:0}
+.home li{margin:0 0 8px}
+.home .fine{margin-top:40px;font-size:var(--text-sm);color:var(--text-secondary)}
+@media (max-width:560px){.home{padding:32px 0 48px}.home h1{font-size:var(--text-xl)}.home-cta .btn{flex:1 1 100%;justify-content:center}}
 .topbar nav{display:flex;gap:var(--space-050);flex:1;flex-wrap:wrap}
 .topbar nav a{color:var(--muted);font-weight:500;font-size:var(--text-sm);padding:8px 14px;border-radius:var(--radius-full);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
 .topbar nav a:hover{color:var(--ink);background:var(--surface2)}

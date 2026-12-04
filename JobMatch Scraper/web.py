@@ -215,6 +215,38 @@ def _csp_nonce():
     g.sid = _sid() if session.get("user") else ""
 
 
+# THE ADDRESS IS jobmatch.astrochakra.co, since 2026-12-04. It was stemjobs1.astrochakra.co, and
+# both hostnames are the SAME app: the jobmatch subdomain shares stemjobs1's document root, so
+# its .htaccess points Passenger at the same app root. Nothing is copied or run twice.
+#
+# A person on the old address is sent to the new one, path and query kept. Machines are NOT:
+#   /api/      GitHub Actions writes the database through /api/db with DB_PROXY_URL naming the
+#              old host, and the installed extension calls /api/ext/* there. A 301 on a POST is
+#              not a redirect a client may repeat -- many turn it into a GET -- so these keep
+#              answering in place, on both hosts, for as long as anything is configured with
+#              the old name.
+#   /warm, /healthz   curl'd by scripts and monitors that do not follow redirects.
+#   /auth/google/callback   a sign-in begun on the old host has its state in a cookie the new
+#              host cannot see; redirecting it mid-flight would fail it.
+# Only GET and HEAD move: a form posted from a page still open on the old host is answered there.
+_CANON_HOST = "jobmatch.astrochakra.co"
+_OLD_HOSTS = frozenset({"stemjobs1.astrochakra.co", "www.stemjobs1.astrochakra.co",
+                        "www.jobmatch.astrochakra.co"})
+_OLD_HOST_KEEP = ("/api/", "/warm", "/healthz", "/auth/google/callback")
+
+
+@app.before_request
+def _old_host_redirect():
+    host = (request.host or "").split(":")[0].lower()
+    if host not in _OLD_HOSTS or request.method not in ("GET", "HEAD"):
+        return None
+    if request.path.startswith(_OLD_HOST_KEEP):
+        return None
+    qs = request.query_string.decode("latin-1")
+    return redirect("https://%s%s%s" % (_CANON_HOST, request.path, "?" + qs if qs else ""),
+                    code=301)
+
+
 # Resources the UI legitimately loads from off-site, kept here so the CSP stays readable:
 # Google Fonts, and nothing else. CSS from googleapis, font files from gstatic.
 #
@@ -3660,7 +3692,7 @@ def logout():
 # requests that carry a session user) does not cover them. That is the same bargain /login
 # makes: there is no session to ride. What each route protects instead is noted on it.
 
-_LIVE_URL = "https://stemjobs1.astrochakra.co"
+_LIVE_URL = "https://" + _CANON_HOST
 
 
 def _public_url(endpoint, **values):
@@ -4191,8 +4223,23 @@ def google_callback():
 
 # ----------------------------- feed -----------------------------
 @app.route("/")
-@login_required
 def feed():
+    """Signed in: the jobs feed. Signed out: the public home page.
+
+    The front door used to be a redirect to /login, and that is the one thing Google's brand
+    review rejects outright: an OAuth app's home page must be visible WITHOUT signing in, say
+    what the app does and why it asks for Google data, and link the same privacy policy as the
+    consent screen. It is also the first thing anybody arriving from a shared link sees.
+    Everything a signed-in visitor gets is unchanged -- login_required still guards it, so a
+    deleted or disabled account is still signed out here."""
+    if not session.get("user"):
+        return render_template("home.html", google=bool(authflow.google_config()),
+                               tagline=authflow.TAGLINE)
+    return _feed_page()
+
+
+@login_required
+def _feed_page():
     """The jobs feed. Small corpus: ship EVERY job inline; app.js filters/sorts client-side
     (instant). Large corpus (> _FEED_INLINE_MAX): ship only the top-N by match score inline and
     let app.js fetch /api/feed for search/filter/paging over the full set — so the payload stays

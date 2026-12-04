@@ -2,7 +2,8 @@
 
 A personal job-search app. Flask + a 1,192-board scrape pipeline across 38 applicant-tracking
 systems + an offline résumé grader + a Chrome extension that fills application forms. ~38,800
-jobs, three scrape runs a weekday. Live at **stemjobs1.astrochakra.co** on shared cPanel.
+jobs, three scrape runs a weekday. Live at **jobmatch.astrochakra.co** on shared cPanel
+(formerly stemjobs1.astrochakra.co, which now redirects).
 
 <img src="docs/img/surfaces.svg" width="900" alt="Three runtime surfaces — the Flask app, the scrape pipeline and the Chrome extension — over a shared spine of core.py and db.py, and the four database backends db.py chooses between.">
 
