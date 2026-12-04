@@ -89,11 +89,16 @@ def test_the_only_unauthenticated_route_is_the_one_that_must_be():
     open_routes = []
     for n, (i, name) in enumerate(idx):
         end = idx[n + 1][0] if n + 1 < len(idx) else len(lines)
-        if "_ext_user(" not in "\n".join(lines[i:end]):
+        # _ext_corpus_writer is _ext_user plus the admin check (bulk_jobs, jds), so a route
+        # gated by it is authenticated too. Behaviour is pinned in scripts/test_ext_hardening.py.
+        body = "\n".join(lines[i:end])
+        if "_ext_user(" not in body and "_ext_corpus_writer(" not in body:
             open_routes.append(name)
     _check("exactly one ext route is unauthenticated",
            open_routes == ["/api/ext/version"], repr(open_routes))
-    _check("...and %d routes exist in total" % len(routes), len(routes) >= 15, str(len(routes)))
+    # 12, not 15: /api/ext/tailor, /answer and /vision were deleted on 2026-12-04 -- nothing in
+    # extension/ called them, and they spent the server's API key for any token.
+    _check("...and %d routes exist in total" % len(routes), len(routes) >= 12, str(len(routes)))
 
 
 def test_the_version_parser_survives_junk():

@@ -38,6 +38,7 @@ import functools
 import collections
 import datetime
 import hashlib
+import secrets
 
 
 
@@ -1969,7 +1970,8 @@ def create_user(username, password_hash, resume="", email=None, google_sub=None)
     A collision on either unique index reads back as "taken", with the index named so the
     caller can tell a username clash (retry with another) from an email clash (stop).
     """
-    rec = {"username": username, "password_hash": password_hash, "resume": resume}
+    rec = {"username": username, "password_hash": password_hash, "resume": resume,
+           "token_epoch": fresh_token_epoch()}
     if email:
         rec["email"] = email
     if google_sub:
@@ -1978,6 +1980,13 @@ def create_user(username, password_hash, resume="", email=None, google_sub=None)
         resp = _http.post(
             _rest(USERS_TABLE), headers=_headers({"Prefer": "return=minimal"}),
             data=json.dumps(rec), timeout=30)
+        if resp.status_code == 400 and "token_epoch" in (resp.text or ""):
+            # A database from before SUPABASE_ADMIN_MIGRATION.sql has no such column, and
+            # without it there is no token revocation to protect. Create the account as before.
+            rec.pop("token_epoch")
+            resp = _http.post(
+                _rest(USERS_TABLE), headers=_headers({"Prefer": "return=minimal"}),
+                data=json.dumps(rec), timeout=30)
         if resp.status_code < 400:
             return (True, "")
         body = resp.text or ""
@@ -1996,7 +2005,8 @@ def create_user(username, password_hash, resume="", email=None, google_sub=None)
             return (False, "That email already has an account.")
         if google_sub and v.get("google_sub") == google_sub:
             return (False, "That Google account already has an account.")
-    users[username] = {"password_hash": password_hash, "resume": resume, "created_at": _now()}
+    users[username] = {"password_hash": password_hash, "resume": resume, "created_at": _now(),
+                       "token_epoch": rec["token_epoch"]}
     if email:
         users[username]["email"] = email
     if google_sub:
@@ -2076,8 +2086,23 @@ def _patch_user(username, fields):
         _dump_json(USERS_FILE, users)
 
 
-def set_user_password(username, password_hash):
-    _patch_user(username, {"password_hash": password_hash})
+def set_user_password(username, password_hash, revoke_tokens=True):
+    """Store a new password hash -- and, by default, REVOKE THE EXTENSION TOKEN in the same write.
+
+    Somebody changing a password is often somebody who thinks the account was got at, and the
+    extension token is the larger door: CORS-open, no cookie, and until now untouched by a new
+    password. One PATCH carries both, so there is no moment where the password has changed and
+    the old token still works. A failed epoch READ raises rather than writing the password
+    alone, for the reason bump_token_epoch gives: a revoke that silently does not happen is
+    worse than an error the caller shows. `revoke_tokens=False` is for a caller that has a
+    reason to keep the token (none in this codebase today).
+    """
+    fields = {"password_hash": password_hash}
+    if revoke_tokens:
+        row = get_user(username, "token_epoch")
+        if row is not None:
+            fields["token_epoch"] = int(row.get("token_epoch") or 0) + 1
+    _patch_user(username, fields)
 
 
 def set_user_resume(username, resume):
@@ -2090,6 +2115,18 @@ def set_user_disabled(username, disabled=True):
     _patch_user(username, {"disabled_at":
                            datetime.datetime.now(datetime.timezone.utc).isoformat()
                            if disabled else None})
+
+
+def fresh_token_epoch():
+    """The token_epoch a NEW account starts at: random and never 0.
+
+    The extension token is HMAC(username, epoch) and nothing else, and deleting an account frees
+    its username for the next sign-up. At a fixed starting epoch the new person's token would be
+    the one the deleted account held, so whoever had that token could keep using it against
+    somebody else's account. A random start makes it a 1-in-2^30 guess. Never 0, because epoch 0
+    is the legacy unsuffixed message every pre-revocation install still holds.
+    """
+    return secrets.randbelow(1 << 30) + 1
 
 
 def bump_token_epoch(username):

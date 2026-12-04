@@ -619,6 +619,11 @@ $("boardcheck").onclick = async () => {
         $("boardmsg").textContent = "✓ Added " + (j.name || "board") + ". It joins the next daily scrape, with full descriptions.";
         $("boardcheck").style.display = "none";
         $("boardnamewrap").style.display = "none";
+      } else if (j.ok && j.wished) {
+        // A non-admin's board is a request (web._BOARD_REVIEW): it went to review, not the scrape.
+        $("boardmsg").textContent = "✓ Sent " + (j.name || "this board") + " for review. It joins the daily scrape once an admin approves it.";
+        $("boardcheck").style.display = "none";
+        $("boardnamewrap").style.display = "none";
       } else {
         $("boardmsg").style.color = "var(--bad)";
         $("boardmsg").textContent = "Couldn't add: " + (j.error || "try the ➕ Add board page.");

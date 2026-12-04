@@ -61,7 +61,8 @@ print("=" * 74)
 routes = sorted({r.rule for r in web.app.url_map.iter_rules() if r.rule.startswith("/api/ext")})
 for r in routes:
     print("   ", r)
-check("13 or more ext routes exist", len(routes) >= 13, str(len(routes)))
+# 12: the three AI routes nothing called (tailor, answer, vision) were deleted 2026-12-04.
+check("12 or more ext routes exist", len(routes) >= 12, str(len(routes)))
 
 print()
 print("=" * 74)

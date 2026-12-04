@@ -48,22 +48,22 @@ All three import `core.py`. That's why nothing presentational lives in it — re
 ```mermaid
 flowchart TB
   subgraph REQ["&#9635; request-scoped"]
-    W["<b>web.py</b><br/>11,047 lines · 97 routes / 96 handlers<br/>no blueprints"]
+    W["<b>web.py</b><br/>10,978 lines · 94 routes / 93 handlers<br/>no blueprints"]
     T["templates/ · 40 files"]
   end
   subgraph SCH["&#9719; scheduled"]
-    S["<b>scraper/__init__.py</b><br/>10,985 lines · 65 ATS adapters<br/>1,336 boards"]
+    S["<b>scraper/__init__.py</b><br/>10,988 lines · 65 ATS adapters<br/>1,336 boards"]
     J["score_jobs.py · 2,920 lines"]
   end
   subgraph CLI["&#9723; browser"]
-    E["<b>extension/</b><br/>10 files · 15 /api/ext/* routes"]
+    E["<b>extension/</b><br/>10 files · 12 /api/ext/* routes"]
     A["static/app.js<br/>the client feed"]
   end
-  SPINE["<b>THE SPINE</b> — imported by all three<br/>core.py · 5,897 lines · 40 sections<br/>db.py · 4,463 lines · two transports + CSV"]
+  SPINE["<b>THE SPINE</b> — imported by all three<br/>core.py · 5,915 lines · 40 sections<br/>db.py · 4,500 lines · two transports + CSV"]
   REQ --> SPINE
   SCH --> SPINE
   CLI --> SPINE
-  SPINE --> D{"db.py::_LazyHTTP<br/>line 47"}
+  SPINE --> D{"db.py::_LazyHTTP<br/>line 48"}
   D -->|"PG_DSN"| P["pgrest — direct psycopg<br/><i>the cPanel app</i>"]
   D -->|"DB_PROXY_URL + SECRET"| X["dbproxy — HMAC HTTPS<br/><i>Actions, your laptop</i>"]
   D -->|"half a pair"| R["RuntimeError<br/><i>refuses rather than guessing</i>"]
@@ -130,42 +130,42 @@ flowchart TB
   JD["fill_missing_jds()<br/><i>descriptions bought before the gates</i>"]
   SRC --> JD
   G0{"already known"}
-  D0["already known<br/><i>:10678</i>"]
+  D0["already known<br/><i>:10681</i>"]
   JD --> G0
   G0 -->|dropped| D0
   class D0 trap
   G1{"blocked company"}
-  D1["blocked company<br/><i>:10697</i>"]
+  D1["blocked company<br/><i>:10700</i>"]
   G0 --> G1
   G1 -->|dropped| D1
   class D1 trap
   G2{"off-target function title"}
-  D2["off-target function title<br/><i>:10719</i>"]
+  D2["off-target function title<br/><i>:10722</i>"]
   G1 --> G2
   G2 -->|dropped| D2
   class D2 trap
   G3{"no matching role keyword"}
-  D3["no matching role keyword<br/><i>:10720</i>"]
+  D3["no matching role keyword<br/><i>:10723</i>"]
   G2 --> G3
   G3 -->|dropped| D3
   class D3 trap
   G4{"non-US location"}
-  D4["non-US location<br/><i>:10729</i>"]
+  D4["non-US location<br/><i>:10732</i>"]
   G3 --> G4
   G4 -->|dropped| D4
   class D4 trap
   G5{"posted over MAX_AGE_DAYS days ago (AGE_LONG_DAYS for long-lived boards)"}
-  D5["posted over MAX_AGE_DAYS days ago (AGE_LONG_DAYS for long-lived boards)<br/><i>:10744</i>"]
+  D5["posted over MAX_AGE_DAYS days ago (AGE_LONG_DAYS for long-lived boards)<br/><i>:10747</i>"]
   G4 --> G5
   G5 -->|dropped| D5
   class D5 trap
   G6{"no federal sponsor record (aggregator)"}
-  D6["no federal sponsor record (aggregator)<br/><i>:10767</i>"]
+  D6["no federal sponsor record (aggregator)<br/><i>:10770</i>"]
   G5 --> G6
   G6 -->|dropped| D6
   class D6 trap
   G7{"aggregator copy of a job we hold"}
-  D7["aggregator copy of a job we hold<br/><i>:10801</i>"]
+  D7["aggregator copy of a job we hold<br/><i>:10804</i>"]
   G6 --> G7
   G7 -->|dropped| D7
   class D7 trap
@@ -331,7 +331,7 @@ flowchart TB
   GUARD["&#128274; scripts/feed_parity.py<br/><i>lifts the JS by source text and runs it in node<br/>— the only thing keeping these two in step</i>"]
   S --- GUARD
   C --- GUARD
-  D["<b>the email digest</b><br/>core.py::prefs_match<br/><i>line 4227 — shares the filters, skips \"posted within\"</i>"]
+  D["<b>the email digest</b><br/>core.py::prefs_match<br/><i>line 4245 — shares the filters, skips \"posted within\"</i>"]
   GUARD -.-> D
   classDef web fill:#e0e4fe,stroke:#4f46e5,color:#101319
   classDef client fill:#e4e7ec,stroke:#5f6573,color:#101319

@@ -168,6 +168,9 @@ SUITES = (
     Suite("test_doc_contrast",      "scripts/test_doc_contrast.py",      "scripts", "offline"),
     Suite("test_dbproxy",           "scripts/test_dbproxy.py",           "scripts", "offline"),
     Suite("test_ext_contract",      "scripts/test_ext_contract.py",      "scripts", "offline"),
+    # What open sign-up changed: admin-only corpus writes, token reuse after delete, the rate
+    # key, the debug log bound, and no usernames in the public Actions logs.
+    Suite("test_ext_hardening",     "scripts/test_ext_hardening.py",     "scripts", "offline"),
     # Symmetrical on purpose: it asserts the paced case PASSES as well as the burst case tripping.
     # A cap of 1 would satisfy a trip-only test and break the feed for everyone.
     Suite("test_feed_ratelimit",    "scripts/test_feed_ratelimit.py",    "scripts", "offline"),

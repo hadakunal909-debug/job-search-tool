@@ -4121,6 +4121,24 @@ def _pref_bool(v):
     return str(v).strip().lower() in ("1", "true", "yes", "on", "t")
 
 
+def log_label(value):
+    """How a username or an email address is written in a log that may be PUBLIC.
+
+    The repository is public, so every GitHub Actions log is too, and since open sign-up a
+    username is the local part of the person's email (authflow.derive_username). score_users
+    printed "scoring for: <every username>" and notify printed each recipient's address on
+    every run, readable by anyone. A short keyed hash still lets the operator follow one
+    account across runs and lines without publishing who it is; the key is whichever server
+    secret the process has, so a guessed name cannot be confirmed against the log.
+    JM_LOG_NAMES=1 prints the real value, for a run on your own machine.
+    """
+    v = str(value or "")
+    if not v or os.environ.get("JM_LOG_NAMES") == "1":
+        return v
+    key = (os.environ.get("APP_SECRET") or os.environ.get("DB_PROXY_SECRET") or "").encode()
+    return "user-" + hashlib.sha256(key + b"|" + v.encode("utf-8")).hexdigest()[:8]
+
+
 def normalize_prefs(raw):
     """Coerce anything (a form post, a jsonb column, None) into a complete valid prefs dict.
 

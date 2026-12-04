@@ -4041,8 +4041,10 @@ def verify_code():
                 flash("That account can't be reset.")
                 return redirect(url_for("login"))
             db.set_user_password(rec["username"], auth.hash_password(new_pw))
+            _account_cache.pop(rec["username"], None)     # the write moved token_epoch
             _begin_session(rec["username"], "reset")
-            flash("Password saved. You're signed in.", "ok")
+            flash("Password saved. You're signed in. If you use the extension, paste your new "
+                  "token from Profile into it.", "ok")
             return redirect(url_for("feed"))
 
         # purpose == "link": add a proved email to the signed-in account.
@@ -7215,7 +7217,8 @@ def admin_user_password():
         try:
             db.set_user_password(name, auth.hash_password(pw))
             _resume_cache.pop(name, None)          # the cached résumé was keyed to the old login
-            flash("Password reset for '%s'." % name)
+            _accounts(force=True)                  # ...and the write moved token_epoch
+            flash("Password reset for '%s'. Their extension token is revoked too." % name)
         except Exception as e:
             flash("Couldn't reset that password: %s" % e)
     return redirect(url_for("admin_users"))
@@ -8516,6 +8519,39 @@ BOARDS_SQL = ("create table if not exists public.boards (\n"
               "  added_by text, created_at timestamptz default now());")
 
 
+# A NON-ADMIN'S BOARD IS A REQUEST, NOT A ROW. `boards` is shared -- one row joins every scrape
+# and every user's /companies -- and db.add_board upserts on the URL, so any account could rename
+# an existing board for everybody, or list a typed name with a link of its choosing. Since open
+# sign-up both add paths (/add and /api/ext/detect_board) file a non-admin's find on the wish
+# list with what was found, and addboard.html gives an admin a one-click Add Board for exactly
+# the wishes that carry this prefix. Admin adds are unchanged, and mark the wish adopted.
+_BOARD_REVIEW = "Waiting for review: "
+
+
+def _board_wish_reason(ats, n):
+    return _BOARD_REVIEW + "found a %s board with about %s postings" % (ats, n)
+
+
+def _adopt_wish(*urls):
+    """Close any open wish for a board an admin just added. Best effort: a failure here must
+    not turn a successful add into an error."""
+    for u in {u for u in urls if u}:
+        try:
+            db.set_wish_status(u, "adopted")
+        except Exception:
+            pass
+
+
+def _followed_board(*urls):
+    """True when one of these URLs is already a row in `boards`, so a non-admin re-adding it is
+    told it is already scraped instead of filing a request for it."""
+    want = {u for u in urls if u}
+    try:
+        return any(b.get("url") in want for b in db.list_boards())
+    except Exception:
+        return False
+
+
 @app.route("/add", methods=["GET", "POST"])
 @login_required
 def add_board():
@@ -8567,6 +8603,17 @@ def add_board():
                               ("That isn't a readable job board, so it can only be listed as "
                                "apply-direct — which needs a company name. Add one and "
                                "submit again."))
+                elif not is_admin() and _followed_board(scraper.canonical_url(url), url):
+                    result = ("info", "That company is already listed, so there is nothing to add.")
+                elif not is_admin():
+                    # Reviewed, not listed: see _board_wish_reason. An apply-direct row puts a
+                    # user-typed name and link on /companies for everybody.
+                    wished = db.add_wish(scraper.canonical_url(url), name,
+                                         reason=_BOARD_REVIEW + "list as apply-direct",
+                                         source="addboard", user=session["user"])
+                    result = (("info", "Sent for review. Once an admin approves it, %s shows "
+                               "in Companies with your link." % name) if wished else
+                              ("err", "Couldn't send that for review. Try again."))
                 else:
                     # Same normalization every detect_* branch already returns, so an
                     # apply-direct row is stored in the one shape the rest of the app expects
@@ -8574,6 +8621,7 @@ def add_board():
                     ok, msg = db.add_board(scraper.canonical_url(url), "direct", name,
                                            added_by=session["user"])
                     if ok:
+                        _adopt_wish(scraper.canonical_url(url), url)
                         result = ("ok", "Added %s as apply-direct. It will show in Companies "
                                   "with your link; the scraper won't read it." % name)
                     elif "boards" in msg.lower() or "does not exist" in msg or "42P01" in msg:
@@ -8610,9 +8658,20 @@ def add_board():
                                       "carries a tenant code and the board doesn't publish a "
                                       "company name. Type the company name and submit again."
                                       % ats)
+                if result is None and n is not None and not is_admin() and _followed_board(burl):
+                    result = ("info", "%s is already in the scrape, so there is nothing to add."
+                              % (name or guess))
+                if result is None and n is not None and not is_admin():
+                    wished = db.add_wish(burl, name or guess, reason=_board_wish_reason(ats, n),
+                                         source="addboard", user=session["user"])
+                    result = (("info", "Found %s (%s, about %s postings). It's been sent for "
+                               "review and joins the scrape once an admin approves it."
+                               % (name or guess, ats, n)) if wished else
+                              ("err", "Couldn't send that for review. Try again."))
                 if result is None and n is not None:
                     ok, msg = db.add_board(burl, ats, name or guess, added_by=session["user"])
                     if ok:
+                        _adopt_wish(burl, url)
                         result = ("ok", "Added %s (%s, ~%s postings). It joins the next scrape."
                                   % (name or guess, ats, n))
                     elif "boards" in msg.lower() or "does not exist" in msg or "42P01" in msg:
@@ -8627,7 +8686,7 @@ def add_board():
     # list_wishes swallows its own failures and returns [], so an unmigrated wishlist table
     # renders the page exactly as before rather than 500ing the one route that adds boards.
     return render_template("addboard.html", result=result, boards=boards, sql=BOARDS_SQL,
-                           wishes=db.list_wishes("open"))
+                           wishes=db.list_wishes("open"), review_prefix=_BOARD_REVIEW)
 
 
 @app.route("/wish/status", methods=["POST"])
@@ -8919,9 +8978,11 @@ def _ext_user(token):
     Three gates, cheapest first:
 
       1. SHAPE. <username>:<32 hex>, bounded length. Costs a regex.
-      2. EPOCH 0, which is every account that has never rotated its token and therefore almost
-         all of them. _ext_token(username, epoch=0) needs no state at all, so a wrong signature
-         dies here having touched nothing.
+      2. EPOCH 0, which is every account made before 2026-12-04 that has never rotated its
+         token. _ext_token(username, epoch=0) needs no state at all, so a wrong signature dies
+         here having touched nothing. Accounts made since start at a random epoch
+         (db.fresh_token_epoch), because a deleted account's username is free for the next
+         sign-up and an epoch-0 token would have carried over to the new person.
       3. Only a token that survived neither — i.e. one claiming to belong to a user who HAS
          rotated — is worth a query, and only while that caller still has failure budget. A real
          rotated client spends none of it, because its lookup succeeds.
@@ -8950,6 +9011,30 @@ def _ext_user(token):
         _ext_note_bad_token()
         return None
     return username
+
+
+_EXT_ADMIN_ONLY = ("Only an admin can import jobs into the shared feed. To get a company "
+                   "followed, use Add a Company in JobMatch and it will be reviewed.")
+
+
+def _ext_corpus_writer(token):
+    """(username, None) when this token may write the SHARED job corpus, else (None, response).
+
+    WHY ADMIN ONLY. /api/ext/bulk_jobs inserts up to 2,000 rows per call into the table every
+    user's feed is built from, with whatever company name and link the caller sends, and
+    /api/ext/jds rewrites descriptions and posting dates on existing rows and DELETES any row it
+    is told has a non-US location. Both were built when every account was made by the operator.
+    With open sign-up, any stranger's token could empty the feed or plant a fake "Google" card
+    linking anywhere. They exist for the Tesla import and the one-off page import, which are
+    operator tools; nobody else's extension needs them.
+    """
+    from flask import jsonify
+    user = _ext_user(token)
+    if not user:
+        return None, (_cors(jsonify({"ok": False, "error": "Invalid token"})), 401)
+    if not is_admin(user):
+        return None, (_cors(jsonify({"ok": False, "error": _EXT_ADMIN_ONLY})), 403)
+    return user, None
 
 
 # ----------------------------- CSRF on cookie-authenticated writes -----------------------------
@@ -9066,10 +9151,10 @@ def _rate_hit(key, tiers):
 # network round trip, so it cannot reach even the smallest of them.
 _EXT_CLASSES = (
     # (path suffixes, tiers, label)
-    # The DAY tier arrived with open sign-up: 40 an hour bounded a burst but not a day, and an
-    # account is no longer something only the operator can hand out.
-    (("tailor", "answer", "vision"), ((3, 20), (40, 3600), (150, 86400)),
-     "AI calls — these spend the server's API keys, and tailor also spawns a LaTeX process"),
+    # There was an AI class here for /api/ext/tailor, /answer and /vision. All three were
+    # DELETED 2026-12-04: nothing in extension/ had called them since the no-AI filler of
+    # 2026-06-24, yet they still spent the server's API key (and tailor spawned LaTeX) for any
+    # token that asked. A route nobody calls is only attack surface.
     (("bulk_jobs", "jds", "debug", "detect_board"), ((10, 20), (120, 3600)),
      "bulk writes into shared tables and the unrotated debug log"),
 )
@@ -9079,12 +9164,21 @@ _EXT_DEFAULT = (((30, 10), (900, 3600)), "extension API")
 def _ext_rate_key():
     """Throttle by TOKEN where we have one, else by client address so an unauthenticated
     sprayer is bounded too. The token is not validated here — that is _ext_user's job; this
-    only needs a stable string to count against."""
-    tok = (request.args.get("token") or "").strip()
-    if not tok:
+    only needs a stable string to count against.
+
+    READ THE TOKEN FROM WHERE THE HANDLER READS IT. Every GET handler authenticates
+    request.args["token"] and every POST handler the JSON body's "token". This used to try the
+    query string FIRST for every method, so `POST /api/ext/jds?token=<random>` with a real token
+    in the body was counted against the random string — a fresh bucket per request, which
+    voided every limit on the POST routes. Keyed the handler's way, the only way to a new
+    bucket is a different VALID token, i.e. a different account."""
+    tok = ""
+    if request.method == "GET":
+        tok = (request.args.get("token") or "").strip()
+    else:
         try:
             body = request.get_json(silent=True) or {}
-            tok = str(body.get("token") or "").strip()
+            tok = str(body.get("token") or "").strip() if isinstance(body, dict) else ""
         except Exception:
             tok = ""
     return ("t:" + tok[:64]) if tok else ("ip:" + (request.remote_addr or "?"))
@@ -9302,8 +9396,11 @@ def profile_password():
         return redirect(url_for("profile"))
     # The session stays signed in — you just proved you are you. The résumé cache is dropped for
     # the same reason the admin route drops it: it was populated at sign-in against the old login.
+    # set_user_password also moved token_epoch, so this worker's cached row is stale too.
     _resume_cache.pop(user, None)
-    flash("Password changed.", "ok")
+    _account_cache.pop(user, None)
+    flash("Password changed. Your extension token changed too, so paste the new one below "
+          "into the extension.", "ok")
     return redirect(url_for("profile"))
 
 
@@ -10082,125 +10179,6 @@ def ext_profile_fields():
     return _cors(jsonify({"ok": True, "resume": resume, "learned": learned, **_ext_profile_fields(user)}))
 
 
-@app.route("/api/ext/tailor", methods=["POST", "OPTIONS"])
-def ext_tailor():
-    """Extension -> tailor the résumé to a JD (Resume Brain + optional Gemini), compile it to a
-    PDF via LaTeX/Tectonic, and return the file (base64) + the profile field map for autofill.
-    Cached per (user, job, format, résumé-corpus) so retriggers are instant. Token-authenticated."""
-    from flask import jsonify
-    import base64, hashlib, re
-    if request.method == "OPTIONS":
-        return _cors(app.make_response(("", 204)))
-    data = request.get_json(silent=True) or {}
-    user = _ext_user(data.get("token", ""))
-    if not user:
-        return _cors(jsonify({"ok": False, "error": "Invalid token"})), 401
-
-    job_url = (data.get("job_url") or "").strip()
-    company = (data.get("company") or "").strip()
-    company_url = (data.get("company_url") or "").strip()
-    fmt = (data.get("format") or "pdf").strip().lower()
-    if fmt not in ("pdf", "docx", "text"):
-        fmt = "pdf"
-    force = bool(data.get("force"))
-    jd = (data.get("jd_text") or "").strip() or (db.get_job_jd(job_url) or "")
-
-    raw = {}
-    try:
-        raw = db.get_profile(user) or {}
-    except Exception:
-        raw = {}
-    prof = _ext_profile_fields(user, raw)
-
-    # Cache key: busts when the user's résumé corpus changes; `force` bypasses it.
-    try:
-        corpus = db.profile_text(user) or ""
-    except Exception:
-        corpus = ""
-    jd_part = job_url or hashlib.sha256(jd.encode("utf-8", "ignore")).hexdigest()[:16]
-    corpus_h = hashlib.sha256(corpus.encode("utf-8", "ignore")).hexdigest()[:16]
-    prof_h = hashlib.sha256(json.dumps(raw, sort_keys=True, default=str).encode("utf-8", "ignore")).hexdigest()[:16]
-    cache_key = hashlib.sha256("|".join([user, jd_part, fmt, corpus_h, prof_h]).encode()).hexdigest()
-    if not force:
-        cached = db.get_tailored(cache_key)
-        if cached:
-            cached = dict(cached); cached["cached"] = True
-            return _cors(jsonify({"ok": True, **cached}))
-
-    # Deterministic plan (cheap); Gemini rewrite (expensive) only if a key exists.
-    try:
-        plan = rb.run_tailor(user, jd_text=jd, job_url=job_url, company_name=company,
-                             company_url=company_url, record=False)
-    except Exception as e:
-        return _cors(jsonify({"ok": False, "error": "tailor failed: %s" % str(e)[:160]})), 500
-    result = (plan or {}).get("result") or {}
-    best = result.get("best_resume")
-    base_resume_text = ((best or {}).get("resume") or {}).get("content", "") if best else ""
-
-    out_resume, out_cover, notes, ai_used = "", "", [], False
-    key = _ai_key_for(user)
-    if key:
-        try:
-            ctx = rb.build_rewrite_context(user, plan, None)
-            if ctx:
-                rw = rb_ai.rewrite(ctx, key)
-                out_resume = (rw.get("tailored_resume") or "").strip()
-                out_cover = (rw.get("cover_letter") or "").strip()
-                notes = rw.get("notes") or []
-                ai_used = bool(out_resume)
-        except Exception as e:
-            notes = ["AI rewrite failed, using base résumé: %s" % str(e)[:120]]
-    if not out_resume:
-        out_resume = base_resume_text
-    if not out_resume.strip():
-        return _cors(jsonify({"ok": False,
-                              "error": "No résumé found. Add one in Resume Brain first."})), 400
-
-    # Build the file: pdf (LaTeX/Tectonic) -> docx -> text, degrading gracefully.
-    full_name = prof["fields"]["full_name"] or user
-    last = (raw.get("last_name") or "").strip() or (full_name.split()[-1] if full_name else "Resume")
-    safe = lambda s: re.sub(r"[^A-Za-z0-9]+", "", s or "") or "Application"
-    ext = {"pdf": "pdf", "docx": "docx", "text": "txt"}[fmt]
-    compiled = False
-    try:
-        if fmt == "pdf":
-            body = rb_latex.build_pdf(out_resume, raw)
-            mime = rb_latex.PDF_MIME
-            compiled = True
-        elif fmt == "docx":
-            body = rb_export.build_docx(out_resume, full_name)
-            mime = rb_export.DOCX_MIME
-        else:
-            body = out_resume.encode("utf-8")
-            mime = "text/plain"
-    except Exception as e:
-        try:
-            body = rb_export.build_docx(out_resume, full_name)
-            mime = rb_export.DOCX_MIME
-            ext = "docx"
-            notes = list(notes) + ["PDF compile unavailable, used .docx: %s" % str(e)[:100]]
-        except Exception as e2:
-            body = out_resume.encode("utf-8")
-            mime = "text/plain"
-            ext = "txt"
-            notes = list(notes) + ["PDF/.docx unavailable, used .txt: %s" % str(e2)[:80]]
-
-    file_name = "%s_%s_Resume.%s" % (safe(last), safe(company)[:24], ext)
-    payload = {
-        "tailored_resume": out_resume, "cover_letter": out_cover, "notes": notes,
-        "file": {"name": file_name, "mime": mime,
-                 "b64": base64.b64encode(body).decode("ascii")},
-        "fields": prof["fields"], "defaults": prof["defaults"],
-        "default_resume": prof["default_resume"],
-        "ai_used": ai_used, "compiled": compiled, "cached": False,
-    }
-    try:
-        db.put_tailored(cache_key, payload, username=user)
-    except Exception:
-        pass
-    return _cors(jsonify({"ok": True, **payload}))
-
-
 # Every ATS the scraper feeds (keep in sync with scraper/__init__.py detect_board + popup.js applyAts).
 # workday/oracle/icims/greenhouse/lever/ashby/smartrecruiters have tuned filler.js adapters; the rest
 # rely on the GENERIC adapter (best-effort). Workday/Oracle/iCIMS are account-walled multi-step
@@ -10344,64 +10322,6 @@ def ext_apply_queue():
                           "wide": wide, "prefs_applied": True}))
 
 
-@app.route("/api/ext/answer", methods=["POST", "OPTIONS"])
-def ext_answer():
-    """Extension form-filler -> AI maps the user's profile + résumé onto a batch of still-empty
-    form fields. Body: {token, fields:[{key,label,type,options}], company}. Returns
-    {ok, answers:{key:value}}. Needs a Gemini key (session or server GEMINI_API_KEY)."""
-    from flask import jsonify
-    if request.method == "OPTIONS":
-        return _cors(app.make_response(("", 204)))
-    data = request.get_json(silent=True) or {}
-    user = _ext_user(data.get("token", ""))
-    if not user:
-        return _cors(jsonify({"ok": False, "error": "Invalid token"})), 401
-    fields = data.get("fields") or []
-    if not fields:
-        return _cors(jsonify({"ok": True, "answers": {}}))
-    try:
-        prof = db.get_profile(user) or {}
-    except Exception:
-        prof = {}
-
-    # 1) LEARNED ANSWERS FIRST: the user's own past answers beat an AI guess. For option fields we
-    #    only reuse a learned value that still matches one of the offered options. This also lets the
-    #    bank work with NO AI key (only the genuinely-new questions need Gemini).
-    try:
-        learned = db.get_learned(user)
-    except Exception:
-        learned = {}
-    answers, unknown, used_learned = {}, [], 0
-    for f in fields:
-        fk = f.get("key")
-        lk = db.normalize_label(f.get("label") or "")
-        rec = learned.get(lk) if lk else None
-        val = (rec or {}).get("value") if rec else None
-        if val:
-            opts = f.get("options") or []
-            if opts:
-                vl = str(val).lower().strip()
-                if any(vl == str(o).lower().strip() or vl in str(o).lower() or str(o).lower().strip() in vl
-                       for o in opts):
-                    answers[fk] = val; used_learned += 1; continue
-            else:
-                answers[fk] = val; used_learned += 1; continue
-        unknown.append(f)
-
-    # 2) AI only for what the bank didn't cover.
-    key = _ai_key_for(user)
-    no_key = False
-    if unknown and key:
-        try:
-            resume = db.profile_text(user) or ""
-            answers.update(rb_ai.answer_fields(prof, resume, unknown, key, company=(data.get("company") or "")))
-        except Exception as e:
-            return _cors(jsonify({"ok": False, "error": str(e)[:160], "answers": answers, "learned": used_learned}))
-    elif unknown and not key:
-        no_key = True                                    # return learned answers anyway; AI just unavailable
-    return _cors(jsonify({"ok": True, "answers": answers, "learned": used_learned, "no_ai_key": no_key}))
-
-
 @app.route("/api/ext/learn", methods=["POST", "OPTIONS"])
 def ext_learn():
     """'Train' the auto-apply: save how the USER answered a form's fields (captured from a page they
@@ -10465,41 +10385,8 @@ def ext_learn_delete():
     return _cors(jsonify({"ok": bool(ok)}))
 
 
-@app.route("/api/ext/vision", methods=["POST", "OPTIONS"])
-def ext_vision():
-    """VISION FALLBACK form-filler -> the model sees a SCREENSHOT of the page plus enumerated
-    interactive elements and returns a fill plan. Used only when the normal deterministic+answer
-    pass parks. Body: {token, elements:[{index,label,type,options,value}], screenshot:<base64 png>,
-    company}. Returns {ok, plan:{sets:[{index,value}], submit_index}}. Needs a Gemini key."""
-    from flask import jsonify
-    if request.method == "OPTIONS":
-        return _cors(app.make_response(("", 204)))
-    data = request.get_json(silent=True) or {}
-    user = _ext_user(data.get("token", ""))
-    if not user:
-        return _cors(jsonify({"ok": False, "error": "Invalid token"})), 401
-    elements = data.get("elements") or []
-    shot = (data.get("screenshot") or "").strip()
-    if shot.startswith("data:"):                         # strip a data:image/png;base64, prefix
-        shot = shot.split(",", 1)[-1]
-    if not elements:
-        return _cors(jsonify({"ok": True, "plan": {"sets": [], "submit_index": None}}))
-    key = _ai_key_for(user)
-    if not key:
-        return _cors(jsonify({"ok": False, "error": "no_ai_key", "plan": {"sets": [], "submit_index": None}}))
-    try:
-        prof = db.get_profile(user) or {}
-    except Exception:
-        prof = {}
-    try:
-        resume = db.profile_text(user) or ""
-    except Exception:
-        resume = ""
-    try:
-        plan = rb_ai.vision_fill_plan(prof, resume, elements, shot, key, company=(data.get("company") or ""))
-    except Exception as e:
-        return _cors(jsonify({"ok": False, "error": str(e)[:160], "plan": {"sets": [], "submit_index": None}}))
-    return _cors(jsonify({"ok": True, "plan": plan}))
+_EXT_DEBUG_LOG = "ext_debug_log.jsonl"
+_EXT_DEBUG_MAX = 5 * 1024 * 1024
 
 
 @app.route("/api/ext/debug", methods=["POST", "OPTIONS"])
@@ -10514,10 +10401,18 @@ def ext_debug():
     user = _ext_user(data.get("token", ""))
     if not user:
         return _cors(jsonify({"ok": False})), 401
-    rec = {"ts": db._now(), "user": user, "url": (data.get("url") or "")[:400],
-           "company": (data.get("company") or "")[:120], "status": data.get("status", ""),
-           "reason": (data.get("reason") or "")[:300], "ai": (data.get("ai") or "")[:80],
-           "fields": (data.get("fields") or [])[:40]}
+    # EVERY VALUE IS BOUNDED, and the file is too. `status` used to be stored as sent, so one
+    # request could write a line of any size past every bound below -- which only drops fields
+    # and trims the other scalars -- and with open sign-up any account can call this. Values
+    # are coerced to str first: a non-string slice is how a dict here became a 500.
+    def _s(k, n):
+        v = data.get(k)
+        return (v if isinstance(v, str) else ("" if v is None else str(v)))[:n]
+    fields = data.get("fields")
+    rec = {"ts": db._now(), "user": user, "url": _s("url", 400),
+           "company": _s("company", 120), "status": _s("status", 40),
+           "reason": _s("reason", 300), "ai": _s("ai", 80),
+           "fields": fields[:40] if isinstance(fields, list) else []}
     # BOUND THE RECORD, NOT THE JSON. This used to truncate the serialised object at 9000
     # characters, which produces a line no parser can read — and `fields` carries up to 40 form
     # descriptors, so records really do exceed it. Every oversized entry silently corrupted the
@@ -10533,7 +10428,14 @@ def ext_debug():
         rec["fields_truncated"] = True
         line = json.dumps(rec)
     try:
-        with open("ext_debug_log.jsonl", "a", encoding="utf-8") as fh:
+        # A full log stops growing rather than rotating: a few MB of form structures is more
+        # than anyone reads, and the account's disk quota is shared with everything else.
+        if os.path.getsize(_EXT_DEBUG_LOG) >= _EXT_DEBUG_MAX:
+            return _cors(jsonify({"ok": True, "logged": False}))
+    except OSError:
+        pass                             # no file yet
+    try:
+        with open(_EXT_DEBUG_LOG, "a", encoding="utf-8") as fh:
             fh.write(line + "\n")
     except Exception:
         pass
@@ -10547,14 +10449,17 @@ def ext_bulk_jobs():
     (e.g. Tesla's Akamai bot-wall): the user's real, already-trusted browser can read the
     listings the page loaded, so the extension hands them to us. We apply the SAME
     title + US-location filter as the scraper, flag H1B sponsors, and de-dupe by URL —
-    so a bulk import looks identical to a scraped board in the feed."""
+    so a bulk import looks identical to a scraped board in the feed.
+
+    ADMIN ONLY since open sign-up (see _ext_corpus_writer)."""
     import scraper
     from flask import jsonify
     if request.method == "OPTIONS":
         return _cors(app.make_response(("", 204)))
     data = request.get_json(silent=True) or {}
-    if not _ext_user(data.get("token", "")):
-        return _cors(jsonify({"ok": False, "error": "Invalid token"})), 401
+    user, refused = _ext_corpus_writer(data.get("token", ""))
+    if refused:
+        return refused
     jobs = data.get("jobs")
     if not isinstance(jobs, list) or not jobs:
         return _cors(jsonify({"ok": False, "error": "No jobs in payload"})), 400
@@ -10696,8 +10601,15 @@ def ext_detect_board():
         # is_http_url has cleared them. Everything reaching boards.url before this branch
         # existed came out of a detect_* function and so was a normalized https URL; a pinned
         # value is the first one a client supplies, and /companies renders it as an href.
+        #
+        # PUBLIC, not merely http(s). This fallback is the one place a client-chosen URL goes
+        # straight to probe_board and board_display_name, which fetch it from the server; with
+        # is_http_url alone, `http://127.0.0.1:2083/?x=/spotify` pinned as lever probed clean
+        # (the lever arm reads only the last path segment) and the name lookup then GET the
+        # loopback URL. public_http_url resolves the host and refuses private, loopback,
+        # link-local and reserved addresses.
         det = scraper.detect_board(pinned) or (
-            (pinned, pinned_ats, "") if scraper.is_http_url(pinned) else None)
+            (pinned, pinned_ats, "") if scraper.public_http_url(pinned) else None)
     if det is None and page:
         det = (scraper.detect_board(page) or scraper.detect_paylocity(page)
                or scraper.detect_jibe(page)
@@ -10756,7 +10668,7 @@ def ext_detect_board():
         else:
             need_name = True
 
-    added, err = False, ""
+    added, wished, err = False, False, ""
     if want_add:
         if n is None:
             err = ("Detected a %s board but couldn't read a single posting from it, so it "
@@ -10764,14 +10676,29 @@ def ext_detect_board():
         elif need_name:
             err = ("That's a readable %s board, but its URL only carries a tenant code and "
                    "the board won't say which employer it is. Type the company name." % ats)
+        elif not is_admin(user) and _followed_board(burl):
+            err = "that board is already in the scrape, so there is nothing to add."
+        elif not is_admin(user):
+            # REVIEWED, NOT ADDED. `boards` is shared: a row joins every scrape and every
+            # user's /companies, and add_board upserts on the URL, so re-adding an existing
+            # board under a typed name renamed it for everybody. Since open sign-up a
+            # non-admin's find goes to the wish list with what was found, and an admin adds it
+            # from /add in one click. The error text reads correctly after an old popup's
+            # "Couldn't add: " prefix, for installs that predate the `wished` branch.
+            wished = db.add_wish(burl, name, reason=_board_wish_reason(ats, n),
+                                 source="extension", user=user)
+            err = ("only an admin can add a board straight to the scrape, so it was sent "
+                   "for review." if wished else "Couldn't send it for review. Try again.")
         else:
             try:
                 ok, msg = db.add_board(burl, ats, name, added_by=user)
                 added, err = ok, ("" if ok else msg)
             except Exception as e:
                 err = str(e)[:200]
+            if added:
+                _adopt_wish(burl, page)
     return _cors(jsonify({"ok": True, "found": True, "board_url": burl, "ats": ats,
-                          "name": name, "count": n, "added": added,
+                          "name": name, "count": n, "added": added, "wished": wished,
                           "need_name": need_name, "error": err}))
 
 
@@ -10782,14 +10709,18 @@ def ext_jds():
     user's browser can, and without a stored JD the job scores 0% and hides below the
     match slider. Token-auth; only urls already in the jobs table are accepted; text goes
     through core.html_to_text + core.clean_jd like every other writer, and is then gated on
-    _MIN_JD_CHARS and on the verdict. Body: {token, jds: {url: text}}."""
+    _MIN_JD_CHARS and on the verdict. Body: {token, jds: {url: text}}.
+
+    ADMIN ONLY since open sign-up (see _ext_corpus_writer). This route can DELETE rows: a
+    non-US location below removes the job for everybody."""
     import scraper
     from flask import jsonify
     if request.method == "OPTIONS":
         return _cors(app.make_response(("", 204)))
     data = request.get_json(silent=True) or {}
-    if not _ext_user(data.get("token", "")):
-        return _cors(jsonify({"ok": False, "error": "Invalid token"})), 401
+    user, refused = _ext_corpus_writer(data.get("token", ""))
+    if refused:
+        return refused
     jds = data.get("jds")
     if not isinstance(jds, dict) or not jds:
         return _cors(jsonify({"ok": False, "error": "No jds"})), 400

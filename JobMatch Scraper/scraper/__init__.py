@@ -7642,7 +7642,10 @@ def board_display_name(board_url, ats_type, timeout=15):
         except Exception:
             pass
     try:
-        r = SESSION.get(board_url, headers=HEADERS, timeout=timeout)
+        # _safe_get, not SESSION.get: board_url can be a user's pinned URL from the extension,
+        # and this was the one fetch on that path that skipped the public-address check. Its
+        # ValueError lands in the except below, which already means "the board won't say".
+        r = _safe_get(board_url, headers=HEADERS, timeout=timeout)
         if r.status_code == 200:
             for rx in (_OG_SITE_RE, _TITLE_RE):
                 m = rx.search(r.text)

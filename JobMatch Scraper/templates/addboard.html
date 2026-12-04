@@ -40,8 +40,8 @@
    next to the form is what stops the same site being pasted in a fourth time. Ordered by
    `requests`, so the ones people keep asking for are at the top. #}
 {% if wishes %}
-<h3>Wish list <span class="muted">— we can't scrape these yet</span></h3>
-<p class="sub">Company requests awaiting support for their careers pages.</p>
+<h3>Requested companies</h3>
+<p class="sub">Companies people asked us to follow. Some are waiting for an admin to review them; the rest need a scraper we don't have yet.</p>
 {% for w in wishes %}
 <div class="brow">
   <div>
@@ -52,6 +52,16 @@
   </div>
   <span class="muted">{{ w.status }}</span>
   {% if is_admin() %}
+  {# A board a user FOUND waits here for review (web._BOARD_REVIEW). Add Board re-runs the
+     same detection an admin's own paste would, so approving one is not a second code path. #}
+  {% if w.reason and w.reason.startswith(review_prefix) %}
+  <form method="post" action="{{ url_for('add_board') }}" class="inline">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="url" value="{{ w.url }}">
+    <input type="hidden" name="name" value="{{ w.company or '' }}">
+    <button class="btn primary" type="submit">Add Board</button>
+  </form>
+  {% endif %}
   <form method="post" action="{{ url_for('wish_status') }}" class="inline">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <input type="hidden" name="url" value="{{ w.url }}">

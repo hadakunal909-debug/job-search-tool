@@ -13,7 +13,7 @@ sibling /add-board page had already been hardened against exactly this on 2026-0
 refuses only None, and it prints the reason — so this is a PARITY test as much as a regression
 test: the two entry points to db.add_board must agree.
 
-Four things are asserted, all of them decisions the route makes rather than data it fetches, so
+Five things are asserted, all of them decisions the route makes rather than data it fetches, so
 probe_board / board_display_name / board and wish writes are stubbed; live detectors
 are disabled so nothing here needs the network or touches application data:
 
@@ -21,6 +21,7 @@ are disabled so nothing here needs the network or touches application data:
   * count None refuses, count 0 adds            <- parity with /add-board
   * a sluglike name is resolved or asked for     <- "Smurfitwestrockta", "Hdpc", "Wfscorp"
   * the add click does not re-detect             <- pinned board_url survives a junk page URL
+  * a non-admin's board is a REQUEST, not a row   <- open sign-up; /add and the extension agree
 
     python scripts/test_add_board_api.py
 """
@@ -79,6 +80,17 @@ scraper.board_display_name = lambda burl, ats, timeout=15: display["name"]
 db.add_wish = lambda url, company="", reason="", source="", user="", note="": (
     wishes.append({"url": url, "company": company, "reason": reason,
                    "source": source, "user": user, "note": note}), True)[1]
+
+# THE ADMIN PATH IS WHAT THE SECTIONS BELOW EXERCISE. Since open sign-up a non-admin's board
+# goes to the wish list for review instead of into `boards` (web._BOARD_REVIEW), so the
+# add-and-store contract above is an admin's; the last section covers everybody else.
+web._ADMIN_USERS.clear()
+web._ADMIN_USERS.add("probe-user")
+followed = []                                  # what db.list_boards answers
+db.list_boards = lambda: list(followed)
+db.list_wishes = lambda status="": []
+adopted = []
+db.set_wish_status = lambda url, status, note=None: (adopted.append((url, status)), True)[1]
 
 # Keep detect_board's pure URL rules real. Its fallback detectors fetch live pages,
 # and a failed ADD records a wish even when add_board is never reached. Stub both
@@ -239,6 +251,91 @@ check("an invalid pinned board retains the original page as an in-memory wish",
       j.get("wished") is True and len(wishes) == 1
       and wishes[0]["url"] == "https://example.com/junk"
       and wishes[0]["company"] == "X", "wishes=%r" % wishes)
+
+del writes[:]
+del wishes[:]
+_, j = call(url="https://example.com/junk", add=True,
+            board_url="http://127.0.0.1:8080/jobs", ats="greenhouse", name="X")
+check("a pinned board_url on a private address is never probed or stored",
+      j.get("added") is not True and not writes and j.get("board_url") != "http://127.0.0.1:8080/jobs",
+      "added=%r board_url=%r" % (j.get("added"), j.get("board_url")))
+
+print()
+print("=" * 78)
+print("a non-admin's board is a REQUEST, not a row  (open sign-up)")
+print("=" * 78)
+# `boards` is shared and db.add_board upserts on the URL: any account could rename an existing
+# board for everybody, or put a typed name and link on /companies. Both entry points must file
+# the find for review instead, and both must agree.
+with web.app.test_request_context():
+    MEMBER = web._ext_token("probe-member")
+probe["n"] = 7
+display["name"] = "Probe Fixture"
+del writes[:]
+del wishes[:]
+_, j = add(token=MEMBER)
+check("extension: a non-admin's add stores no board",
+      j.get("added") is False and not writes, "added=%r writes=%r" % (j.get("added"), writes))
+check("...files a wish carrying what was found",
+      j.get("wished") is True and len(wishes) == 1 and wishes[0]["url"] == GH
+      and wishes[0]["user"] == "probe-member" and wishes[0]["source"] == "extension"
+      and wishes[0]["reason"].startswith(web._BOARD_REVIEW), "wishes=%r" % wishes)
+check("...and says it went for review", "review" in (j.get("error") or ""),
+      "error=%r" % j.get("error"))
+
+del wishes[:]
+followed.append({"url": GH})
+_, j = add(token=MEMBER)
+check("extension: a board already scraped files no wish",
+      not wishes and not writes and "already" in (j.get("error") or ""),
+      "wishes=%r error=%r" % (wishes, j.get("error")))
+del followed[:]
+
+del adopted[:]
+_, j = add()
+check("an admin's add of a requested board marks the wish adopted",
+      j.get("added") is True and (GH, "adopted") in adopted, "adopted=%r" % adopted)
+
+
+def page_post(user, **form):
+    pc = web.app.test_client()
+    with pc.session_transaction() as s:
+        s["user"] = user
+        s["_csrf"] = "t"
+    form.setdefault("_csrf", "t")
+    r = pc.post("/add", data=form)
+    return r.status_code, r.get_data(as_text=True)
+
+
+del writes[:]
+del wishes[:]
+st, body = page_post("probe-member", url=GH)
+check("/add: a non-admin's found board stores no board", st == 200 and not writes,
+      "status=%r writes=%r" % (st, writes))
+check("...files a wish for review", len(wishes) == 1 and wishes[0]["url"] == GH
+      and wishes[0]["source"] == "addboard" and wishes[0]["reason"].startswith(web._BOARD_REVIEW),
+      "wishes=%r" % wishes)
+check("...and says so on the page", "sent for review" in body)
+
+del wishes[:]
+st, body = page_post("probe-member", url="https://example.com/careers", name="Example Co")
+check("/add: a non-admin's apply-direct listing stores no board", not writes,
+      "writes=%r" % writes)
+check("...and is a wish for review", len(wishes) == 1 and wishes[0]["company"] == "Example Co"
+      and wishes[0]["reason"].startswith(web._BOARD_REVIEW), "wishes=%r" % wishes)
+
+del wishes[:]
+followed.append({"url": GH})
+st, body = page_post("probe-member", url=GH)
+check("/add: a board already scraped files no wish", not wishes and "already" in body,
+      "wishes=%r" % wishes)
+del followed[:]
+
+del adopted[:]
+st, body = page_post("probe-user", url=GH, name="Probe Fixture")
+check("/add: an admin's add stores the board and adopts the wish",
+      len(writes) == 1 and writes[0]["url"] == GH and (GH, "adopted") in adopted,
+      "writes=%r adopted=%r" % (writes, adopted))
 
 print()
 if fails:

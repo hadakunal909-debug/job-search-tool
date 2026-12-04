@@ -51,6 +51,13 @@ import db                                         # noqa: E402
 SCORE_BATCH_SIZE = 500
 
 
+def _scrub(err, name):
+    """An error message fit for a public log: a database error quotes the request URL, which
+    carries `username=eq.<name>`, so the name is swapped for its core.log_label."""
+    msg = "%s: %s" % (type(err).__name__, str(err)[:160])
+    return msg.replace(name, core.log_label(name)) if name else msg
+
+
 def _expired(deadline):
     return deadline is not None and time.monotonic() >= deadline
 
@@ -72,10 +79,10 @@ def _profiles(only=None, deadline=None):
         try:
             text = db.profile_text(name) or ""
         except Exception as e:
-            print("  ! %s: could not read the profile (%r)" % (name, e))
+            print("  ! %s: could not read the profile (%s)" % (core.log_label(name), _scrub(e, name)))
             continue
         if not text.strip():
-            print("  - %-16s no resume, nothing to score against" % name)
+            print("  - %-16s no resume, nothing to score against" % core.log_label(name))
             continue
         out.append((name, text, db.resume_fp(text)))
     return out
@@ -175,7 +182,7 @@ def main():
     if not users:
         print("no users with a resume; nothing to do")
         return 0
-    print("scoring for: %s" % ", ".join(n for n, _t, _f in users))
+    print("scoring for: %s" % ", ".join(core.log_label(n) for n, _t, _f in users))
 
     rows = db.load_jobs(include_jd=False, cols="url,jd_terms,is_active")
     print("corpus: %d rows in %.1f s" % (len(rows), time.monotonic() - t0))
@@ -189,11 +196,11 @@ def main():
         try:
             wrote, had, bad = score_user(name, text, fp, rows, a.full, a.dry_run, deadline)
         except RuntimeError as e:
-            print("  ! %-16s %s" % (name, e))
+            print("  ! %-16s %s" % (core.log_label(name), _scrub(e, name)))
             return 1
         total += wrote
         print("  %-16s wrote %-6d had %-6d unscoreable %-5d  %.1f s"
-              % (name, wrote, had, bad, time.monotonic() - t1))
+              % (core.log_label(name), wrote, had, bad, time.monotonic() - t1))
         if _expired(deadline):
             print("budget reached; the rest are still missing and the next run picks them up")
             break

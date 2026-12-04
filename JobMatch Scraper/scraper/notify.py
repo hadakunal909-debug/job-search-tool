@@ -167,7 +167,8 @@ def recipients():
         if prefs.get("alerts") != "daily":
             continue
         if not email or "@" not in email:
-            print("  %s opted in but has no email on their profile, so it was skipped." % name)
+            print("  %s opted in but has no email on their profile, so it was skipped."
+                  % core.log_label(name))
             continue
         out.append((name, email, prefs))
     return out
@@ -217,7 +218,7 @@ def main():
                   "Nothing to send.")
             return
         # Keep a pre-existing single-recipient setup working rather than silently going quiet.
-        print("No opted-in users; falling back to legacy ALERT_TO=%s" % legacy)
+        print("No opted-in users; falling back to legacy ALERT_TO=%s" % core.log_label(legacy))
         people = [(None, legacy, core.normalize_prefs(
             {"min": os.environ.get("ALERT_MIN_SCORE", "0"), "hideagency": False}))]
 
@@ -250,14 +251,16 @@ def main():
             rows.sort(key=lambda r: -r["score"])
         rows = rows[:MAX_ROWS_PER_EMAIL]
 
-        who = username or email
+        # Labels, never the raw values: this runs in GitHub Actions and the repo is public, so
+        # this log is too. See core.log_label.
+        who, to = core.log_label(username or email), core.log_label(email)
         if not rows:
             print("  %-16s 0 of %d matched their search, so no email." % (who, len(jobs)))
             continue
         html = render_digest(rows, prefs)
         subject = "%d new match%s for your job search" % (len(rows), "" if len(rows) == 1 else "es")
         if dry or not cfg:
-            print("  %-16s WOULD SEND to %s: %s" % (who, email, subject))
+            print("  %-16s WOULD SEND to %s: %s" % (who, to, subject))
             for r in rows[:5]:
                 print("        %3d%%  %-44s %-22s %s"
                       % (r["score"], r["title"][:44], r["company"][:22], r["location"][:26]))
@@ -267,9 +270,9 @@ def main():
         try:
             _send(cfg, email, subject, html)
             sent += 1
-            print("  %-16s sent %d job(s) to %s" % (who, len(rows), email))
+            print("  %-16s sent %d job(s) to %s" % (who, len(rows), to))
         except Exception as e:
-            print("  %-16s SEND FAILED (%s)" % (who, str(e)[:120]))
+            print("  %-16s SEND FAILED (%s)" % (who, str(e)[:120].replace(email, to)))
 
     if dry:
         print("DRY RUN. No mail was sent.")
