@@ -5,9 +5,10 @@
    privacy policy the consent screen does. Every sentence below is a claim about what the app
    does -- like privacy.html, change it in the same commit as the behaviour it describes.
 
-   SHORT ON PURPOSE (owner, 2026-12-04: "too direct, one straight line, no rocket science"). One
-   headline, one line under it, two ways in. The example cards on the right show what the feed
-   is, so the copy does not have to explain it. The layout is auth_base.html's split, so the home
+   SHORT ON PURPOSE (owner, 2026-12-04: "too direct, one straight line, no rocket science"). The
+   application's sponsorship question with Yes ticked, one headline, one line under it, two ways
+   in. The example cards on the right show what the feed is, so the copy does not have to
+   explain it. The layout is auth_base.html's split, so the home
    page and the sign-in pages read as one place. #}
 {% import "_authbits.html" as ab with context %}
 {% import "_brand.html" as brand %}
@@ -21,6 +22,16 @@
       <a class="split-signin" href="{{ url_for('login') }}">Sign In</a>
     </div>
     <div class="home-copy">
+      {# The question nearly every US job application asks. Ticking Yes is the moment this page
+         is for, so the page opens on it with Yes already ticked. Decorative: a screen reader gets
+         the headline, which says the same thing, and must not meet a checkbox it cannot use. #}
+      <div class="askfield" aria-hidden="true">
+        <p class="ask-q">Will you now or in the future require sponsorship for employment visa status?</p>
+        <div class="ask-opts">
+          <span class="ask-opt is-on"><span class="ask-box"><svg viewBox="0 0 16 16" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg></span>Yes</span>
+          <span class="ask-opt"><span class="ask-box"></span>No</span>
+        </div>
+      </div>
       <h1>Find Jobs That Sponsor Visas.</h1>
       <p class="lede">Real openings from employers' own career pages, ranked by your résumé.
         It's free.</p>
@@ -37,10 +48,13 @@
   </aside>
 </div>
 
-<section class="home-facts" aria-label="What JobMatch does">
-  <p><b>Sponsorship history</b>See which employers have filed for H-1B visas before.</p>
-  <p><b>Closed jobs drop off</b>When a posting closes, it leaves your feed.</p>
-  <p><b>Résumé check</b>Score your résumé and see what to fix.</p>
+{# Below the fold: the three things a student asks before applying, each answered in one line. #}
+<section class="home-qa" aria-label="What JobMatch checks">
+  <dl>
+    <div><dt>Has this employer sponsored before?</dt><dd>We check public H-1B filing records.</dd></div>
+    <div><dt>Is this job still open?</dt><dd>Closed postings leave your feed.</dd></div>
+    <div><dt>Am I a good fit?</dt><dd>Every job is ranked against your résumé.</dd></div>
+  </dl>
 </section>
 
 <footer class="home-foot">

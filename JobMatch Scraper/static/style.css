@@ -707,12 +707,40 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
   color:var(--text-secondary)}
 .home-cta{display:flex;flex-wrap:wrap;gap:12px}
 .home-cta .btn{padding:13px 20px;font-size:var(--text-sm)}
-/* Below the fold: three facts, plain text in three columns, then the Google line Google's
-   brand review asks for. */
-.home-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 48px;
-  padding:56px clamp(24px,6vw,104px)}
-.home-facts p{margin:0;max-width:34ch;color:var(--text-secondary);line-height:1.5}
-.home-facts b{display:block;margin-bottom:4px;font-size:var(--text-md);color:var(--text-primary)}
+/* The page opens on the application question, Yes ticked. It is drawn as the form field it is
+   quoted from, plain surface and hairline, so it reads as something the visitor has filled in
+   before, not as a feature. The ticked box is the hero's one spend of the blue, the same blue as
+   the example-card field beside it, and the tick draws itself once on load. */
+.askfield{margin:0 0 40px;max-width:520px;padding:20px 22px;background:var(--bg-surface);
+  border:1px solid var(--line-strong);border-radius:10px}
+.ask-q{margin:0 0 16px;max-width:42ch;font-size:var(--text-md);font-weight:500;line-height:1.4;
+  color:var(--text-primary)}
+.ask-opts{display:flex;gap:32px}
+.ask-opt{display:inline-flex;align-items:center;gap:10px;font-weight:500;color:var(--text-secondary)}
+.ask-opt.is-on{font-weight:600;color:var(--text-primary)}
+.ask-box{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:6px;
+  border:1.5px solid var(--line-strong);background:var(--bg-surface)}
+.is-on .ask-box{background:#1d4ed8;border-color:#1d4ed8;animation:ask-fill .2s ease-out .45s both}
+.ask-box svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;
+  stroke-linejoin:round;stroke-dasharray:14;stroke-dashoffset:0;
+  animation:ask-tick .4s cubic-bezier(.65,0,.35,1) .6s both}
+@keyframes ask-fill{from{background:var(--bg-surface);border-color:var(--line-strong)}}
+@keyframes ask-tick{from{stroke-dashoffset:14}}
+@media (prefers-reduced-motion:reduce){.is-on .ask-box,.ask-box svg{animation:none}}
+
+/* Below the fold: the three questions a student asks before applying, each answered in one
+   line. Each row is the split's own two columns, so the questions sit under the headline and
+   the answers start where the example cards do (the stack is 470px, centred in its half). */
+.home-qa{padding:48px 0 56px}
+.home-qa dl{margin:0}
+.home-qa dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.home-qa dt,.home-qa dd{padding:22px 0;border-top:1px solid var(--border-subtle);
+  font-size:var(--text-md);line-height:1.4}
+.home-qa dl>div:first-child>*{border-top:0}
+.home-qa dt{margin-left:clamp(24px,6vw,104px);padding-right:32px;font-weight:600;
+  color:var(--text-primary)}
+.home-qa dd{margin:0 clamp(24px,6vw,104px) 0 0;
+  padding-left:max(clamp(24px,4vw,64px),calc((100% - 470px) / 2));color:var(--text-secondary)}
 .home-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 40px;
   padding:24px clamp(24px,6vw,104px) 40px;border-top:1px solid var(--border-subtle);
   font-size:var(--text-xs);color:var(--text-secondary);line-height:1.5}
@@ -747,7 +775,13 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
   .is-split:not(.is-home) .split-main{min-height:100vh;min-height:100svh}
   .is-home .split-art{padding:40px 20px 48px}
   .home-copy{padding:48px 0 40px}
-  .home-facts{grid-template-columns:minmax(0,1fr);padding:40px 20px}
+  .home-qa{padding:32px 20px 40px}
+  .home-qa dl>div{grid-template-columns:minmax(0,1fr);padding:18px 0;
+    border-top:1px solid var(--border-subtle)}
+  .home-qa dl>div:first-child{border-top:0}
+  .home-qa dt,.home-qa dd{margin:0;padding:0;border-top:0}
+  .home-qa dd{margin-top:4px}
+  .askfield{margin-bottom:32px;padding:16px 18px}
   .home-foot{padding:20px 20px 32px}
   .split-main{padding:20px 20px 20px}
   .democard:nth-child(3){transform:none}
