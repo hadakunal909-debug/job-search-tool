@@ -666,25 +666,96 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
 .legal h2{font-size:var(--text-md);margin:28px 0 8px}
 .legal ul{padding-left:20px;margin:0}
 .legal li{margin:0 0 8px}
-.legal-link{text-align:center;margin-top:12px}
-/* The public home page (/ signed out, templates/home.html). The reading measure of .legal, and
-   the sign-in pages' neutral Google button, so the one filled button is still the primary action. */
-.home{max-width:680px;margin:0 auto;padding:48px 20px 64px;line-height:1.6;color:var(--ink)}
-.home .brand{font-size:var(--text-xl);margin-bottom:32px}
-.home h1{font-size:var(--text-2xl);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
-.home .lede{font-size:var(--text-md);color:var(--text-secondary);margin:0 0 28px}
+/* THE SIGNED-OUT PAGES: home.html and auth_base.html (login, signup, forgot, verify).
+   They own the whole viewport. Until 2026-12-04 the home page was a 680px reading column and the
+   sign-in pages a 430px card with the form as a second card inside it, both floating in the middle
+   of a laptop screen; the owner's verdict was that it did not look right. Now: a split that fills
+   the screen. Quiet on the left (the words and the form), and on the right the one place these
+   pages spend the brand blue, a field holding example job cards in the feed's own shape. Below
+   900px the field stacks under the home hero and is dropped from the sign-in pages. */
+.is-split main{padding:0}
+.split{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  min-height:100vh;min-height:100svh}
+.split-main{display:flex;flex-direction:column;min-width:0;
+  padding:28px clamp(24px,6vw,104px) 24px}
+.split-main .brand,.split-head .brand{font-size:var(--text-lg);align-self:flex-start;text-decoration:none}
+.split-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+/* On a wide screen the Sign In link is lifted onto the blue field's top-right corner, where a
+   visitor looks for it; in the narrow layout it stays beside the wordmark. One element either
+   way, so there is no second copy to keep in step. */
+.split-signin{font-size:var(--text-sm);font-weight:600;color:var(--text-primary);
+  padding:9px 16px;border:1px solid var(--line-strong);border-radius:var(--radius-full)}
+.split-signin:hover{border-color:var(--ink)}
+@media (min-width:901px){
+  .split-signin{position:absolute;z-index:1;top:24px;right:clamp(24px,4vw,56px);
+    color:#fff;border-color:rgba(255,255,255,.55)}
+  .split-signin:hover{border-color:#fff;background:rgba(255,255,255,.1)}
+}
+.split-art{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:24px;
+  min-width:0;padding:96px clamp(24px,4vw,64px) 64px;background:#1d4ed8;color:#fff;overflow:hidden}
+.split-line{margin:0;width:100%;max-width:470px;font-size:var(--text-lg);font-weight:600;
+  line-height:1.3;letter-spacing:-.01em;text-wrap:balance}
+.split-foot{margin:0;font-size:var(--text-xs)}
+.split-foot a{color:var(--text-secondary)}
+
+/* Home: the headline is the page. One line under it, two ways in. */
+.home-copy{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:580px;
+  padding:56px 0 64px}
+.home-copy h1{margin:0 0 20px;font-size:clamp(40px,4.4vw,66px);line-height:1.02;
+  letter-spacing:-.04em;font-weight:700;color:var(--text-primary);text-wrap:balance}
+.home-copy .lede{margin:0 0 32px;max-width:44ch;font-size:var(--text-md);line-height:1.55;
+  color:var(--text-secondary)}
 .home-cta{display:flex;flex-wrap:wrap;gap:12px}
-.home-cta .btn{padding:11px 18px}
-.home .gbtn{gap:10px;background:var(--bg-surface);color:var(--text-primary);border-color:var(--line-strong)}
-.home .gbtn:hover{background:var(--bg-subtle,var(--surface));border-color:var(--ink)}
-.home .gbtn svg{width:18px;height:18px;flex:0 0 auto}
-.home .alt{margin:14px 0 0;font-size:var(--text-sm);color:var(--text-secondary)}
-.home .alt a{color:var(--brand);font-weight:600}
-.home h2{font-size:var(--text-md);margin:40px 0 8px}
-.home ul{padding-left:20px;margin:0}
-.home li{margin:0 0 8px}
-.home .fine{margin-top:40px;font-size:var(--text-sm);color:var(--text-secondary)}
-@media (max-width:560px){.home{padding:32px 0 48px}.home h1{font-size:var(--text-xl)}.home-cta .btn{flex:1 1 100%;justify-content:center}}
+.home-cta .btn{padding:13px 20px;font-size:var(--text-sm)}
+/* Below the fold: three facts, plain text in three columns, then the Google line Google's
+   brand review asks for. */
+.home-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 48px;
+  padding:56px clamp(24px,6vw,104px)}
+.home-facts p{margin:0;max-width:34ch;color:var(--text-secondary);line-height:1.5}
+.home-facts b{display:block;margin-bottom:4px;font-size:var(--text-md);color:var(--text-primary)}
+.home-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 40px;
+  padding:24px clamp(24px,6vw,104px) 40px;border-top:1px solid var(--border-subtle);
+  font-size:var(--text-xs);color:var(--text-secondary);line-height:1.5}
+.home-foot p{margin:0;max-width:72ch}
+.home-foot a{color:var(--text-secondary)}
+
+/* The example cards (_showcase.html), in the feed card's shape: white body, tinted verdict
+   column with the ring, the match label and the one sponsorship chip. The middle card sits a
+   little to the right so the three read as a feed scrolling past, not as a grid of tiles. */
+.showcase{display:flex;flex-direction:column;gap:14px;width:100%;max-width:470px}
+.showcase-note{margin:0;font-size:var(--text-xs);color:rgba(255,255,255,.82)}
+.democard{display:flex;min-width:0;overflow:hidden;border-radius:14px;background:var(--bg-surface);
+  color:var(--text-primary);box-shadow:0 12px 32px rgba(8,22,74,.30),0 2px 6px rgba(8,22,74,.18)}
+.democard:nth-child(3){transform:translateX(clamp(0px,2.4vw,36px))}
+.dc-body{flex:1;min-width:0;padding:16px 18px}
+.dc-title{margin:0;font-size:var(--text-md);font-weight:600;line-height:1.3}
+.dc-co{margin:2px 0 12px;font-size:var(--text-sm);color:var(--text-secondary)}
+.dc-facts{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:var(--text-xs);color:var(--text-primary)}
+.dc-verdict{flex:0 0 140px;min-width:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:3px;padding:12px 8px;text-align:center;background:var(--verdict-bg);
+  border-left:1px solid var(--verdict-line);color:var(--verdict-ink)}
+.dc-ring{width:50px;height:50px;display:block}
+.dc-track{stroke:var(--verdict-line)}
+.dc-arc{stroke:var(--verdict-ink)}
+.dc-ring text{font-family:var(--font-sans);font-size:10px;font-weight:700;fill:var(--verdict-ink)}
+.dc-label{font-size:var(--text-2xs);font-weight:700;line-height:1.3}
+.dc-spons{font-size:var(--text-2xs);line-height:1.3;color:var(--verdict-sub)}
+
+@media (max-width:900px){
+  .split{grid-template-columns:minmax(0,1fr);min-height:0}
+  .is-split:not(.is-home) .split-art{display:none}
+  .is-split:not(.is-home) .split-main{min-height:100vh;min-height:100svh}
+  .is-home .split-art{padding:40px 20px 48px}
+  .home-copy{padding:48px 0 40px}
+  .home-facts{grid-template-columns:minmax(0,1fr);padding:40px 20px}
+  .home-foot{padding:20px 20px 32px}
+  .split-main{padding:20px 20px 20px}
+  .democard:nth-child(3){transform:none}
+}
+@media (max-width:560px){
+  .home-cta .btn{flex:1 1 100%;justify-content:center}
+  .dc-verdict{flex-basis:104px}
+}
 .topbar nav{display:flex;gap:var(--space-050);flex:1;flex-wrap:wrap}
 .topbar nav a{color:var(--muted);font-weight:500;font-size:var(--text-sm);padding:8px 14px;border-radius:var(--radius-full);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
 .topbar nav a:hover{color:var(--ink);background:var(--surface2)}
@@ -778,26 +849,28 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
 .errpage .sub{color:var(--muted);line-height:1.6;margin:0 0 var(--space-300)}
 .erracts{display:flex;gap:var(--space-150);justify-content:center;flex-wrap:wrap}
 
-/* login
-   The card keeps a hairline instead of a drop shadow. A shadow on the only element on an
-   otherwise empty page has nothing to be elevated ABOVE, so it read as a default rather
-   than a decision. The form itself is left-aligned inside a centred card: labels and inputs
-   are a sequence to work through, and centring them makes each one start in a new place. */
-.login{max-width:400px;margin:13vh auto;text-align:center}
-.login .brand{justify-content:center;font-size:var(--text-xl);margin-bottom:8px}
-.login .sub{margin-bottom:var(--space-300)}
-.login form{display:flex;flex-direction:column;gap:var(--space-200);margin-top:0;text-align:left;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:28px 26px;box-shadow:var(--shadow-none)}
+/* The sign-in forms, inside auth_base.html's left column. No card around the form any more:
+   the split already gives it a place of its own, and a bordered box on a page that is otherwise
+   empty was a second frame around nothing. Left-aligned, because labels and inputs are a
+   sequence to work through. */
+.split-main .login{width:100%;max-width:380px;margin:auto 0;padding:48px 0}
+.login h1{margin:0 0 6px;font-size:var(--text-xl);line-height:1.2;letter-spacing:-.02em}
+.login .sub{margin:0 0 var(--space-300);color:var(--text-secondary)}
+.login h1 + form{margin-top:var(--space-250,20px)}
+.login .flashes{margin:0 0 var(--space-250,20px)}
+.login form{display:flex;flex-direction:column;gap:var(--space-200);text-align:left}
 .login .field{margin-bottom:0}
 .login .field-label{font-weight:var(--weight-medium);color:var(--text-primary);font-size:var(--text-xs)}
-.login .btn{width:100%;padding-top:11px;padding-bottom:11px;margin-top:var(--space-050)}
-/* Open sign-up (login, signup, forgot, verify). The Google button is NEUTRAL on purpose --
-   surface, hairline, ink -- so the page's one filled button stays the primary action, and
-   because Google's own guidance for the button is a white face with the four-colour mark. The
-   mark is the only colour on it, and it is Google's, not ours. */
-.login .gbtn{gap:10px;margin-top:0;background:var(--bg-surface);color:var(--text-primary);border-color:var(--line-strong)}
-.login .gbtn:hover{background:var(--bg-subtle,var(--surface));border-color:var(--ink)}
-.login .gbtn svg{width:18px;height:18px;flex:0 0 auto}
-.login .or{display:flex;align-items:center;gap:var(--space-150,12px);color:var(--text-secondary);font-size:var(--text-2xs);text-transform:uppercase;letter-spacing:.06em}
+.login .btn{width:100%;min-height:46px;padding-top:11px;padding-bottom:11px;margin-top:var(--space-050)}
+/* Open sign-up (login, signup, forgot, verify, and the home page). The Google button is NEUTRAL
+   on purpose -- surface, hairline, ink -- so the page's one filled button stays the primary
+   action, and because Google's own guidance for the button is a white face with the four-colour
+   mark. The mark is the only colour on it, and it is Google's, not ours. */
+.btn.gbtn{gap:10px;background:var(--bg-surface);color:var(--text-primary);border-color:var(--line-strong)}
+.btn.gbtn:hover{background:var(--bg-subtle,var(--surface));border-color:var(--ink)}
+.gbtn svg{width:18px;height:18px;flex:0 0 auto}
+.login .gbtn{margin-top:0}
+.login .or{display:flex;align-items:center;gap:var(--space-150,12px);color:var(--text-secondary);font-size:var(--text-xs)}
 .login .or::before,.login .or::after{content:"";flex:1;height:1px;background:var(--border-subtle)}
 .login .alt{margin-top:var(--space-250,20px);font-size:var(--text-sm);color:var(--text-secondary)}
 .login .alt a{color:var(--brand);font-weight:600}

@@ -49,7 +49,7 @@ All three import `core.py`. That's why nothing presentational lives in it — re
 flowchart TB
   subgraph REQ["&#9635; request-scoped"]
     W["<b>web.py</b><br/>10,978 lines · 94 routes / 93 handlers<br/>no blueprints"]
-    T["templates/ · 40 files"]
+    T["templates/ · 43 files"]
   end
   subgraph SCH["&#9719; scheduled"]
     S["<b>scraper/__init__.py</b><br/>10,988 lines · 65 ATS adapters<br/>1,336 boards"]

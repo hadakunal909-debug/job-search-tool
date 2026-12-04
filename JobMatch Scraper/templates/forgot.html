@@ -1,12 +1,7 @@
-{% extends "base.html" %}
-{% import "_brand.html" as brand %}
-{% block content %}
-<div class="login">
-  <div class="brand">{{ brand.mark() }}
-    <span>Job<b>Match</b></span>
-  </div>
-  <h1>Reset your password</h1>
-  <p class="sub">Enter your account's email and we'll send you a code.</p>
+{% extends "auth_base.html" %}
+{% block authform %}
+  <h1>Reset Your Password</h1>
+  <p class="sub">We'll email you a code.</p>
   {% if email_ok %}
   <form method="post" novalidate>
     <div class="field">
@@ -19,12 +14,10 @@
     <button class="btn primary" type="submit">Send Code</button>
     {# Said here, before anything is sent, so the next page can say "if an account uses this
        email" without it reading as evasive. web.forgot never reveals whether one does. #}
-    <p class="fine">Signed up with Google? This sets a password too, so you can use either.</p>
+    <p class="fine">Signed up with Google? This adds a password, and Google still works.</p>
   </form>
   {% else %}
-  <div class="closed" role="status">Password reset by email isn't set up on this server yet.
-    Ask the site's admin to reset it for you.</div>
+  <div class="closed" role="status">Password reset by email isn't available right now.</div>
   {% endif %}
   <p class="alt"><a href="{{ url_for('login') }}">Back to sign in</a></p>
-</div>
 {% endblock %}

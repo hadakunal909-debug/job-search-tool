@@ -125,11 +125,6 @@ button,input,select,textarea{font-family:inherit}
 .simrow{padding:16px 0;gap:10px}
 .jobaside .sechdr{font-size:12px;text-transform:none;letter-spacing:0}
 .jobaside .btn{font-size:12px}
-.login{background:var(--bg-surface);border:1px solid var(--border-card);box-shadow:var(--shadow-md);border-radius:16px;padding:40px;max-width:430px;margin:10vh auto;text-align:left}
-.login .brand{font-size:22px;margin-bottom:32px}
-.login h1{font-size:28px;letter-spacing:-.8px;margin-bottom:8px}
-.login .sub{margin-bottom:28px}
-.login .btn.primary{width:100%;min-height:44px}
 .panel,.rvbox{border-color:var(--border-card);border-radius:12px;box-shadow:var(--shadow-xs)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(min-width:1040px){.jobcols{grid-template-columns:minmax(0,1fr) clamp(280px,22vw,360px)}}
@@ -144,7 +139,7 @@ button,input,select,textarea{font-family:inherit}
  .topbar nav a{white-space:nowrap;font-size:12px;flex-shrink:0}.topbar .acct{margin-left:auto;gap:8px}.topbar .brand{font-size:18px}
  .jobhead{gap:12px}.jobhead h1{font-size:25px}.jobident{font-size:12px}
  .reading-panel{padding:22px 20px}.reading-toolbar h2{font-size:19px}.reading-text{font-size:16px;line-height:1.8}.reading-text .jdlabel{font-size:19px}
- .jobglance{padding:14px}.jobaside{margin-top:0}.login{margin:7vh 16px;padding:28px}
+ .jobglance{padding:14px}.jobaside{margin-top:0}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.feedgrid .card,.btn{transition:none}}
 /* Match explicit selection text and action colors to the refreshed palette. */

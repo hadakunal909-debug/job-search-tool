@@ -1,12 +1,7 @@
-{% extends "base.html" %}
+{% extends "auth_base.html" %}
 {% import "_authbits.html" as ab with context %}
-{% import "_brand.html" as brand %}
-{% block content %}
-<div class="login">
-  <div class="brand">{{ brand.mark() }}
-    <span>Job<b>Match</b></span>
-  </div>
-  <h1>Welcome back</h1><p class="sub">Sign in to your job search workspace.</p>
+{% block authform %}
+  <h1>Sign In</h1>
   {# On a failed attempt both fields are marked invalid rather than one: saying which half was
      wrong would tell an attacker which accounts exist. What was typed is put back so a wrong
      password does not cost you the whole form.
@@ -62,9 +57,7 @@
     </div>
     <button class="btn primary" type="submit">Sign In</button>
   </form>
-  <p class="alt">New to JobMatch? <a href="{{ url_for('signup') }}">Create a free account</a></p>
-  <p class="fine legal-link"><a href="{{ url_for('privacy') }}">Privacy</a></p>
-</div>
+  <p class="alt">New here? <a href="{{ url_for('signup') }}">Create an account</a></p>
 {% endblock %}
 
 {% block scripts %}

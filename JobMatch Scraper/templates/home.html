@@ -3,44 +3,49 @@
    Google's consent screen, and Google's brand review holds that page to rules: visible without
    signing in, says what the app does, says why it asks for Google data, and links the SAME
    privacy policy the consent screen does. Every sentence below is a claim about what the app
-   does -- like privacy.html, change it in the same commit as the behaviour it describes. #}
+   does -- like privacy.html, change it in the same commit as the behaviour it describes.
+
+   SHORT ON PURPOSE (owner, 2026-12-04: "too direct, one straight line, no rocket science"). One
+   headline, one line under it, two ways in. The example cards on the right show what the feed
+   is, so the copy does not have to explain it. The layout is auth_base.html's split, so the home
+   page and the sign-in pages read as one place. #}
 {% import "_authbits.html" as ab with context %}
 {% import "_brand.html" as brand %}
+{% import "_showcase.html" as show %}
+{% block bodyattr %} class="is-split is-home"{% endblock %}
 {% block content %}
-<article class="home">
-  <div class="brand">{{ brand.mark() }}<span>Job<b>Match</b></span></div>
-  <h1>A free job search built for international students.</h1>
-  <p class="lede">JobMatch gathers openings from employers' own career pages, scores each one
-  against your résumé, and shows whether the employer has a record of sponsoring work visas.</p>
+<div class="split">
+  <section class="split-main">
+    <div class="split-head">
+      <span class="brand">{{ brand.mark() }}<span>Job<b>Match</b></span></span>
+      <a class="split-signin" href="{{ url_for('login') }}">Sign In</a>
+    </div>
+    <div class="home-copy">
+      <h1>Find Jobs That Sponsor Visas.</h1>
+      <p class="lede">Real openings from employers' own career pages, ranked by your résumé.
+        It's free.</p>
+      <div class="home-cta">
+        {% if google %}
+        <a class="btn gbtn" href="{{ url_for('google_start') }}">{{ ab.gmark() }}<span>Continue with Google</span></a>
+        {% endif %}
+        <a class="btn primary" href="{{ url_for('signup') }}">Sign Up With Email</a>
+      </div>
+    </div>
+  </section>
+  <aside class="split-art">
+    {{ show.stack() }}
+  </aside>
+</div>
 
-  <div class="home-cta">
-    {% if google %}
-    <a class="btn gbtn" href="{{ url_for('google_start') }}">{{ ab.gmark() }}<span>Continue with Google</span></a>
-    {% endif %}
-    <a class="btn primary" href="{{ url_for('signup') }}">Create a free account</a>
-  </div>
-  <p class="alt">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+<section class="home-facts" aria-label="What JobMatch does">
+  <p><b>Sponsorship history</b>See which employers have filed for H-1B visas before.</p>
+  <p><b>Closed jobs drop off</b>When a posting closes, it leaves your feed.</p>
+  <p><b>Résumé check</b>Score your résumé and see what to fix.</p>
+</section>
 
-  <h2>What it does</h2>
-  <ul>
-    <li><b>Jobs from the source.</b> Openings are read straight from employers' career pages, and
-      postings that close drop out of the feed.</li>
-    <li><b>A match score for your résumé.</b> Every job is scored against the résumé you upload,
-      so the closest fits come first.</li>
-    <li><b>Sponsorship at a glance.</b> Public H-1B filing records show which employers have
-      sponsored visas before.</li>
-    <li><b>Filters that matter.</b> Experience, pay, location and how recently a job was
-      posted.</li>
-    <li><b>Résumé help.</b> A résumé review, and AI tools that tailor your résumé to a job, if
-      you choose to use them.</li>
-  </ul>
-
-  <h2>Signing in with Google</h2>
-  <p>If you choose Continue with Google, Google shares your email address and basic profile with
-  JobMatch. JobMatch keeps your email address and the account ID Google gives it, and uses them
-  only to create your account and sign you in. It never reads your Gmail, Drive, contacts or
-  anything else in your Google account. You can also sign up with just an email address.</p>
-
-  <p class="fine">{{ tagline }} · <a href="{{ url_for('privacy') }}">Privacy policy</a></p>
-</article>
+<footer class="home-foot">
+  <p>With Google sign-in, JobMatch keeps only your email address and Google account ID, to sign
+    you in. It never reads your Gmail, Drive or contacts.</p>
+  <p>{{ tagline }} <a href="{{ url_for('privacy') }}">Privacy policy</a></p>
+</footer>
 {% endblock %}

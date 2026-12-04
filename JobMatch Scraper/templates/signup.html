@@ -1,13 +1,8 @@
-{% extends "base.html" %}
+{% extends "auth_base.html" %}
 {% import "_authbits.html" as ab with context %}
-{% import "_brand.html" as brand %}
-{% block content %}
-<div class="login">
-  <div class="brand">{{ brand.mark() }}
-    <span>Job<b>Match</b></span>
-  </div>
-  <h1>Create your account</h1>
-  <p class="sub">Free. Jobs matched to your résumé, and which employers sponsor visas.</p>
+{% block authform %}
+  <h1>Create Your Account</h1>
+  <p class="sub">It's free.</p>
   {% if closed %}
   <div class="closed" role="status">{{ closed }}</div>
   {% else %}
@@ -46,15 +41,13 @@
       {% if err_pw %}<p class="field-error" id="su-pass-err" role="alert">{{ err_pw }}</p>{% endif %}
     </div>
     <button class="btn primary" type="submit">Create Account</button>
-    <p class="fine">We'll email you a 6-digit code to confirm the address is yours.</p>
+    <p class="fine">We'll email you a code to confirm it.</p>
     {% elif not google %}
-    <p class="fine">Sign-up isn't available on this server yet.</p>
+    <p class="fine">Sign-up is closed for now.</p>
     {% endif %}
   </form>
   {% endif %}
-  <p class="alt">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
-  <p class="fine legal-link"><a href="{{ url_for('privacy') }}">Privacy</a></p>
-</div>
+  <p class="alt">Have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
 {% endblock %}
 
 {% block scripts %}

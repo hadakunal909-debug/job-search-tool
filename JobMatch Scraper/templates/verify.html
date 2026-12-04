@@ -1,12 +1,7 @@
-{% extends "base.html" %}
+{% extends "auth_base.html" %}
 {% import "_authbits.html" as ab with context %}
-{% import "_brand.html" as brand %}
-{% block content %}
-<div class="login">
-  <div class="brand">{{ brand.mark() }}
-    <span>Job<b>Match</b></span>
-  </div>
-  <h1>{{ "Reset your password" if purpose == "reset" else "Check your email" }}</h1>
+{% block authform %}
+  <h1>{{ "Reset Your Password" if purpose == "reset" else "Check Your Email" }}</h1>
   {# For a reset the copy is conditional, because web.forgot sends a code only when the address
      has an account and must not say which. For sign-up it is not: an address that already has
      an account gets an email saying so instead, and the person reading it knows which one
@@ -44,7 +39,7 @@
     </div>
     {% endif %}
     <button class="btn primary" type="submit">{{ "Save Password" if purpose == "reset" else "Verify" }}</button>
-    <p class="fine">The code expires in 15 minutes. Not there? Check spam, or
+    <p class="fine">It expires in 15 minutes. Not there? Check spam, or
       {# A form inside a form is invalid HTML, so the resend button submits a DIFFERENT form,
          placed after this one, through the form= attribute. #}
       <button type="submit" class="resend" form="resend-form">send a new code</button>.</p>
@@ -57,7 +52,6 @@
     {% elif purpose == "reset" %}Wrong email? <a href="{{ url_for('forgot') }}">Start again</a>
     {% else %}Wrong email? <a href="{{ url_for('signup') }}">Start again</a>{% endif %}
   </p>
-</div>
 {% endblock %}
 
 {% block scripts %}

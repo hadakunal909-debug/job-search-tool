@@ -1,0 +1,41 @@
+{# The signed-out pages SHOW the product instead of describing it: three example job cards in
+   the feed's own shape (title, employer, fact cells, and the verdict column with the match ring
+   and the one sponsorship chip). The employers are invented and the block says "Example jobs",
+   because these are not openings and must not read as if they were.
+
+   One of the three is "Sponsorship unlikely" on purpose. A stack of nothing but good news is an
+   advert; the card that says no is what shows the feed tells you the truth.
+
+   The ring is the same geometry as static/app.js scoreRing() (r=18, dash 113.1), drawn here in
+   Jinja because these pages load no app.js. aria-hidden on the whole stack: it is decoration
+   that repeats what the headline says, and a screen reader does not need three fake jobs read
+   out before the sign-in form. #}
+{% macro ring(s) -%}
+<svg class="dc-ring" viewBox="0 0 46 46" aria-hidden="true" focusable="false"><circle cx="23" cy="23" r="18" fill="none" class="dc-track" stroke-width="4.5"/><circle cx="23" cy="23" r="18" fill="none" class="dc-arc" stroke-width="4.5" stroke-dasharray="113.1" stroke-dashoffset="{{ '%.1f' % (113.1 * (1 - s / 100)) }}" stroke-linecap="round" transform="rotate(-90 23 23)"/><text x="23" y="27" text-anchor="middle">{{ s }}%</text></svg>
+{%- endmacro %}
+
+{% macro stack() -%}
+<div class="showcase" aria-hidden="true">
+  <p class="showcase-note">Example jobs</p>
+  {% for j in [
+      {"t": "Data Analyst", "c": "Harbor Point Health", "loc": "Boston, MA", "yrs": "1+ yrs",
+       "pay": "$78k–$92k", "s": 86, "m": "Strong Match", "ok": true},
+      {"t": "Software Engineer I", "c": "Kestrel Analytics", "loc": "Austin, TX", "yrs": "0+ yrs",
+       "pay": "$112k–$130k", "s": 74, "m": "Strong Match", "ok": true},
+      {"t": "Supply Chain Analyst", "c": "Bluestem Logistics", "loc": "Columbus, OH", "yrs": "2+ yrs",
+       "pay": "$65k–$80k", "s": 58, "m": "Good Match", "ok": false}] %}
+  <div class="democard">
+    <div class="dc-body">
+      <p class="dc-title">{{ j.t }}</p>
+      <p class="dc-co">{{ j.c }}</p>
+      <div class="dc-facts"><span>{{ j.loc }}</span><span>{{ j.yrs }}</span><span>{{ j.pay }}</span></div>
+    </div>
+    <div class="dc-verdict">
+      {{ ring(j.s) }}
+      <span class="dc-label">{{ j.m }}</span>
+      <span class="dc-spons{{ '' if j.ok else ' is-no' }}">{{ "Sponsorship likely" if j.ok else "Sponsorship unlikely" }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{%- endmacro %}
