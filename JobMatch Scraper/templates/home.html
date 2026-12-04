@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {# The front door for anyone signed out (web.feed). It is also the "Application home page" on
-   Google's consent screen, and Google's brand review holds that page to rules: visible without
-   signing in, says what the app does, says why it asks for Google data, and links the SAME
-   privacy policy the consent screen does. Every sentence below is a claim about what the app
-   does -- like privacy.html, change it in the same commit as the behaviour it describes.
+   Google's consent screen, so it stays visible without signing in, says what the app does, and
+   links the SAME privacy policy the consent screen does. What Google sign-in shares is said on
+   that policy (privacy.html), not here.
 
-   SHORT ON PURPOSE (owner, 2026-12-04: "too direct, one straight line, no rocket science"). The
-   application's sponsorship question with Yes ticked, one headline, one line under it, two ways
-   in. On the right, a wall of real jobs from the feed drifts past (_showcase.html wall()), and
-   a click on any of them ends on that job after sign-up, so the copy does not have to explain
-   what the feed is. That is the page's one moving thing, which is why the Yes tick is drawn
-   ticked rather than animated. The layout is auth_base.html's split, so the home
-   page and the sign-in pages read as one place. #}
+   SHORT ON PURPOSE. The owner, 2026-12-04: "too direct, one straight line, no rocket science",
+   then "keep it simple, minimalistic", which took out the application's sponsorship question
+   over the headline, the three questions below the fold and the footer about Google sign-in.
+   What is left: one headline, one line under it, two ways in, and Privacy at the foot of the
+   column, where the sign-in pages put theirs. On the right, a wall of real jobs drifts past
+   (_showcase.html wall()), and a click on any of them ends on that job after sign-up, so the
+   copy does not have to explain what the feed is. The layout is auth_base.html's split, so the
+   home page and the sign-in pages read as one place. #}
 {% import "_authbits.html" as ab with context %}
 {% import "_brand.html" as brand %}
 {% import "_showcase.html" as show %}
@@ -24,16 +24,6 @@
       <a class="split-signin" href="{{ url_for('login') }}">Sign In</a>
     </div>
     <div class="home-copy">
-      {# The question nearly every US job application asks. Ticking Yes is the moment this page
-         is for, so the page opens on it with Yes already ticked. Decorative: a screen reader gets
-         the headline, which says the same thing, and must not meet a checkbox it cannot use. #}
-      <div class="askfield" aria-hidden="true">
-        <p class="ask-q">Will you now or in the future require sponsorship for employment visa status?</p>
-        <div class="ask-opts">
-          <span class="ask-opt is-on"><span class="ask-box"><svg viewBox="0 0 16 16" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg></span>Yes</span>
-          <span class="ask-opt"><span class="ask-box"></span>No</span>
-        </div>
-      </div>
       <h1>Find Jobs That Sponsor Visas.</h1>
       <p class="lede">Real openings from employers' own career pages, ranked by your résumé.
         It's free.</p>
@@ -44,24 +34,10 @@
         <a class="btn primary" href="{{ url_for('signup') }}">Sign Up With Email</a>
       </div>
     </div>
+    <p class="split-foot"><a href="{{ url_for('privacy') }}">Privacy</a></p>
   </section>
   <aside class="split-art is-wall">
     {{ show.wall() }}
   </aside>
 </div>
-
-{# Below the fold: the three things a student asks before applying, each answered in one line. #}
-<section class="home-qa" aria-label="What JobMatch checks">
-  <dl>
-    <div><dt>Has this employer sponsored before?</dt><dd>We check public H-1B filing records.</dd></div>
-    <div><dt>Is this job still open?</dt><dd>Closed postings leave your feed.</dd></div>
-    <div><dt>Am I a good fit?</dt><dd>Every job is ranked against your résumé.</dd></div>
-  </dl>
-</section>
-
-<footer class="home-foot">
-  <p>With Google sign-in, JobMatch keeps only your email address and Google account ID, to sign
-    you in. It never reads your Gmail, Drive or contacts.</p>
-  <p>{{ tagline }} <a href="{{ url_for('privacy') }}">Privacy policy</a></p>
-</footer>
 {% endblock %}

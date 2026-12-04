@@ -4436,8 +4436,7 @@ def feed():
     Everything a signed-in visitor gets is unchanged -- login_required still guards it, so a
     deleted or disabled account is still signed out here."""
     if not session.get("user"):
-        return render_template("home.html", google=bool(authflow.google_config()),
-                               tagline=authflow.TAGLINE)
+        return render_template("home.html", google=bool(authflow.google_config()))
     return _feed_page()
 
 

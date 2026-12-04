@@ -549,15 +549,19 @@ check("login and signup both link to it",
       b'href="/privacy"' in _c.get("/login").data and b'href="/privacy"' in _c.get("/signup").data)
 
 
-print("\nthe public home page (Google's brand review: visible signed out, says what and why)")
+print("\nthe public home page (Google's brand review: visible signed out, says what, links privacy)")
 _c = client()
 _r = _c.get("/")
 _h = _r.data.decode("utf-8", "replace")
 check("/ signed out is a page, not a redirect to /login", _r.status_code == 200, _r.status_code)
 check("it says what JobMatch does", "JobMatch" in _h and "sponsor" in _h.lower()
       and "career pages" in _h)
-check("it says what Google sign-in shares, and that nothing else is read",
-      "email address" in _h and "Gmail" in _h)
+_p = _c.get("/privacy").data.decode("utf-8", "replace")
+check("what Google sign-in shares, and that nothing else is read, is on the privacy page it links",
+      "email address" in _p and "Gmail" in _p)
+check("and the home page itself is the headline, one line and two ways in (owner: 'keep it "
+      "simple, minimalistic')", "require sponsorship" not in _h and "filing records" not in _h
+      and "Gmail" not in _h)
 check("it links the privacy policy, sign-up and sign-in",
       'href="/privacy"' in _h and 'href="/signup"' in _h and 'href="/login"' in _h)
 check("it offers Google sign-in when Google is configured", 'href="/auth/google"' in _h)
