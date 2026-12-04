@@ -3723,7 +3723,10 @@ def _send_mail(msg):
     to the user only as "couldn't send", never with the SMTP error in it."""
     if _dev_mail():
         print("\n[dev mail] To: %s\n[dev mail] Subject: %s\n%s"
-              % (msg["To"], msg["Subject"], msg.get_content()), file=sys.stderr, flush=True)
+              # get_body, not get_content: the message is multipart (text + html + logo), and
+              # get_content() on a multipart raises KeyError -- which 500'd every local sign-up.
+              % (msg["To"], msg["Subject"], msg.get_body(preferencelist=("plain",)).get_content()),
+              file=sys.stderr, flush=True)
         return ""
     err = authflow.send(msg)
     if err:
@@ -3773,7 +3776,7 @@ def _issue_code(email, purpose, payload=""):
         db.put_auth_code(authflow.code_row(app.secret_key, email, purpose, code, payload, prev))
     except Exception:
         return "Couldn't reach the database. Try again.", False
-    if _send_mail(authflow.code_email(email, code, purpose, _mail_from())):
+    if _send_mail(authflow.code_email(email, code, purpose, _mail_from(), _public_url("login"))):
         try:
             db.delete_auth_code(email, purpose)   # a code nobody received must not count
         except Exception:

@@ -59,14 +59,25 @@ for _name in dir(db):
 web.app.config["TESTING"] = True
 web._ADMIN_USERS = {"boss"}                     # explicit allowlist: no "sole account" admin
 MAIL = []
+_REAL_SEND_MAIL = web._send_mail                # kept: its dev-mail branch is tested at the end
 web._send_mail = lambda msg: (MAIL.append(msg), "")[1]
+
+
+def plain(m):
+    """The text/plain body -- every message must be complete without its HTML."""
+    return m.get_body(preferencelist=("plain",)).get_content()
+
+
+def html_of(m):
+    part = m.get_body(preferencelist=("html",))
+    return part.get_content() if part is not None else ""
 
 
 def last_code():
     """The six digits in the most recent captured email, or ""."""
     if not MAIL:
         return ""
-    m = re.search(r"\b(\d{6})\b", MAIL[-1].get_content())
+    m = re.search(r"\b(\d{6})\b", plain(MAIL[-1]))
     return m.group(1) if m else ""
 
 
@@ -263,8 +274,9 @@ check("same redirect as a fresh sign-up", r.status_code == 302 and r.location.en
 check("a notice is sent instead of a code",
       len(MAIL) == 1 and "already" in MAIL[-1]["Subject"] and not last_code())
 check("the notice links the LIVE site, not the request's Host",
-      "https://stemjobs1.astrochakra.co/login" in MAIL[-1].get_content()
-      and "evil.example" not in MAIL[-1].get_content())
+      "https://stemjobs1.astrochakra.co/login" in plain(MAIL[-1])
+      and "https://stemjobs1.astrochakra.co/login" in html_of(MAIL[-1])
+      and "evil.example" not in plain(MAIL[-1]) + html_of(MAIL[-1]))
 c = client()                    # the evil-host cookie is not sent to localhost; start clean
 c.post("/signup", data={"email": "new.person@example.com", "password": "another1"})
 r = c.post("/verify", data={"code": "123456"})
@@ -526,6 +538,47 @@ os.environ["PUBLIC_URL"] = "https://jobs.example.org/"
 with web.app.test_request_context("/", base_url="http://evil.example"):
     check("PUBLIC_URL wins", web._public_url("login") == "https://jobs.example.org/login")
 os.environ.pop("PUBLIC_URL")
+
+
+print("\nthe branded emails")
+LIVE = "https://stemjobs1.astrochakra.co/login"
+m = authflow.code_email("a@b.co", "482193", "signup", "JobMatch <noreply@astrochakra.co>", LIVE)
+h = html_of(m)
+check("multipart: a plain part AND an html part", m.is_multipart() and bool(plain(m)) and bool(h))
+check("the plain part alone carries the code", "482193" in plain(m))
+check("html carries the code, the heading and the tagline",
+      "482193" in h and "Confirm your email" in h and authflow.TAGLINE in h)
+imgs = [p for p in m.walk() if p.get_content_type() == "image/png"]
+check("the logo rides INSIDE the message and the html points at it",
+      len(imgs) == 1 and imgs[0]["Content-ID"] == "<%s>" % authflow.LOGO_CID
+      and ("cid:" + authflow.LOGO_CID) in h)
+check("no remote image anywhere (nothing to load, nothing to track)",
+      not re.search(r'<img[^>]+src="https?:', h))
+check("the footer names the site", "stemjobs1.astrochakra.co" in h)
+for purpose, heading in (("reset", "Reset your password"), ("link", "Add this email")):
+    mm = authflow.code_email("a@b.co", "000111", purpose, "x", LIVE)
+    check("%s email: its own heading, and the code in both parts" % purpose,
+          heading in html_of(mm) and "000111" in plain(mm) and "000111" in html_of(mm))
+n = authflow.notice_email("a@b.co", "x", LIVE + "?next=<b>")
+check("notice: a sign-in button, its link escaped",
+      "Sign in to JobMatch" in html_of(n) and "next=&lt;b&gt;" in html_of(n)
+      and "next=<b>" not in html_of(n))
+_logo = authflow.LOGO_PATH
+authflow.LOGO_PATH = _logo + ".missing"
+m = authflow.code_email("a@b.co", "482193", "signup", "x", LIVE)
+check("no logo file -> a text wordmark, and no dangling cid: reference",
+      "cid:" not in html_of(m) and "Match</span>" in html_of(m)
+      and not any(p.get_content_type() == "image/png" for p in m.walk()))
+authflow.LOGO_PATH = _logo
+# The REAL _send_mail, in its dev branch (no database, no SMTP: prints instead of sending). Every
+# check above replaces it, which is how a get_content() on the multipart message 500'd every
+# local sign-up while this suite stayed green.
+import contextlib, io                          # noqa: E401,E402
+_err = io.StringIO()
+with contextlib.redirect_stderr(_err):
+    _r = _REAL_SEND_MAIL(authflow.code_email("a@b.co", "482193", "signup", "x", LIVE))
+check("the real dev-mail path handles the multipart message",
+      web._dev_mail() and _r == "" and "482193" in _err.getvalue(), _err.getvalue()[:120])
 
 
 print("\n%s" % ("All auth checks passed." if not fails else "%d FAILED: %s" % (len(fails), fails)))

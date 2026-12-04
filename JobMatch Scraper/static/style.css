@@ -656,6 +656,8 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
 /* The wordmark is ink like everything else. A gradient here was the app's loudest claim
    to a brand colour, and this product's identity is the data, not a hue. */
 .brand b{color:var(--accent);font-weight:700}
+/* The mark (templates/_brand.html) is sized in em, so it scales with whichever .brand it sits in. */
+.brand-mark{width:1.3em;height:1.3em;flex:none;display:block}
 .topbar nav{display:flex;gap:var(--space-050);flex:1;flex-wrap:wrap}
 .topbar nav a{color:var(--muted);font-weight:500;font-size:var(--text-sm);padding:8px 14px;border-radius:var(--radius-full);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
 .topbar nav a:hover{color:var(--ink);background:var(--surface2)}

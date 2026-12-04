@@ -8,7 +8,7 @@
   <title>JobMatch</title>
   {# Ink, matching the palette. The mark is a filing stamp: a rounded square with a ring
      and a centre, which reads at 16px where anything more literal would not. #}
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101319'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='none' stroke='white' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='white'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Ccircle cx='16' cy='16' r='8.5' fill='none' stroke='white' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='white'/%3E%3C/svg%3E">
   {# THE FONTS ARE OURS NOW. @font-face lives at the top of style.css; the files are in
      static/fonts/. What this replaced was a render-blocking stylesheet on fonts.googleapis.com
      that then pointed at fonts.gstatic.com for the binaries -- two third-party DNS lookups and
@@ -68,8 +68,9 @@
    with an escape hatch. Nothing is held back for the theme any more: it is light unless you
    say otherwise, and saying otherwise lives on /profile. #}
 {% set setup = ep == 'welcome' %}
+{% import "_brand.html" as brand %}
 <header class="topbar">
-  <a class="brand" href="{{ url_for('feed') }}">
+  <a class="brand" href="{{ url_for('feed') }}">{{ brand.mark() }}
     <span>Job<b>Match</b></span>
   </a>
   {% if not setup %}

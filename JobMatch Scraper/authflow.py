@@ -309,36 +309,127 @@ _LEADS = {
 }
 
 
-def code_email(to, code, purpose, sender):
-    """The message, plain text only. No HTML, no images, no tracking: a short plain message is
-    the least likely thing to be filtered as spam, and a code is all it has to carry."""
+_HEADINGS = {
+    "signup": "Confirm your email",
+    "reset": "Reset your password",
+    "link": "Add this email to your account",
+}
+
+# --- the branded template -------------------------------------------------------------------
+# Every message is multipart/alternative: the plain text is still complete on its own (a code
+# must survive a client that shows no HTML), and the HTML is the same words, branded. The logo
+# travels INSIDE the message as a cid: attachment rather than as a URL, for three reasons: it
+# shows without the "display images?" prompt most clients put in front of remote images, it
+# cannot be used to tell us who opened what, and it does not depend on the site being up.
+# Inline styles and tables only -- that is what survives Gmail and Outlook. No web fonts.
+TAGLINE = "By a student, for students."
+LOGO_CID = "jobmatch-logo@astrochakra.co"
+LOGO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         "static", "brand", "email-logo.png")
+_BLUE, _BLUE_INK, _BLUE_BG = "#1d4ed8", "#1a44bd", "#eaf1fe"
+_INK, _MUTED, _LINE, _CANVAS = "#101319", "#5b6170", "#e3e5ea", "#f4f5f7"
+_SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+_MONO = "'IBM Plex Mono',ui-monospace,Consolas,'Courier New',monospace"
+
+
+def _logo_png():
+    try:
+        with open(LOGO_PATH, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def _html_page(heading, intro, code="", button=None, outro="", site_url=""):
+    """One email, as HTML. `button` is (label, url). Everything passed in is escaped here."""
+    from html import escape as e
+    from urllib.parse import urlsplit
+    logo = ('<img src="cid:%s" width="180" height="40" alt="JobMatch" '
+            'style="display:block;border:0;outline:none;width:180px;height:40px">' % LOGO_CID
+            if _logo_png() else
+            '<span style="font:700 22px/1 %s;color:%s;letter-spacing:-0.4px">Job'
+            '<span style="color:%s">Match</span></span>' % (_SANS, _INK, _BLUE))
+    parts = ['<p style="margin:0 0 20px;font:16px/1.5 %s;color:%s">%s</p>' % (_SANS, _INK, e(intro))]
+    if code:
+        # letter-spacing also pads after the last digit; the matching left padding re-centres it.
+        parts.append('<div style="margin:0 0 20px;padding:18px 0 18px 10px;background:%s;'
+                     'border-radius:10px;text-align:center;font:600 32px/1 %s;letter-spacing:10px;'
+                     'color:%s">%s</div>' % (_BLUE_BG, _MONO, _BLUE_INK, e(code)))
+    if button:
+        parts.append('<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
+                     'style="margin:0 0 20px"><tr><td style="background:%s;border-radius:8px">'
+                     '<a href="%s" style="display:inline-block;padding:12px 22px;font:600 15px/1 %s;'
+                     'color:#ffffff;text-decoration:none">%s</a></td></tr></table>'
+                     % (_BLUE, e(button[1]), _SANS, e(button[0])))
+    if outro:
+        parts.append('<p style="margin:0;font:14px/1.5 %s;color:%s">%s</p>' % (_SANS, _MUTED, e(outro)))
+    host = urlsplit(site_url).netloc if site_url else ""
+    site = ('<br><a href="%s" style="color:%s;text-decoration:none">%s</a>'
+            % (e(site_url), _MUTED, e(host)) if host else "")
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<meta name="color-scheme" content="light only"><title>%(title)s</title></head>'
+        '<body style="margin:0;padding:0;background:%(canvas)s">'
+        '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0" '
+        'style="background:%(canvas)s"><tr><td align="center" style="padding:32px 16px">'
+        '<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0" '
+        'style="max-width:480px;background:#ffffff;border:1px solid %(line)s;border-radius:12px">'
+        '<tr><td style="padding:28px 32px 4px">%(logo)s</td></tr>'
+        '<tr><td style="padding:20px 32px 4px">'
+        '<h1 style="margin:0 0 12px;font:700 21px/1.3 %(sans)s;color:%(ink)s">%(title)s</h1>'
+        '%(body)s</td></tr>'
+        '<tr><td style="padding:24px 32px 28px"><div style="border-top:1px solid %(line)s;'
+        'padding-top:16px;font:13px/1.6 %(sans)s;color:%(muted)s">'
+        '<b style="color:%(ink)s">JobMatch</b> &middot; %(tag)s%(site)s</div></td></tr>'
+        '</table></td></tr></table></body></html>'
+        % {"title": e(heading), "canvas": _CANVAS, "line": _LINE, "logo": logo, "sans": _SANS,
+           "ink": _INK, "muted": _MUTED, "body": "".join(parts), "tag": e(TAGLINE), "site": site})
+
+
+def _message(to, sender, subject, text, html_page):
     msg = EmailMessage()
-    # The code leads the subject so it can be read off the notification without opening it.
-    msg["Subject"] = _SUBJECTS.get(purpose, _SUBJECTS["signup"]) % code
+    msg["Subject"] = subject
     msg["From"] = sender
     msg["To"] = to
-    msg.set_content(
-        "%s\n\n    %s\n\nIt expires in %d minutes.\n\n"
-        "If you didn't ask for this, ignore this email. Nobody can use the code "
-        "without access to your inbox.\n\n-- JobMatch\n"
-        % (_LEADS.get(purpose, _LEADS["signup"]), code, CODE_TTL // 60))
+    msg.set_content(text)
+    msg.add_alternative(html_page, subtype="html")
+    png = _logo_png()
+    if png:
+        msg.get_payload()[1].add_related(png, "image", "png", cid="<%s>" % LOGO_CID,
+                                         filename="jobmatch.png")
     return msg
+
+
+def code_email(to, code, purpose, sender, site_url=""):
+    """A one-time code. The code also leads the SUBJECT, so it can be read off the phone's
+    notification without opening the message at all."""
+    purpose = purpose if purpose in _LEADS else "signup"
+    lead = _LEADS[purpose]
+    expires = "It expires in %d minutes." % (CODE_TTL // 60)
+    ignore = ("If you didn't ask for this, ignore this email. Nobody can use the code without "
+              "access to your inbox.")
+    text = ("%s\n\n    %s\n\n%s\n\n%s\n\n-- JobMatch. %s\n%s"
+            % (lead, code, expires, ignore, TAGLINE, site_url)).rstrip() + "\n"
+    return _message(to, sender, _SUBJECTS[purpose] % code, text,
+                    _html_page(_HEADINGS[purpose], lead, code=code,
+                               outro=expires + " " + ignore, site_url=site_url))
 
 
 def notice_email(to, sender, sign_in_url):
     """Sent INSTEAD of a sign-up code when the address already has an account. The sign-up page
     shows the same "check your email" step either way, so it cannot be used to learn which
     addresses are registered -- the answer only ever reaches the inbox's owner."""
-    msg = EmailMessage()
-    msg["Subject"] = "You already have a JobMatch account"
-    msg["From"] = sender
-    msg["To"] = to
-    msg.set_content(
-        "Someone (probably you) tried to sign up for JobMatch with this email, but it already "
-        "has an account.\n\nSign in here: %s\n\nForgot your password? Use \"Forgot password\" "
-        "on that page. If this wasn't you, you can ignore this email.\n\n-- JobMatch\n"
-        % sign_in_url)
-    return msg
+    intro = ("Someone (probably you) tried to sign up for JobMatch with this email, but it "
+             "already has an account.")
+    outro = ('Forgot your password? Use "Forgot password" on the sign-in page. If this wasn\'t '
+             "you, you can ignore this email.")
+    text = ("%s\n\nSign in here: %s\n\n%s\n\n-- JobMatch. %s\n"
+            % (intro, sign_in_url, outro, TAGLINE))
+    return _message(to, sender, "You already have a JobMatch account", text,
+                    _html_page("You already have an account", intro,
+                               button=("Sign in to JobMatch", sign_in_url), outro=outro,
+                               site_url=sign_in_url))
 
 
 def send(msg, cfg=None):

@@ -665,6 +665,14 @@ its one invariant (**an email on `users` has been proved**) are in `MIGRATION_au
 Locally, with no database and no SMTP, codes are **printed to the server's stderr** instead of
 sent (`web._dev_mail`). Never on a box with a real database.
 
+**The emails are branded, and the logo travels inside them.** Each is text + HTML
+(`authflow._message`); the logo is `static/brand/email-logo.png` attached as a `cid:` image, so
+it shows without a "load images?" prompt and nothing remote is fetched or tracked. Without the
+file the HTML falls back to a text wordmark. The mark itself is `templates/_brand.html` (inline in
+the header and sign-in pages) and `static/brand/jobmatch-mark.svg`. The PNG was rendered at 2x
+from the same drawing with headless Chrome (`--force-device-scale-factor=2 --window-size=180,40`);
+re-render it if the mark or wordmark ever changes. Tagline: "By a student, for students."
+
 ### Admin-made accounts still work
 
 ```bash

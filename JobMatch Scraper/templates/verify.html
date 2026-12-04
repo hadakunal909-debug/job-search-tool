@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% import "_authbits.html" as ab with context %}
+{% import "_brand.html" as brand %}
 {% block content %}
 <div class="login">
-  <div class="brand">
+  <div class="brand">{{ brand.mark() }}
     <span>Job<b>Match</b></span>
   </div>
   <h1>{{ "Reset your password" if purpose == "reset" else "Check your email" }}</h1>
