@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{# Linked from Google's consent screen (Google will not publish an app without one) and from the
+   sign-in pages. Every sentence here is a claim about what the code does -- if you change what is
+   stored or who it is sent to, change this page in the same commit. #}
+{% import "_brand.html" as brand %}
+{% block content %}
+<article class="legal">
+  <a class="brand" href="{{ url_for('login') }}">{{ brand.mark() }}<span>Job<b>Match</b></span></a>
+  <h1>Privacy</h1>
+  <p class="sub">Last updated 4 December 2026</p>
+
+  <p>JobMatch is a free job-search tool, built and run by one student. This page says, in plain
+  words, what it keeps about you and who else ever sees it.</p>
+
+  <h2>What JobMatch keeps</h2>
+  <ul>
+    <li><b>Your account:</b> your email address, and if you sign in with Google, the account ID
+      Google gives JobMatch. It does not keep your Google name or photo.</li>
+    <li><b>Your password,</b> if you set one, only as a salted one-way hash. Nobody, including
+      JobMatch, can read it back.</li>
+    <li><b>What you put in:</b> your résumé, search preferences, saved and applied jobs, and the
+      answers the browser extension learns, if you use it.</li>
+    <li><b>Sign-in codes,</b> stored as a one-way hash and useless after 15 minutes.</li>
+    <li><b>How the app is used:</b> which pages and jobs are opened, so it can be made better.
+      This stays on JobMatch's own server. There is no Google Analytics, no advertising and no
+      tracking pixel.</li>
+  </ul>
+
+  <h2>Who else sees it</h2>
+  <ul>
+    <li><b>Google,</b> only if you choose "Continue with Google". JobMatch asks Google for your
+      email address and basic profile, and nothing else: no Gmail, Drive or contacts.</li>
+    <li><b>An AI provider</b> (Google Gemini or Anthropic Claude), only when you use an AI résumé
+      feature. The text that feature needs (your résumé and the job description) is sent to produce
+      the result. Nothing is sent if you don't use them.</li>
+    <li><b>Nobody else.</b> Your data is never sold, rented or used for advertising.</li>
+  </ul>
+
+  <h2>Cookies</h2>
+  <p>One cookie, to keep you signed in. No advertising or third-party cookies.</p>
+
+  <h2>Deleting your account</h2>
+  <p>Profile → Delete account removes your account and everything tied to it: your résumé, saved
+  jobs, match scores and usage history. It cannot be undone.</p>
+
+  <h2>Questions</h2>
+  <p>Email <a href="mailto:kunal@astrochakra.co">kunal@astrochakra.co</a>.</p>
+</article>
+{% endblock %}

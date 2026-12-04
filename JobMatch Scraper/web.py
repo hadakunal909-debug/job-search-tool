@@ -3837,6 +3837,13 @@ def _pending():
     return email, purpose
 
 
+@app.route("/privacy")
+def privacy():
+    """Public, signed in or not. Google's consent screen links here and will not let an External
+    app go to production without it."""
+    return render_template("privacy.html")
+
+
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     """Create an account with an email and a password. Nothing is created here: the address

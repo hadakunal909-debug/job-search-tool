@@ -540,6 +540,15 @@ with web.app.test_request_context("/", base_url="http://evil.example"):
 os.environ.pop("PUBLIC_URL")
 
 
+print("\nthe privacy page (Google's consent screen links it)")
+_c = client()
+_r = _c.get("/privacy")
+check("/privacy is public: 200 with no session, not a redirect to /login",
+      _r.status_code == 200 and b"What JobMatch keeps" in _r.data, _r.status_code)
+check("login and signup both link to it",
+      b'href="/privacy"' in _c.get("/login").data and b'href="/privacy"' in _c.get("/signup").data)
+
+
 print("\nthe branded emails")
 LIVE = "https://stemjobs1.astrochakra.co/login"
 m = authflow.code_email("a@b.co", "482193", "signup", "JobMatch <noreply@astrochakra.co>", LIVE)

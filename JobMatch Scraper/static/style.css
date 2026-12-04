@@ -658,6 +658,15 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
 .brand b{color:var(--accent);font-weight:700}
 /* The mark (templates/_brand.html) is sized in em, so it scales with whichever .brand it sits in. */
 .brand-mark{width:1.3em;height:1.3em;flex:none;display:block}
+/* /privacy: a reading page, so a reading measure. */
+.legal{max-width:680px;margin:0 auto;padding:40px 20px 64px;line-height:1.6;color:var(--ink)}
+.legal .brand{display:inline-flex;margin-bottom:28px;text-decoration:none}
+.legal h1{font-size:var(--text-xl);margin:0 0 4px}
+.legal .sub{color:var(--muted);margin:0 0 24px}
+.legal h2{font-size:var(--text-md);margin:28px 0 8px}
+.legal ul{padding-left:20px;margin:0}
+.legal li{margin:0 0 8px}
+.legal-link{text-align:center;margin-top:12px}
 .topbar nav{display:flex;gap:var(--space-050);flex:1;flex-wrap:wrap}
 .topbar nav a{color:var(--muted);font-weight:500;font-size:var(--text-sm);padding:8px 14px;border-radius:var(--radius-full);transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
 .topbar nav a:hover{color:var(--ink);background:var(--surface2)}
