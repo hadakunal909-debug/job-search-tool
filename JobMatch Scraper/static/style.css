@@ -720,13 +720,16 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
 .addbox.open{display:block;animation:fade .16s ease}
 @keyframes fade{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 
-/* the change-password form on /profile. Narrow on purpose: three short fields in a column read
-   as a sequence, and a full-width password input invites the eye to look for more content. */
-.pwform{max-width:340px;margin-top:var(--space-200)}
-.pwform .field{margin-bottom:var(--space-200)}
-.pwform label{display:block;margin-bottom:4px;font-size:var(--text-xs);font-weight:600}
-.pwform input[type=password]{width:100%}
-.pwform .dim{margin:4px 0 0;font-size:var(--text-2xs)}
+/* the account forms on /profile (password, email, delete). Narrow on purpose: short fields in a
+   column read as a sequence, and a full-width input invites the eye to look for more content.
+   NOT .pwform any more: /admin/users has its own .pwform further down this file -- an inline,
+   flex-ROW reset form -- and being later it won on `display`, so this column had been rendering
+   as a row of squeezed inputs. Two forms with nothing in common should not share a class. */
+.acctform{max-width:340px;margin-top:var(--space-200)}
+.acctform .field{margin-bottom:var(--space-200)}
+.acctform label{display:block;margin-bottom:4px;font-size:var(--text-xs);font-weight:600}
+.acctform input{width:100%}
+.acctform .dim{margin:4px 0 0;font-size:var(--text-2xs)}
 
 /* The match control while a search is active. web.py deliberately bypasses the match floor when
    the search box has text -- typing a company name should find it whatever it scores -- and the
@@ -758,6 +761,25 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
 .login .field{margin-bottom:0}
 .login .field-label{font-weight:var(--weight-medium);color:var(--text-primary);font-size:var(--text-xs)}
 .login .btn{width:100%;padding-top:11px;padding-bottom:11px;margin-top:var(--space-050)}
+/* Open sign-up (login, signup, forgot, verify). The Google button is NEUTRAL on purpose --
+   surface, hairline, ink -- so the page's one filled button stays the primary action, and
+   because Google's own guidance for the button is a white face with the four-colour mark. The
+   mark is the only colour on it, and it is Google's, not ours. */
+.login .gbtn{gap:10px;margin-top:0;background:var(--bg-surface);color:var(--text-primary);border-color:var(--line-strong)}
+.login .gbtn:hover{background:var(--bg-subtle,var(--surface));border-color:var(--ink)}
+.login .gbtn svg{width:18px;height:18px;flex:0 0 auto}
+.login .or{display:flex;align-items:center;gap:var(--space-150,12px);color:var(--text-secondary);font-size:var(--text-2xs);text-transform:uppercase;letter-spacing:.06em}
+.login .or::before,.login .or::after{content:"";flex:1;height:1px;background:var(--border-subtle)}
+.login .alt{margin-top:var(--space-250,20px);font-size:var(--text-sm);color:var(--text-secondary)}
+.login .alt a{color:var(--brand);font-weight:600}
+.login .fine{font-size:var(--text-2xs);color:var(--text-secondary);margin:0}
+.login .label-row{display:flex;justify-content:space-between;align-items:baseline}
+.login .label-row a{font-size:var(--text-2xs);color:var(--brand);font-weight:500}
+.login .codeinput{font-family:var(--font-mono,ui-monospace,monospace);font-size:var(--text-xl);letter-spacing:.35em;text-align:center;padding-left:.35em}
+.login .resend{background:none;border:0;padding:0;margin:0;width:auto;color:var(--brand);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.login .resend:focus-visible{outline:none;box-shadow:var(--focus)}
+.login .inline-form{display:inline;padding:0;border:0;background:none;box-shadow:none;margin:0}
+.login .closed{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:22px 24px;text-align:left}
 input,textarea,select{font:inherit;padding:11px 14px;border:1px solid var(--line-strong);border-radius:var(--r);width:100%;background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:var(--focus)}
 /* The native OS select arrow was the loudest "this is unstyled" signal in the product.

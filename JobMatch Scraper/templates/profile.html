@@ -173,11 +173,55 @@
    credential you leaked yourself could not be rotated without asking somebody else — the exact
    friction the revoke-token control above exists to remove, left in place for the more important
    of the two secrets. Behind a <details> because it is a rare action on a long page. #}
+{# Sign-in methods. Accounts made before open sign-up have a username and no email, so without
+   this section their only way in stays a password nobody can reset -- and signing in with Google
+   would quietly make them a SECOND, empty account instead of reaching this one. Adding an email
+   (proved by a code) or connecting Google here is what joins them up.
+   `signin.ready` is false until MIGRATION_auth.sql has run; the section is withheld rather than
+   offering buttons that would fail. #}
+{% if signin.ready %}
+<div class="panel" id="signin">
+  <div class="section-head"><h2>Sign-in</h2></div>
+  <p class="dim">Username: <b>{{ current_user }}</b>
+    {%- if signin.email %} &middot; Email: <b>{{ signin.email }}</b>{% endif %}</p>
+  {% if email_ok %}
+  <details class="dim" id="emailchange">
+    <summary>{{ "Change your email" if signin.email else "Add an email (lets you reset your password)" }}</summary>
+    <form method="post" action="{{ url_for('profile_email') }}" class="acctform">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="em-new">Email</label>
+        <input id="em-new" type="email" name="email" autocomplete="email" required
+               spellcheck="false" autocapitalize="none">
+        <p class="dim">We'll send a 6-digit code to it. It's saved once you type the code back.</p>
+      </div>
+      <button class="btn primary" type="submit">Send Code</button>
+    </form>
+  </details>
+  {% endif %}
+  {% if google_ok %}
+    {% if signin.google %}
+  <p class="dim">Google: <b>connected</b>. You can sign in with Google.</p>
+    {% else %}
+  <p class="dim">Google: not connected.
+    <a href="{{ url_for('google_start', link=1) }}">Connect Google</a> to sign in with it.</p>
+    {% endif %}
+  {% endif %}
+</div>
+{% endif %}
+
 <div class="panel">
   <div class="section-head"><h2>Password</h2></div>
+  {% if not signin.password %}
+  {# A Google-made account has no password, and "Current password" is a question it cannot
+     answer. Setting one goes through the emailed code instead, which proves the same thing. #}
+  <p class="dim">You sign in with Google, so this account has no password.
+    {% if signin.email and email_ok %}<a href="{{ url_for('forgot', email=signin.email) }}">Set a password</a>
+    to sign in with your email too.{% endif %}</p>
+  {% else %}
   <details class="dim" id="pwchange">
     <summary>Change your password</summary>
-    <form method="post" action="{{ url_for('profile_password') }}" class="pwform" autocomplete="off">
+    <form method="post" action="{{ url_for('profile_password') }}" class="acctform" autocomplete="off">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       {# The username is here, hidden, because password managers need it to know WHICH login this
          change belongs to; without it they offer to save a credential with no account attached. #}
@@ -202,8 +246,44 @@
       <button class="btn primary" type="submit">Change password</button>
     </form>
   </details>
+  {% if signin.email and email_ok %}
+  <p class="dim">Forgot it? <a href="{{ url_for('forgot', email=signin.email) }}">Reset it by email</a>.</p>
+  {% elif signin.ready and email_ok %}
+  <p class="dim">Add an email above to be able to reset a forgotten password yourself.</p>
+  {% else %}
   <p class="dim">Contact an administrator to reset a forgotten password.</p>
+  {% endif %}
+  {% endif %}
 </div>
+
+{# Delete your own account. Behind a <details> and a typed DELETE, plus your password when the
+   account has one: it is irreversible, so it is the least reachable thing on the page. Admin
+   accounts are refused by the route, so the form is not offered to them at all. #}
+{% if not admin_account %}
+<div class="panel" id="delete-account">
+  <div class="section-head"><h2>Delete account</h2></div>
+  <details class="dim">
+    <summary>Delete your account and all its data</summary>
+    <p>This permanently removes your account, saved and applied jobs, applications, résumés,
+      Resume Brain, match scores and usage history. It can't be undone.</p>
+    <form method="post" action="{{ url_for('profile_delete') }}" class="acctform" autocomplete="off">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {% if signin.password %}
+      <div class="field">
+        <label for="del-pass">Your password</label>
+        <input id="del-pass" type="password" name="password" autocomplete="current-password" required>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label for="del-confirm">Type <b>DELETE</b> to confirm</label>
+        <input id="del-confirm" type="text" name="confirm" required autocomplete="off"
+               spellcheck="false" autocapitalize="characters" pattern="[Dd][Ee][Ll][Ee][Tt][Ee]">
+      </div>
+      <button class="btn danger" type="submit">Delete My Account</button>
+    </form>
+  </details>
+</div>
+{% endif %}
 {% endblock %}
 {# Neither radio carries `checked` in the markup on purpose: the answer is in localStorage,
    which the server cannot see, so anything rendered here would be a guess that is wrong for

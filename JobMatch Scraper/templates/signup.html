@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% import "_authbits.html" as ab with context %}
+{% block content %}
+<div class="login">
+  <div class="brand">
+    <span>Job<b>Match</b></span>
+  </div>
+  <h1>Create your account</h1>
+  <p class="sub">Free. Jobs matched to your résumé, and which employers sponsor visas.</p>
+  {% if closed %}
+  <div class="closed" role="status">{{ closed }}</div>
+  {% else %}
+  {# ONE password field, with a reveal toggle, instead of password + confirm. A confirm box
+     only catches a typo you fail to repeat; the reveal button lets you simply look. If a typo
+     slips through anyway, "Forgot password?" is one email away. #}
+  <form method="post" novalidate>
+    {% if google %}
+    <a class="btn gbtn" href="{{ url_for('google_start') }}">
+      {{ ab.gmark() }}<span>Continue with Google</span>
+    </a>
+    {% if email_ok %}<div class="or" role="separator">or</div>{% endif %}
+    {% endif %}
+    {% if email_ok %}
+    <div class="field">
+      <label class="field-label" for="su-email">Email</label>
+      <input id="su-email" name="email" type="email" value="{{ email or '' }}"
+             autocomplete="email" spellcheck="false" autocapitalize="none" required
+             {% if not google %}autofocus{% endif %}
+             {% if err_email %}aria-invalid="true" aria-describedby="su-email-err"{% endif %}>
+      {% if err_email %}<p class="field-error" id="su-email-err" role="alert">{{ err_email }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label class="field-label" for="su-pass">Password</label>
+      <div class="pw-field">
+        <input id="su-pass" name="password" type="password" minlength="6" required
+               autocomplete="new-password" spellcheck="false"
+               aria-describedby="su-pass-hint{% if err_pw %} su-pass-err{% endif %}"
+               {% if err_pw %}aria-invalid="true"{% endif %}>
+        <button type="button" class="pw-toggle" hidden
+                aria-controls="su-pass" aria-pressed="false" aria-label="Show password">
+          <span class="ic ic-eye" aria-hidden="true"></span>
+        </button>
+      </div>
+      <p class="fine" id="su-pass-hint">At least 6 characters.</p>
+      {% if err_pw %}<p class="field-error" id="su-pass-err" role="alert">{{ err_pw }}</p>{% endif %}
+    </div>
+    <button class="btn primary" type="submit">Create Account</button>
+    <p class="fine">We'll email you a 6-digit code to confirm the address is yours.</p>
+    {% elif not google %}
+    <p class="fine">Sign-up isn't available on this server yet.</p>
+    {% endif %}
+  </form>
+  {% endif %}
+  <p class="alt">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ ab.pwtoggle_script() }}
+{% endblock %}

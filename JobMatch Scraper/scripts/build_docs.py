@@ -78,6 +78,7 @@ MODULES = (
     ("dbproxy.py",              "Transport 2: HMAC-signed HTTPS, how off-host code reaches the DB."),
     ("analytics.py",            "Event capture. Reads EV_OFF once, at import."),
     ("auth.py",                 "Password hashing and the login rule."),
+    ("authflow.py",             "Open sign-up: Google OIDC, emailed codes, new-account usernames."),
     ("cpanelapi.py",            "cPanel UAPI calls for the admin disk/usage panel."),
     ("static/app.js",           "The client feed. Twin of web.py's filter and card builder."),
 )
@@ -405,6 +406,17 @@ INDEX = (
         "python scripts/dump_schema.py"),
 
     # ---- the app surface --------------------------------------------------------------------
+    Row("R", "Someone can't sign up, a code never arrives, or Google sign-in bounces back",
+        "{web.py::signup}, {web.py::verify_code} and {web.py::google_callback}",
+        "the non-route half is {authflow.py::validate_claims}, {authflow.py::check_code} and "
+        "{authflow.py::send_allowed}. The invariant everything leans on: an email stored on users "
+        "has been PROVED (a code, or Google with email_verified) -- that is what makes "
+        "google_callback safe to match an existing account by email. A code is single-use, "
+        "dies after CODE_MAX_ATTEMPTS, and is counted in the auth_codes ROW, never the cookie. "
+        "No SMTP_* on a box with a database hides email sign-up rather than printing codes. "
+        "Every sign-in must drop the account's cached MISS ({web.py::_begin_session}) or a "
+        "re-made account is told it no longer exists.",
+        "python scripts/test_auth.py"),
     Row("B", "Text renders in a fallback face, or a font is refused in the console",
         "the @font-face block at the top of static/style.css -- six woff2 in static/fonts/",
         "the fonts are OURS, exactly like the logos: nothing is fetched from Google at request "

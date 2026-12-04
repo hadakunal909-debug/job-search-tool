@@ -62,6 +62,7 @@ import job_categories
 import db
 import dbproxy
 import auth
+import authflow
 import jdrender
 import norms
 import resume_score
@@ -3570,6 +3571,14 @@ def _too_many_logins(username):
     return len(q) >= _LOGIN_MAX
 
 
+def _login_page(**kw):
+    """login.html with the sign-up/Google switches every render of it needs."""
+    kw.setdefault("username", "")
+    return render_template("login.html", google=bool(authflow.google_config()),
+                           email_ok=_email_ready(), next=_safe_next(request.args.get("next")) or "",
+                           **kw)
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if session.get("user"):
@@ -3579,11 +3588,19 @@ def login():
         p = request.form.get("password") or ""
         if u and _too_many_logins(u):              # short-circuit BEFORE the expensive hash
             flash("Too many sign-in attempts. Wait a few minutes.")
-            return render_template("login.html", bad_login=True, username=u)
+            return _login_page(bad_login=True, username=u)
         rec = None
         db_down = False
         try:
-            rec = db.get_user(u)
+            # EMAIL OR USERNAME in the one box. Self-service accounts are given a username they
+            # never chose (authflow.derive_username) and know themselves by their email; the
+            # accounts that predate sign-up have a username and no email at all. "@" cannot
+            # occur in a username (_USERNAME_RE), so it decides which column to look in.
+            if "@" in u:
+                em = authflow.norm_email(u)
+                rec = db.get_user_by_email(em) if em else None
+            else:
+                rec = db.get_user(u)
         except Exception:
             db_down = True
             flash("Couldn't reach the database. Try again.")
@@ -3593,12 +3610,14 @@ def login():
             # just-disabled account can't sign in during the cache's 60-second window.
             if rec.get("disabled_at"):
                 flash("That account has been disabled.")
-                return render_template("login.html", bad_login=True, username=u)
+                return _login_page(bad_login=True, username=u)
+            name = rec.get("username") or u        # the ACCOUNT's name, not what was typed
             _login_fails.pop(u, None)              # clear on success
             session.permanent = True
-            session["user"] = u                    # résumé stays OUT of the cookie (size cap)
-            _resume_cache[u] = (rec.get("resume", "") or "", time.time())
-            analytics.emit(u, _sid(), "login")
+            session["user"] = name                 # résumé stays OUT of the cookie (size cap)
+            _resume_cache[name] = (rec.get("resume", "") or "", time.time())
+            _account_cache.pop(name, None)         # a cached MISS must not sign them back out
+            analytics.emit(name, _sid(), "login", method="password")
             return redirect(_safe_next(request.args.get("next")) or url_for("feed"))
         # ONE response whether or not the account exists. This used to flash only when
         # db.get_user returned a row, so an unknown username re-rendered in silence while a
@@ -3618,8 +3637,8 @@ def login():
             # visibly jumped on submit. The flashes above this — "Too many sign-in attempts",
             # "Couldn't reach the database", "That account has been disabled" — stay, because
             # the template has no field to attach those to.
-            return render_template("login.html", bad_login=True, username=u)
-    return render_template("login.html", username=(u if request.method == "POST" else ""))
+            return _login_page(bad_login=True, username=u)
+    return _login_page(username=(u if request.method == "POST" else ""))
 
 
 @app.route("/logout")
@@ -3629,6 +3648,535 @@ def logout():
         analytics.emit(session["user"], session.get("sid") or "", "logout")
     session.clear()
     return redirect(url_for("login"))
+
+
+# ----------------------------- open sign-up -----------------------------
+# Accounts used to exist only because an admin typed a username into /admin/users. Anyone can
+# make one now: with Google, or with an email address proved by a six-digit code. authflow.py
+# holds the parts that are not routes; MIGRATION_auth.sql holds the schema and the invariant
+# everything here relies on -- an email stored on `users` has been proved.
+#
+# Every one of these routes is reachable signed OUT, so the CSRF hook (which only checks
+# requests that carry a session user) does not cover them. That is the same bargain /login
+# makes: there is no session to ride. What each route protects instead is noted on it.
+
+_LIVE_URL = "https://stemjobs1.astrochakra.co"
+
+
+def _public_url(endpoint, **values):
+    """An absolute URL for something that leaves the site: Google's redirect_uri, a link in an
+    email.
+
+    NOT built from the request's Host header in production. That header is the client's to
+    choose, and a link built from it and mailed to somebody else is a phishing link with our
+    name on it. PUBLIC_URL wins when set; a localhost request uses its own host (that is the
+    only way local Google sign-in can work); anything else gets the live origin. Always https
+    off localhost, because behind Passenger the WSGI scheme can read http for a request the
+    browser made over https, and Google refuses a redirect_uri that differs from the
+    registered one by so much as the scheme.
+    """
+    path = url_for(endpoint, **values)
+    base = (os.environ.get("PUBLIC_URL") or "").strip().rstrip("/")
+    if base:
+        return base + path
+    host = request.host or ""
+    if host.split(":")[0] in ("localhost", "127.0.0.1"):
+        return "%s://%s%s" % (request.scheme, host, path)
+    return _LIVE_URL + path
+
+
+def _signups_open():
+    """"" when a new account may be created, else the reason it may not.
+
+    Two switches for the day the box can't keep up, both env vars so neither needs a deploy:
+    SIGNUPS_OPEN=0 closes the door outright, and SIGNUP_MAX_ACCOUNTS caps the total. Existing
+    accounts sign in either way -- this only governs NEW ones.
+    """
+    if (os.environ.get("SIGNUPS_OPEN") or "1").strip().lower() in ("0", "false", "no", "off"):
+        return "New sign-ups are paused right now. Check back soon."
+    cap = (os.environ.get("SIGNUP_MAX_ACCOUNTS") or "").strip()
+    if cap.isdigit():
+        accounts = _accounts()
+        if accounts is not None and len(accounts) >= int(cap):
+            return "JobMatch is full for now. New sign-ups will open again soon."
+    return ""
+
+
+def _dev_mail():
+    """Local development with no SMTP: codes go to the console instead of an inbox. Never on a
+    box with a real database -- there a missing mailbox must be a visible failure, not a code
+    quietly printed to a log nobody reads."""
+    return not db.has_remote_db() and not authflow.smtp_config()
+
+
+def _email_ready():
+    return bool(authflow.smtp_config()) or _dev_mail()
+
+
+def _mail_from():
+    cfg = authflow.smtp_config()
+    return cfg["from"] if cfg else "JobMatch <noreply@localhost>"
+
+
+def _send_mail(msg):
+    """"" when the message went, else the reason. A failure is logged server-side and reported
+    to the user only as "couldn't send", never with the SMTP error in it."""
+    if _dev_mail():
+        print("\n[dev mail] To: %s\n[dev mail] Subject: %s\n%s"
+              % (msg["To"], msg["Subject"], msg.get_content()), file=sys.stderr, flush=True)
+        return ""
+    err = authflow.send(msg)
+    if err:
+        app.logger.warning("auth mail to %s failed: %s", msg["To"], err)
+    return err
+
+
+# Per-network ceiling on emails we send, on top of the per-address limits stored with each code
+# (authflow.send_allowed). The per-address limits stop one inbox being flooded; this stops one
+# client walking a list of addresses. Generous, because a campus or office shares one IP.
+_MAIL_IP_TIERS = ((10, 600), (60, 86400))
+
+
+def _wait_words(seconds):
+    return ("%d seconds" % seconds) if seconds < 90 else ("%d minutes" % max(2, round(seconds / 60.0)))
+
+
+def _issue_code(email, purpose, payload=""):
+    """Send a fresh code. Returns (error, already_sent): error is "" on success; already_sent is
+    True when a code went out moments ago and is still good, which every caller treats as
+    "carry on to the code box" rather than as a failure."""
+    try:
+        prev = db.get_auth_code(email, purpose)
+    except Exception:
+        return "Couldn't reach the database. Try again.", False
+    why_not, wait, _sends = authflow.send_allowed(prev)
+    if why_not:
+        still_good = (prev and authflow.check_code(app.secret_key, prev, email, purpose, "")
+                      == "wrong")       # "wrong" = alive and unlocked; the empty guess is free
+        if still_good and payload and prev.get("payload") != payload:
+            # Re-submitted the sign-up form inside the resend gap with a different password:
+            # keep the code that is already in their inbox, but make it create the account with
+            # the password they typed LAST, which is the one they will remember.
+            try:
+                db.put_auth_code(dict(prev, payload=payload))
+            except Exception:
+                pass
+        if still_good and why_not == "gap":
+            return "", True
+        if why_not == "gap":
+            return "Wait %s before asking for another code." % _wait_words(wait), False
+        return "Too many codes sent to that address. Try again in %s." % _wait_words(wait), False
+    if not app.testing and _rate_hit(("authmail", request.remote_addr or "?"), _MAIL_IP_TIERS):
+        return "Too many codes requested from this network. Try again later.", False
+    code = authflow.new_code()
+    try:
+        db.put_auth_code(authflow.code_row(app.secret_key, email, purpose, code, payload, prev))
+    except Exception:
+        return "Couldn't reach the database. Try again.", False
+    if _send_mail(authflow.code_email(email, code, purpose, _mail_from())):
+        try:
+            db.delete_auth_code(email, purpose)   # a code nobody received must not count
+        except Exception:
+            pass
+        return "We couldn't send an email to that address. Check it and try again.", False
+    return "", False
+
+
+def _new_username(email):
+    """A free username for a new account. Read FRESH, not from the 60 s _accounts cache: two
+    sign-ups a few seconds apart from people called "alex" must not be offered the same name.
+    The unique key is still the real guard -- _create_account retries on a clash."""
+    taken = {(u.get("username") or "").lower() for u in (db.list_users() or [])}
+    return authflow.derive_username(email, lambda c: c.lower() in taken, _ADMIN_USERS)
+
+
+def _create_account(email, password_hash="", google_sub=None):
+    """(username, "") for a new account, or ("", reason)."""
+    for _ in range(4):
+        try:
+            name = _new_username(email)
+            ok, msg = db.create_user(name, password_hash, email=email, google_sub=google_sub)
+        except Exception:
+            return "", "Couldn't reach the database. Try again."
+        if ok:
+            return name, ""
+        if "username" not in msg:            # an email / Google clash is final, not retryable
+            return "", msg
+    return "", "Couldn't create the account. Try again."
+
+
+def _begin_session(username, method):
+    """Sign `username` in, starting from an EMPTY session.
+
+    Cleared first on purpose: whatever the cookie carried before belongs to the signed-out
+    visitor (half-finished sign-in state, a pending code, a stale CSRF token), and none of it
+    should survive into the account.
+    """
+    session.clear()
+    session.permanent = True
+    session["user"] = username
+    _resume_cache.pop(username, None)
+    _login_fails.pop(username, None)
+    # _account_state caches a MISS for 60 s too. A username derived for a brand-new account can
+    # be one this worker last saw as "no such account" -- someone deleted theirs and signed up
+    # again, or an old cookie for that name came by -- and the first request of the new session
+    # would then be told "That account no longer exists" and signed straight back out.
+    _account_cache.pop(username, None)
+    analytics.emit(username, _sid(), "login", method=method)
+
+
+def _pending():
+    """(email, purpose) of the code this browser is waiting on, or ("", "")."""
+    p = session.get("pending") or {}
+    email, purpose = p.get("email") or "", p.get("purpose") or ""
+    if not email or purpose not in authflow.PURPOSES:
+        return "", ""
+    return email, purpose
+
+
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    """Create an account with an email and a password. Nothing is created here: the address
+    has to be proved first, so this sends a code and the account is made in verify_code.
+
+    THE SAME RESPONSE WHETHER OR NOT THE ADDRESS IS REGISTERED. An address with an account gets
+    an email saying so instead of a code, and the browser goes to the same "check your email"
+    step either way -- otherwise this form would answer "is x@y a JobMatch user?" for anyone
+    who asked. /login and /forgot keep the same rule.
+    """
+    if session.get("user"):
+        return redirect(url_for("feed"))
+    closed = _signups_open()
+    ctx = {"closed": closed, "google": bool(authflow.google_config()),
+           "email_ok": _email_ready()}
+    if request.method == "GET":
+        return render_template("signup.html", email="", **ctx)
+    raw = (request.form.get("email") or "").strip()
+    pw = request.form.get("password") or ""
+    if closed:
+        return render_template("signup.html", email=raw, **ctx)
+    email = authflow.norm_email(raw)
+    if not email:
+        return render_template("signup.html", email=raw, err_email="Enter a valid email address.",
+                               **ctx)
+    problem = auth.password_problem(pw)
+    if problem:
+        return render_template("signup.html", email=raw, err_pw=problem, **ctx)
+    if not ctx["email_ok"]:
+        flash("Email sign-up isn't available right now. Use Continue with Google instead.")
+        return render_template("signup.html", email=raw, **ctx)
+    try:
+        existing = db.get_user_by_email(email, "username")
+    except Exception:
+        flash("Couldn't reach the database. Try again.")
+        return render_template("signup.html", email=raw, **ctx)
+    if existing:
+        # Throttled per ADDRESS as well as per network, or this form becomes a way to fill a
+        # registered user's inbox with "you already have an account".
+        if not _rate_hit(("signup-notice", email), ((1, 600), (3, 86400))) and (
+                app.testing or not _rate_hit(("authmail", request.remote_addr or "?"),
+                                             _MAIL_IP_TIERS)):
+            _send_mail(authflow.notice_email(email, _mail_from(), _public_url("login")))
+    else:
+        err, _sent = _issue_code(email, "signup", auth.hash_password(pw))
+        if err:
+            flash(err)
+            return render_template("signup.html", email=raw, **ctx)
+    session["pending"] = {"email": email, "purpose": "signup"}
+    return redirect(url_for("verify_code"))
+
+
+@app.route("/forgot", methods=["GET", "POST"])
+def forgot():
+    """Forgot-password: email a code that lets you set a new password. Also how an account
+    made with Google gets a password, if it ever wants one -- /profile links here.
+
+    Same rule as signup: the response does not say whether the address has an account."""
+    if request.method == "GET":
+        return render_template("forgot.html", email=request.args.get("email") or "",
+                               email_ok=_email_ready())
+    raw = (request.form.get("email") or "").strip()
+    email = authflow.norm_email(raw)
+    if not email:
+        return render_template("forgot.html", email=raw, email_ok=_email_ready(),
+                               err_email="Enter a valid email address.")
+    if not _email_ready():
+        flash("Password reset by email isn't available right now.")
+        return render_template("forgot.html", email=raw, email_ok=False)
+    try:
+        rec = db.get_user_by_email(email, "username,disabled_at")
+    except Exception:
+        flash("Couldn't reach the database. Try again.")
+        return render_template("forgot.html", email=raw, email_ok=True)
+    if rec and not rec.get("disabled_at"):
+        err, _sent = _issue_code(email, "reset")
+        if err:
+            flash(err)
+            return render_template("forgot.html", email=raw, email_ok=True)
+    session["pending"] = {"email": email, "purpose": "reset"}
+    return redirect(url_for("verify_code"))
+
+
+@app.route("/verify", methods=["GET", "POST"])
+def verify_code():
+    """Type in the six-digit code. One page for all three purposes; what a correct code DOES
+    depends on which one this browser is waiting on (session['pending']).
+
+    Guessing is bounded by the stored row, not by anything in the cookie: a cookie can be
+    replayed, so an attempt count kept there would reset itself. Five wrong guesses kill the
+    code (authflow.CODE_MAX_ATTEMPTS), a new code costs a send, and sends are capped per hour.
+    """
+    email, purpose = _pending()
+    if not email:
+        flash("That code page has expired. Start again.")
+        return redirect(url_for("profile" if session.get("user") else "login"))
+    if purpose == "link" and not session.get("user"):
+        session.pop("pending", None)
+        return redirect(url_for("login"))
+    ctx = {"email": email, "purpose": purpose}
+    if request.method == "GET":
+        return render_template("verify.html", **ctx)
+
+    new_pw = request.form.get("password") or ""
+    if purpose == "reset":
+        # Checked BEFORE the code, so a typo in the new password does not spend a good code.
+        problem = auth.password_problem(new_pw)
+        if problem:
+            return render_template("verify.html", err_pw=problem, **ctx)
+    code = request.form.get("code") or ""
+    try:
+        row = db.get_auth_code(email, purpose)
+    except Exception:
+        flash("Couldn't reach the database. Try again.")
+        return render_template("verify.html", **ctx)
+    verdict = authflow.check_code(app.secret_key, row, email, purpose, code)
+    if verdict == "wrong":
+        seen = int(row.get("attempts") or 0)
+        try:
+            db.bump_auth_code_attempts(email, purpose, seen)
+        except Exception:
+            pass
+        left = authflow.CODE_MAX_ATTEMPTS - seen - 1
+        msg = ("That code isn't right. %d %s left." % (left, "try" if left == 1 else "tries")
+               if left > 0 else "That code isn't right, and that was the last try. "
+                                "Send a new code.")
+        return render_template("verify.html", err_code=msg, **ctx)
+    if verdict != "ok":
+        msg = ("Too many wrong tries. Send a new code." if verdict == "locked"
+               else "That code has expired. Send a new one.")
+        return render_template("verify.html", err_code=msg, **ctx)
+
+    # SPENT BEFORE IT IS ACTED ON, so a double-submitted form cannot use one code twice.
+    try:
+        db.delete_auth_code(email, purpose)
+    except Exception:
+        flash("Couldn't reach the database. Try again.")
+        return render_template("verify.html", **ctx)
+    payload = row.get("payload") or ""
+    session.pop("pending", None)
+
+    try:
+        if purpose == "signup":
+            closed = _signups_open()
+            if closed:
+                flash(closed)
+                return redirect(url_for("login"))
+            if db.get_user_by_email(email, "username"):
+                flash("That email already has an account. Sign in instead.")
+                return redirect(url_for("login"))
+            name, err = _create_account(email, password_hash=payload)
+            if err:
+                flash(err)
+                return redirect(url_for("signup"))
+            _begin_session(name, "email")
+            analytics.emit(name, _sid(), "signup", method="email")
+            # The feed sends an empty account through /welcome on its own (_needs_onboarding).
+            return redirect(url_for("feed"))
+
+        if purpose == "reset":
+            rec = db.get_user_by_email(email, "username,disabled_at")
+            if not rec or rec.get("disabled_at"):
+                flash("That account can't be reset.")
+                return redirect(url_for("login"))
+            db.set_user_password(rec["username"], auth.hash_password(new_pw))
+            _begin_session(rec["username"], "reset")
+            flash("Password saved. You're signed in.", "ok")
+            return redirect(url_for("feed"))
+
+        # purpose == "link": add a proved email to the signed-in account.
+        user = session.get("user") or ""
+        if payload != user:
+            flash("That code was for a different account.")
+            return redirect(url_for("profile"))
+        owner = db.get_user_by_email(email, "username")
+        if owner and owner.get("username") != user:
+            flash("That email already belongs to another account.", "error")
+            return redirect(url_for("profile"))
+        db.set_user_email(user, email)
+        _account_cache.pop(user, None)
+        flash("Email added. You can sign in with it now.", "ok")
+        return redirect(url_for("profile"))
+    except Exception:
+        app.logger.exception("verify_code %s failed", purpose)
+        flash("Something went wrong saving that. Try again.")
+        return redirect(url_for("login"))
+
+
+@app.route("/verify/resend", methods=["POST"])
+def verify_resend():
+    email, purpose = _pending()
+    if not email:
+        return redirect(url_for("login"))
+    if purpose == "link" and not session.get("user"):
+        return redirect(url_for("login"))
+    try:
+        prev = db.get_auth_code(email, purpose)
+    except Exception:
+        flash("Couldn't reach the database. Try again.")
+        return redirect(url_for("verify_code"))
+    if purpose == "signup" and not prev:
+        # The password chosen at sign-up rides in the code row and nowhere else. With the row
+        # gone (expired, or locked out and cleared) there is nothing to finish the account
+        # with, so the form has to be filled in again. Also the answer an already-registered
+        # address gets, which keeps signup's no-enumeration rule intact.
+        flash("That sign-up expired. Fill in the form again.")
+        return redirect(url_for("signup"))
+    if purpose == "reset":
+        try:
+            rec = db.get_user_by_email(email, "username,disabled_at")
+        except Exception:
+            rec = None
+        if not rec or rec.get("disabled_at"):
+            flash("If an account uses that email, a new code is on its way.")
+            return redirect(url_for("verify_code"))
+    payload = (prev or {}).get("payload") or (session.get("user") if purpose == "link" else "")
+    err, sent = _issue_code(email, purpose, payload)
+    if err:
+        flash(err)
+    elif sent:
+        flash("A code went out less than a minute ago. Give it a moment, and check spam.")
+    else:
+        flash("New code sent.", "ok")
+    return redirect(url_for("verify_code"))
+
+
+# ----------------------------- Google -----------------------------
+@app.route("/auth/google")
+def google_start():
+    """Send the browser to Google. `?link=1` from /profile connects Google to the signed-in
+    account instead of signing in with it.
+
+    Everything the callback must check is parked in the (signed) session: the state that proves
+    the callback belongs to this browser, the nonce that proves the ID token was minted for this
+    sign-in, and the PKCE verifier."""
+    cfg = authflow.google_config()
+    if not cfg:
+        flash("Google sign-in isn't set up yet.")
+        return redirect(url_for("login"))
+    link = bool(request.args.get("link")) and bool(session.get("user"))
+    if session.get("user") and not link:
+        return redirect(url_for("feed"))
+    verifier, challenge = authflow.pkce_pair()
+    st = {"state": secrets.token_urlsafe(24), "nonce": secrets.token_urlsafe(24),
+          "v": verifier, "at": int(time.time()), "link": link,
+          "next": _safe_next(request.args.get("next")) or ""}
+    session["g_oauth"] = st
+    return redirect(authflow.google_auth_url(cfg[0], _public_url("google_callback"),
+                                             st["state"], st["nonce"], challenge))
+
+
+@app.route("/auth/google/callback")
+def google_callback():
+    """Google sends the browser back here with a one-time code.
+
+    Who you become, in order: the account already linked to this Google identity; else the
+    account whose (proved) email matches, which gets linked now; else a new account. Matching
+    on email is safe ONLY because both sides are proved -- authflow.validate_claims refuses an
+    address Google has not verified, and nothing stores an unproved one on `users`.
+    """
+    st = session.pop("g_oauth", None) or {}
+    back = "profile" if (st.get("link") and session.get("user")) else "login"
+    if request.args.get("error"):
+        # access_denied is the user pressing Cancel on Google's screen. Not an error to them.
+        flash("Google sign-in was cancelled.")
+        return redirect(url_for(back))
+    cfg = authflow.google_config()
+    state = request.args.get("state") or ""
+    if (not cfg or not st.get("state") or not hmac.compare_digest(state, st["state"])
+            or time.time() - float(st.get("at") or 0) > authflow.OAUTH_STATE_TTL):
+        flash("That sign-in expired. Try again.")
+        return redirect(url_for(back))
+    try:
+        claims = authflow.google_exchange(request.args.get("code") or "", cfg[0], cfg[1],
+                                          _public_url("google_callback"), st.get("v") or "")
+    except authflow.GoogleError as e:
+        flash(str(e))
+        return redirect(url_for(back))
+    bad = authflow.validate_claims(claims, cfg[0], st.get("nonce") or "")
+    if bad:
+        app.logger.warning("google sign-in refused: %s", bad)
+        flash("We couldn't use that Google account (its email may not be verified). Try "
+              "another, or sign up with email.")
+        return redirect(url_for(back))
+    sub = str(claims["sub"])
+    email = authflow.norm_email(claims.get("email"))
+
+    try:
+        if st.get("link"):
+            user = session.get("user")
+            if not user:
+                return redirect(url_for("login"))
+            owner = db.get_user_by_google_sub(sub, "username")
+            if owner and owner.get("username") != user:
+                flash("That Google account is already connected to a different JobMatch account.",
+                      "error")
+                return redirect(url_for("profile"))
+            db.set_user_google_sub(user, sub)
+            me = db.get_user(user, "username,email") or {}
+            if not me.get("email") and not db.get_user_by_email(email, "username"):
+                db.set_user_email(user, email)       # Google proved it, so it may be stored
+            _account_cache.pop(user, None)
+            flash("Google connected. You can sign in with it from now on.", "ok")
+            return redirect(url_for("profile"))
+
+        cols = "username,disabled_at,google_sub"
+        rec = db.get_user_by_google_sub(sub, cols)
+        if not rec:
+            rec = db.get_user_by_email(email, cols)
+            if rec:
+                if rec.get("google_sub") and rec["google_sub"] != sub:
+                    # The address's account is linked to a DIFFERENT Google identity -- e.g. the
+                    # Google account was deleted and re-made with the same address. Linking the
+                    # new one silently would let a recycled address take over the account.
+                    flash("That email's account is connected to a different Google account. "
+                          "Sign in with your password instead.")
+                    return redirect(url_for("login"))
+                if not rec.get("disabled_at"):
+                    db.set_user_google_sub(rec["username"], sub)
+        if rec:
+            if rec.get("disabled_at"):
+                flash("That account has been disabled.")
+                return redirect(url_for("login"))
+            _begin_session(rec["username"], "google")
+            return redirect(st.get("next") or url_for("feed"))
+
+        closed = _signups_open()
+        if closed:
+            flash(closed)
+            return redirect(url_for("login"))
+        # No password: verify_password refuses an empty hash, so this account signs in with
+        # Google until its owner sets one through /forgot.
+        name, err = _create_account(email, password_hash="", google_sub=sub)
+        if err:
+            flash(err)
+            return redirect(url_for("login"))
+        _begin_session(name, "google")
+        analytics.emit(name, _sid(), "signup", method="google")
+        return redirect(url_for("feed"))
+    except Exception:
+        app.logger.exception("google sign-in failed")
+        flash("Couldn't reach the database. Try again.")
+        return redirect(url_for(back))
 
 
 # ----------------------------- feed -----------------------------
@@ -8461,7 +9009,9 @@ def _rate_hit(key, tiers):
 # network round trip, so it cannot reach even the smallest of them.
 _EXT_CLASSES = (
     # (path suffixes, tiers, label)
-    (("tailor", "answer", "vision"), ((3, 20), (40, 3600)),
+    # The DAY tier arrived with open sign-up: 40 an hour bounded a burst but not a day, and an
+    # account is no longer something only the operator can hand out.
+    (("tailor", "answer", "vision"), ((3, 20), (40, 3600), (150, 86400)),
      "AI calls — these spend the server's API keys, and tailor also spawns a LaTeX process"),
     (("bulk_jobs", "jds", "debug", "detect_board"), ((10, 20), (120, 3600)),
      "bulk writes into shared tables and the unrotated debug log"),
@@ -8526,6 +9076,54 @@ def _ext_rate_limit():
 # and every caller here is logged in. Anonymous requests fall back to the address so an
 # unauthenticated sprayer is still bounded before it reaches login_required.
 _FEED_TIERS = ((30, 5), (240, 60))
+
+
+# ----------------------------- AI spend on the web routes -----------------------------
+# The three web routes that call the AI with the SERVER's key had no limiter at all. That was
+# survivable while every account was handed out by the operator; with open sign-up it means
+# anyone with an email address can spend the operator's Anthropic credit for as long as they
+# like. _ai_key_for prefers the server key over a user's own, so "they can paste their own" is
+# not a way out -- the server key is what gets spent whenever it is set.
+#
+# Per account AND across all accounts, because one person can make several accounts. Both are
+# env-tunable so the budget can move without a deploy. In-process like every other limiter
+# here, so the effective ceiling is roughly these numbers times the worker count -- a brake on
+# runaway spend, not an accounting system. Admins are exempt.
+_AI_WEB_PATHS = frozenset(("/tailor/ai", "/api/tailor", "/brain/rewrite"))
+
+
+def _ai_web_tiers():
+    def _n(name, default):
+        try:
+            return max(1, int(os.environ.get(name) or default))
+        except ValueError:
+            return default
+    return (((3, 30), (_n("AI_DAILY_PER_USER", 20), 86400)),
+            ((_n("AI_DAILY_TOTAL", 200), 86400),))
+
+
+@app.before_request
+def _ai_rate_limit():
+    if request.method != "POST" or request.path not in _AI_WEB_PATHS or app.testing:
+        return None
+    user = session.get("user")
+    if not user or is_admin(user):
+        return None              # signed out: login_required answers; admin: the operator
+    per_user, total = _ai_web_tiers()
+    hit = _rate_hit(("ai", user), per_user) or _rate_hit(("ai-all", "*"), total)
+    if not hit:
+        return None
+    retry = hit[0]
+    msg = ("You've used today's AI rewrites. They reset within a day — try again later."
+           if retry > 120 else "Slow down a little — try again in a minute.")
+    if request.path.startswith("/api/"):
+        from flask import jsonify
+        resp = jsonify({"ok": False, "error": msg})
+        resp.status_code = 429
+        resp.headers["Retry-After"] = str(retry)
+        return resp
+    flash(msg, "error")
+    return redirect(request.referrer or url_for("brain_home"))
 
 
 @app.before_request
@@ -8668,6 +9266,115 @@ def profile_revoke_token():
         flash("Couldn't revoke that token. The database may need "
               "SUPABASE_ADMIN_MIGRATION.sql run first.")
     return redirect(url_for("profile"))
+
+
+def _sign_in_methods(user):
+    """{email, google, password} for /profile's sign-in section. Never the hash itself -- only
+    whether there is one. Falls back to the pre-migration columns so the page still renders
+    (with no email/Google section) before MIGRATION_auth.sql has run."""
+    # `ready` is whether the WIDE select worked, not whether the row has an email key: an
+    # account made before sign-up has no email and the columns still exist.
+    for cols, ready in (("password_hash,email,google_sub", True), ("password_hash", False)):
+        try:
+            rec = db.get_user(user, cols) or {}
+            return {"email": rec.get("email") or "", "google": bool(rec.get("google_sub")),
+                    "password": bool(rec.get("password_hash")), "ready": ready}
+        except Exception:
+            continue
+    return {"email": "", "google": False, "password": True, "ready": False}
+
+
+@app.route("/profile/email", methods=["POST"])
+@login_required
+def profile_email():
+    """Add (or change) the email on your account. It is only stored once a code sent to it has
+    been typed back -- see verify_code's "link" branch."""
+    if not _check_csrf():
+        flash("That form expired. Reload and try again.", "error")
+        return redirect(url_for("profile"))
+    user = session["user"]
+    email = authflow.norm_email(request.form.get("email"))
+    if not email:
+        flash("Enter a valid email address.", "error")
+        return redirect(url_for("profile"))
+    if not _email_ready():
+        flash("Email isn't set up on this server yet.", "error")
+        return redirect(url_for("profile"))
+    try:
+        owner = db.get_user_by_email(email, "username")
+    except Exception:
+        flash("Couldn't reach the database. Try again.", "error")
+        return redirect(url_for("profile"))
+    if owner:
+        flash("That's already your email." if owner.get("username") == user
+              else "That email already belongs to another account.", "error")
+        return redirect(url_for("profile"))
+    err, _sent = _issue_code(email, "link", user)
+    if err:
+        flash(err, "error")
+        return redirect(url_for("profile"))
+    session["pending"] = {"email": email, "purpose": "link"}
+    return redirect(url_for("verify_code"))
+
+
+@app.route("/profile/delete", methods=["POST"])
+@login_required
+def profile_delete():
+    """Delete your own account and everything in it: saved jobs, applications, résumés, the
+    Resume Brain, stored scores, usage events. There is no undo and no soft-delete.
+
+    Asks for the password when the account has one -- an unattended signed-in laptop should not
+    be one click from losing everything. A Google-only account has nothing to ask for beyond the
+    typed confirmation.
+
+    Admin accounts are refused here. _admin_user_guard already stops an admin deleting
+    themselves from /admin/users, for the same reason: one click would cost the operator their
+    own access to the site, and this route would otherwise be the way around that guard.
+    """
+    if not _check_csrf():
+        flash("That form expired. Reload and try again.", "error")
+        return redirect(url_for("profile"))
+    user = session["user"]
+    if is_admin(user):
+        flash("Admin accounts can't be deleted from here.", "error")
+        return redirect(url_for("profile"))
+    if (request.form.get("confirm") or "").strip().upper() != "DELETE":
+        flash("Type DELETE to confirm.", "error")
+        return redirect(url_for("profile"))
+    try:
+        rec = db.get_user(user) or {}
+    except Exception:
+        flash("Couldn't reach the database. Nothing was deleted.", "error")
+        return redirect(url_for("profile"))
+    if rec.get("password_hash"):
+        if _rate_hit(("pwchange", user), _PWCHANGE_TIERS):
+            flash("Too many password attempts. Wait a few minutes.", "error")
+            return redirect(url_for("profile"))
+        if not auth.verify_password(request.form.get("password") or "",
+                                    rec.get("password_hash", "")):
+            flash("That isn't your password. Nothing was deleted.", "error")
+            return redirect(url_for("profile"))
+    try:
+        db.delete_user(user)
+    except Exception as e:
+        app.logger.exception("self-delete of %s failed", user)
+        flash("Deleting failed partway, so your account is still here. Try again. (%s)"
+              % str(e)[:80], "error")
+        return redirect(url_for("profile"))
+    # The account is gone. What follows is cleanup: a failure in it must not stop the sign-out.
+    for step in (lambda: db.delete_user_events(user),
+                 lambda: db.delete_auth_code(rec.get("email") or "")):
+        try:
+            step()
+        except Exception:
+            app.logger.exception("self-delete cleanup for %s", user)
+    for cache in (_resume_cache, _status_cache, _profile_cache):
+        cache.pop(user, None)
+    _account_cache.pop(user, None)
+    _onboarded_ok.discard(user)
+    session.clear()
+    flash("Your account and everything in it have been deleted.", "ok")
+    return redirect(url_for("login"))
 
 
 def _cors(resp):
@@ -9121,7 +9828,10 @@ def profile():
     return render_template("profile.html", prof=prof, token=_ext_token(user),
                            timeline=core.visa_timeline(prof),
                            ev_off=bool((extra or {}).get("ev_off")),
-                           prefs=core.normalize_prefs(prof.get("search_prefs")))
+                           prefs=core.normalize_prefs(prof.get("search_prefs")),
+                           signin=_sign_in_methods(user),
+                           google_ok=bool(authflow.google_config()),
+                           email_ok=_email_ready(), admin_account=is_admin(user))
 
 
 @app.route("/api/ext/save", methods=["POST", "OPTIONS"])

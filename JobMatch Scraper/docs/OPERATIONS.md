@@ -112,6 +112,11 @@ anyway. `DB_REQUIRE` is the guard — set it and a wrong backend fails loudly in
 | `DB_PROXY_URL` + `DB_PROXY_SECRET` | GitHub secrets, and your laptop | How anything **off** the cPanel box reaches the database. Both or neither; a half-set pair raises rather than falling through to Supabase. |
 | `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` `ALERT_TO` | GitHub secrets | The digest email. |
 | `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` | per-session or `.env` | Resume Brain's AI rewrite. Optional; the offline grader needs neither. |
+| `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` | cPanel `.env` | "Continue with Google". Both or neither; with neither the button is simply not shown. See section 7. |
+| `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` `MAIL_FROM` | cPanel `.env` | The six-digit sign-up / reset codes. Same variable names as the digest, so one mailbox serves both. Without them, email sign-up and forgot-password are hidden and only Google works. |
+| `PUBLIC_URL` | cPanel `.env`, optional | The origin used in Google's redirect and in emailed links. Defaults to the live site; never taken from the request's Host header. |
+| `SIGNUPS_OPEN` / `SIGNUP_MAX_ACCOUNTS` | cPanel `.env`, optional | `SIGNUPS_OPEN=0` pauses new accounts; `SIGNUP_MAX_ACCOUNTS=N` caps the total. Existing accounts sign in either way. Takes effect on restart. |
+| `AI_DAILY_PER_USER` / `AI_DAILY_TOTAL` | cPanel `.env`, optional | Daily cap on the web AI rewrite routes per account (default 20) and across everyone (default 200), per worker. Admins are exempt. |
 
 `SUPABASE_URL` / `SUPABASE_KEY` still appear in `scrape.yml` and are **vestigial** — the database
 moved off Supabase on 2026-08-15. Don't add them to anything new.
@@ -621,18 +626,60 @@ re-adopted. Block both spellings and verify with `db.is_blocked`.
 
 ---
 
-## 7. Adding a user
+## 7. Accounts: open sign-up, Google, and email codes
 
-Accounts are admin-created; there is no public sign-up.
+Anyone can make an account. Three doors, all on `/login` and `/signup`:
+
+- **Continue with Google** — OpenID Connect, code flow + PKCE, scopes `openid email profile` only.
+- **Email + password**, proved by a six-digit code emailed to the address before the account exists.
+- **Username + password** for the accounts an admin made before sign-up existed. The login box takes
+  either an email or a username.
+
+`/profile` has the rest: add an email (code-verified), connect Google, change or set a password,
+and delete the account. `/forgot` is forgot-password, and also how a Google-only account sets a
+password. Code lives in `authflow.py` (no Flask) and the auth section of `web.py`; the schema and
+its one invariant (**an email on `users` has been proved**) are in `MIGRATION_auth.sql`;
+`scripts/test_auth.py` drives every flow.
+
+### Turning it on
+
+1. **Run `MIGRATION_auth.sql`** on the box (`psql "$PG_DSN" -f MIGRATION_auth.sql`). Additive, so it
+   can go before or after the deploy; until it runs, the profile's sign-in section is hidden and
+   sign-up fails with "Couldn't reach the database".
+2. **Google client** — console.cloud.google.com → new project → *Google Auth Platform*:
+   - *Branding*: app name, support email, authorized domain `astrochakra.co`.
+   - *Audience*: **External**, then **Publish app**. Left in *Testing*, only listed test users can sign in.
+   - *Clients → Create client → Web application*, redirect URIs
+     `https://stemjobs1.astrochakra.co/auth/google/callback` and `http://localhost:5000/auth/google/callback`.
+   - Put the ID and secret in `.env` as `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+3. **A mailbox for codes** — any SMTP account; set the `SMTP_*` variables (and `MAIL_FROM`, e.g.
+   `JobMatch <noreply@astrochakra.co>`). Port 465 uses SSL, anything else STARTTLS. On a cPanel
+   mailbox, check *Email Deliverability* shows SPF and DKIM valid, or codes land in spam.
+   Measured on the box 2026-12-04: `SMTP_HOST=mail.astrochakra.co`, 465 and 587 both verify
+   under `ssl.create_default_context()`, AUTH PLAIN/LOGIN, SPF PASS, DKIM valid, DMARC `p=none`.
+   **The domain's MX is Google** (`smtp.google.com`; cPanel's mail routing reads `remote`), so a
+   cPanel mailbox here can SEND but never receives — fine for `noreply@`, and why nobody should
+   be told to reply to it.
+4. `touch tmp/restart.txt`.
+
+Locally, with no database and no SMTP, codes are **printed to the server's stderr** instead of
+sent (`web._dev_mail`). Never on a box with a real database.
+
+### Admin-made accounts still work
 
 ```bash
 python manage_users.py add <username> <password>
 python manage_users.py list
 ```
 
-Also `passwd <user> <new>`, `remove <user>`, `resume <user> <file.txt>`. Passwords are stored only
-as salted hashes. Or use **/admin/users** in the app, which additionally handles disabling an
-account and revoking its extension token.
+Also `passwd <user> <new>`, `remove <user>`, `resume <user> <file.txt>`. Or **/admin/users**, which
+additionally handles disabling an account and revoking its extension token. Such an account has
+no email until its owner adds one on `/profile` — and until then, signing in with Google makes a
+**second, empty account** rather than reaching it. Tell them to use *Connect Google* on `/profile`.
+
+A new account's username is derived from its email (`authflow.derive_username`): unique
+case-insensitively, and never a name in `ADMIN_USERS` or the reserved list, because `is_admin()`
+compares lowercased names against a case-sensitive primary key.
 
 Each account keeps its own résumé, its own match scores, and its own liked/hidden/applied jobs.
 The scraped job pool is shared.

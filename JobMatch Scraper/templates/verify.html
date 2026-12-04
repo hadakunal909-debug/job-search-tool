@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% import "_authbits.html" as ab with context %}
+{% block content %}
+<div class="login">
+  <div class="brand">
+    <span>Job<b>Match</b></span>
+  </div>
+  <h1>{{ "Reset your password" if purpose == "reset" else "Check your email" }}</h1>
+  {# For a reset the copy is conditional, because web.forgot sends a code only when the address
+     has an account and must not say which. For sign-up it is not: an address that already has
+     an account gets an email saying so instead, and the person reading it knows which one
+     they got. #}
+  {% if purpose == "reset" %}
+  <p class="sub">If an account uses <b>{{ email }}</b>, we sent it a 6-digit code.</p>
+  {% else %}
+  <p class="sub">We sent a 6-digit code to <b>{{ email }}</b>.</p>
+  {% endif %}
+  <form method="post" novalidate>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="field">
+      <label class="field-label" for="vc-code">Code</label>
+      {# one-time-code lets iOS and Android offer the code straight from the notification.
+         inputmode numeric gets the digit keypad without type=number, which would drop a
+         leading zero and add a spinner. maxlength 7 leaves room for "123 456". #}
+      <input id="vc-code" name="code" class="codeinput" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="7" required autofocus spellcheck="false"
+             {% if err_code %}aria-invalid="true" aria-describedby="vc-code-err"{% endif %}>
+      {% if err_code %}<p class="field-error" id="vc-code-err" role="alert">{{ err_code }}</p>{% endif %}
+    </div>
+    {% if purpose == "reset" %}
+    <div class="field">
+      <label class="field-label" for="vc-pass">New password</label>
+      <div class="pw-field">
+        <input id="vc-pass" name="password" type="password" minlength="6" required
+               autocomplete="new-password" spellcheck="false"
+               {% if err_pw %}aria-invalid="true" aria-describedby="vc-pass-err"{% endif %}>
+        <button type="button" class="pw-toggle" hidden
+                aria-controls="vc-pass" aria-pressed="false" aria-label="Show password">
+          <span class="ic ic-eye" aria-hidden="true"></span>
+        </button>
+      </div>
+      {% if err_pw %}<p class="field-error" id="vc-pass-err" role="alert">{{ err_pw }}</p>{% endif %}
+    </div>
+    {% endif %}
+    <button class="btn primary" type="submit">{{ "Save Password" if purpose == "reset" else "Verify" }}</button>
+    <p class="fine">The code expires in 15 minutes. Not there? Check spam, or
+      {# A form inside a form is invalid HTML, so the resend button submits a DIFFERENT form,
+         placed after this one, through the form= attribute. #}
+      <button type="submit" class="resend" form="resend-form">send a new code</button>.</p>
+  </form>
+  <form id="resend-form" class="inline-form" method="post" action="{{ url_for('verify_resend') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  </form>
+  <p class="alt">
+    {% if purpose == "link" %}<a href="{{ url_for('profile') }}">Back to your profile</a>
+    {% elif purpose == "reset" %}Wrong email? <a href="{{ url_for('forgot') }}">Start again</a>
+    {% else %}Wrong email? <a href="{{ url_for('signup') }}">Start again</a>{% endif %}
+  </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ ab.pwtoggle_script() }}
+{% endblock %}

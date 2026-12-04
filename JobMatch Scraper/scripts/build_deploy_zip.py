@@ -63,6 +63,8 @@ import zipfile
 FILES = [
     "web.py", "core.py", "job_categories.py", "db.py", "auth.py", "analytics.py", "jdrender.py",
     "passenger_wsgi.py",
+    # Open sign-up (Google, emailed codes). web.py imports it at module scope.
+    "authflow.py",
     # The two storage transports. db.py imports pgrest when PG_DSN is set and web.py
     # imports dbproxy unconditionally, so a bundle without them is a site that ImportErrors
     # on the first request. The check below caught exactly that and refused to build.

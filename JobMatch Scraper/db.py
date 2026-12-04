@@ -1955,29 +1955,52 @@ def _dump_json(path, obj):
 
 
 # ---- accounts ----
-def create_user(username, password_hash, resume=""):
+def create_user(username, password_hash, resume="", email=None, google_sub=None):
     """Create an account. Returns (ok, message).
 
     A duplicate username is REPORTED, not raised: PostgREST answers 409/23505 and the admin
     UI needs to say "that name is taken" rather than 500. Note this is deliberately not an
     upsert — merging on conflict would silently overwrite an existing user's password, which
     is the one outcome a "create" must never have.
+
+    `email` / `google_sub` are for self-service sign-up (MIGRATION_auth.sql). They are only
+    sent when given, so the admin path keeps working on a database without those columns. An
+    email here must already be PROVED -- see the invariant at the top of that migration.
+    A collision on either unique index reads back as "taken", with the index named so the
+    caller can tell a username clash (retry with another) from an email clash (stop).
     """
+    rec = {"username": username, "password_hash": password_hash, "resume": resume}
+    if email:
+        rec["email"] = email
+    if google_sub:
+        rec["google_sub"] = google_sub
     if has_remote_db():
         resp = _http.post(
             _rest(USERS_TABLE), headers=_headers({"Prefer": "return=minimal"}),
-            data=json.dumps({"username": username, "password_hash": password_hash,
-                             "resume": resume}), timeout=30)
+            data=json.dumps(rec), timeout=30)
         if resp.status_code < 400:
             return (True, "")
         body = resp.text or ""
         if resp.status_code == 409 or "23505" in body:
+            if "users_email_key" in body:
+                return (False, "That email already has an account.")
+            if "users_google_sub_key" in body:
+                return (False, "That Google account already has an account.")
             return (False, "That username is already taken.")
         return (False, "create_user %s: %s" % (resp.status_code, body[:200]))
     users = _load_json(USERS_FILE)
     if username in users:
         return (False, "That username is already taken.")
+    for v in users.values():
+        if email and v.get("email") == email:
+            return (False, "That email already has an account.")
+        if google_sub and v.get("google_sub") == google_sub:
+            return (False, "That Google account already has an account.")
     users[username] = {"password_hash": password_hash, "resume": resume, "created_at": _now()}
+    if email:
+        users[username]["email"] = email
+    if google_sub:
+        users[username]["google_sub"] = google_sub
     _dump_json(USERS_FILE, users)
     return (True, "")
 
@@ -2010,7 +2033,12 @@ def get_user(username, cols=None):
 # Widest-first select ladder, same idea as load_jobs' column fallback: ask for the admin
 # columns, and drop back to the original pair on a database without the admin columns.
 # Rows from the short select simply lack the keys, so every consumer must use .get().
-_USER_COLS = ("username,created_at,disabled_at,token_epoch", "username,created_at")
+#
+# The first rung carries the sign-in identities (MIGRATION_auth.sql). Before that migration it
+# 400s and every reader drops to the second rung, which is exactly what it read before -- so the
+# deploy and the migration can land in either order.
+_USER_COLS = ("username,created_at,disabled_at,token_epoch,email,google_sub",
+              "username,created_at,disabled_at,token_epoch", "username,created_at")
 
 
 def list_users():
@@ -2029,7 +2057,8 @@ def list_users():
         raise last
     users = _load_json(USERS_FILE)
     return [{"username": k, "created_at": v.get("created_at", ""),
-             "disabled_at": v.get("disabled_at"), "token_epoch": v.get("token_epoch", 0)}
+             "disabled_at": v.get("disabled_at"), "token_epoch": v.get("token_epoch", 0),
+             "email": v.get("email"), "google_sub": v.get("google_sub")}
             for k, v in users.items()]
 
 
@@ -2085,12 +2114,143 @@ def bump_token_epoch(username):
     return cur + 1
 
 
+# ---- sign-in identities (MIGRATION_auth.sql) ----
+def _get_user_where(field, value, cols=None):
+    """The one users row whose `field` equals `value`, or None. Raises on a transport error --
+    same contract as get_user, so "no such account" and "can't tell" stay distinguishable."""
+    if not value:
+        return None
+    if has_remote_db():
+        r = _http.get(_rest(USERS_TABLE), headers=_headers(),
+                      params={field: "eq.%s" % value, "select": cols or "*", "limit": 1},
+                      timeout=30)
+        r.raise_for_status()
+        rows = r.json()
+        return rows[0] if rows else None
+    for k, v in _load_json(USERS_FILE).items():
+        if v.get(field) == value:
+            u = dict(v)
+            u["username"] = k
+            return u
+    return None
+
+
+def get_user_by_email(email, cols=None):
+    """Account owning this (already-lowercased) email, or None."""
+    return _get_user_where("email", email, cols)
+
+
+def get_user_by_google_sub(sub, cols=None):
+    """Account linked to this Google identity (the id_token's `sub`), or None."""
+    return _get_user_where("google_sub", sub, cols)
+
+
+def set_user_email(username, email):
+    """Attach a PROVED email to an account. A clash with another account's email raises
+    (unique index) -- callers check get_user_by_email first and treat this as the race."""
+    _patch_user(username, {"email": email})
+
+
+def set_user_google_sub(username, sub):
+    _patch_user(username, {"google_sub": sub})
+
+
+AUTH_CODES_TABLE = "auth_codes"
+AUTH_CODES_FILE = "auth_codes_local.json"      # local fallback, keyed "purpose|email"
+
+
+def put_auth_code(rec):
+    """Write the code row for (rec['email'], rec['purpose']), REPLACING any earlier one -- a new
+    code must kill the old. `rec` carries every column, so the upsert's UPDATE SET covers them
+    all and nothing from the previous code (its attempts, above all) survives."""
+    if has_remote_db():
+        resp = _http.post(
+            _rest(AUTH_CODES_TABLE),
+            headers=_headers({"Prefer": "resolution=merge-duplicates,return=minimal"}),
+            params={"on_conflict": "email,purpose"}, data=json.dumps(rec), timeout=30)
+        if resp.status_code >= 400:
+            raise RuntimeError("put_auth_code %s: %s" % (resp.status_code, resp.text[:200]))
+        return
+    store = _load_json(AUTH_CODES_FILE)
+    store["%s|%s" % (rec["purpose"], rec["email"])] = dict(rec)
+    _dump_json(AUTH_CODES_FILE, store)
+
+
+def get_auth_code(email, purpose):
+    if has_remote_db():
+        r = _http.get(_rest(AUTH_CODES_TABLE), headers=_headers(),
+                      params={"email": "eq.%s" % email, "purpose": "eq.%s" % purpose,
+                              "select": "*", "limit": 1}, timeout=30)
+        r.raise_for_status()
+        rows = r.json()
+        return rows[0] if rows else None
+    return _load_json(AUTH_CODES_FILE).get("%s|%s" % (purpose, email))
+
+
+def bump_auth_code_attempts(email, purpose, seen):
+    """Record one wrong guess. Returns False when somebody else's guess got there first.
+
+    COMPARE-AND-SET on the count the caller read (`attempts=eq.seen`), not a blind write of
+    seen+1. Two racing guesses that both read 3 would otherwise both write 4 and the cap would
+    leak one guess per race. With the filter only one of them updates a row; the other gets
+    nothing back and the caller treats its guess as spent without checking it.
+    """
+    if has_remote_db():
+        resp = _http.patch(
+            _rest(AUTH_CODES_TABLE), headers=_headers({"Prefer": "return=representation"}),
+            params={"email": "eq.%s" % email, "purpose": "eq.%s" % purpose,
+                    "attempts": "eq.%d" % int(seen)},
+            data=json.dumps({"attempts": int(seen) + 1}), timeout=30)
+        if resp.status_code >= 400:
+            raise RuntimeError("bump_auth_code_attempts %s: %s"
+                               % (resp.status_code, resp.text[:200]))
+        try:
+            return bool(resp.json())
+        except Exception:
+            return False
+    store = _load_json(AUTH_CODES_FILE)
+    key = "%s|%s" % (purpose, email)
+    row = store.get(key)
+    if not row or int(row.get("attempts") or 0) != int(seen):
+        return False
+    row["attempts"] = int(seen) + 1
+    _dump_json(AUTH_CODES_FILE, store)
+    return True
+
+
+def delete_auth_code(email, purpose=None):
+    """Spend a code (one purpose) or forget an address entirely (purpose=None, on account
+    deletion). Missing rows are not an error."""
+    if not email:
+        return
+    if has_remote_db():
+        params = {"email": "eq.%s" % email}
+        if purpose:
+            params["purpose"] = "eq.%s" % purpose
+        resp = _http.delete(_rest(AUTH_CODES_TABLE), headers=_headers({"Prefer": "return=minimal"}),
+                            params=params, timeout=30)
+        if resp.status_code >= 400:
+            raise RuntimeError("delete_auth_code %s: %s" % (resp.status_code, resp.text[:200]))
+        return
+    store = _load_json(AUTH_CODES_FILE)
+    for key in list(store):
+        p, e = key.split("|", 1)
+        if e == email and (purpose is None or p == purpose):
+            store.pop(key)
+    _dump_json(AUTH_CODES_FILE, store)
+
+
 def _user_child_tables():
     """Tables keyed by username, children first. Resolved at CALL time on purpose:
     PROFILES_TABLE, APPLICATIONS_TABLE, RESUMES_TABLE and LEARNED_TABLE are all defined
     further down this file, so binding them at module level here would NameError on import."""
+    # user_scores LAST among the children and for a different reason: it has no FK to users at
+    # all (MIGRATION_user_scores.sql references jobs only), so nothing cascades into it and an
+    # account deleted without this line leaves ~35k score rows behind it. It is also the one
+    # table where a deleted account can own tens of thousands of rows -- see delete_user for why
+    # it is counted rather than returned.
     return (USERJOBS_TABLE, PROFILES_TABLE, APPLICATIONS_TABLE, RESUME_FILES_TABLE,
-            RESUMES_TABLE, LEARNED_TABLE)
+            RESUMES_TABLE, LEARNED_TABLE, USER_SCORES_TABLE)
 
 
 def delete_user(username, dry_run=False):
@@ -2113,6 +2273,19 @@ def delete_user(username, dry_run=False):
             if dry_run:
                 out[table] = table_count(table, {"username": "eq.%s" % username}) or 0
                 continue
+            if table == USER_SCORES_TABLE:
+                # COUNTED, NOT RETURNED. return=representation on every other table is how the
+                # confirm screen gets its numbers, but here it would ship one JSON object per
+                # job in the corpus -- ~35k rows, several MB -- back over the transport just to
+                # be len()'d.
+                n = table_count(table, {"username": "eq.%s" % username}) or 0
+                resp = _http.delete(_rest(table), headers=_headers({"Prefer": "return=minimal"}),
+                                    params={"username": "eq.%s" % username}, timeout=60)
+                if resp.status_code >= 400:
+                    raise RuntimeError("delete_user %s (%s): %s"
+                                       % (table, resp.status_code, resp.text[:200]))
+                out[table] = n
+                continue
             resp = _http.delete(_rest(table), headers=_headers({"Prefer": "return=representation"}),
                                 params={"username": "eq.%s" % username}, timeout=30)
             if resp.status_code >= 400:
@@ -2125,11 +2298,15 @@ def delete_user(username, dry_run=False):
         return out
     users = _load_json(USERS_FILE)
     uj = _load_json(USER_JOBS_FILE)
+    us = _load_json(USER_SCORES_FILE)
     out = {USERS_TABLE: 1 if username in users else 0,
-           USERJOBS_TABLE: len(uj.get(username) or {})}
+           USERJOBS_TABLE: len(uj.get(username) or {}),
+           USER_SCORES_TABLE: sum(len(v or {}) for v in (us.get(username) or {}).values())}
     if not dry_run:
         users.pop(username, None); _dump_json(USERS_FILE, users)
         uj.pop(username, None); _dump_json(USER_JOBS_FILE, uj)
+        if username in us:
+            us.pop(username, None); _dump_json(USER_SCORES_FILE, us)
     return out
 
 
@@ -4061,6 +4238,23 @@ notify pgrst, 'reload schema';
 EVENTS_TABLE = "events"
 EVENTS_DAILY_TABLE = "events_daily"
 EVENTS_SQL_FILE = "schema.sql"
+
+
+def delete_user_events(username):
+    """Remove one person's usage events. Called when somebody deletes their OWN account, and
+    deliberately not from delete_user: an admin removing an account is housekeeping and keeps
+    the history /admin/usage is built from, while a person deleting themselves is asking for
+    what they did here to be gone. events_daily is keyed by username too, so its rolled-up
+    counts go with it. Raises on a transport error so the caller can say the deletion was
+    incomplete."""
+    if not username or not has_remote_db():
+        return
+    for table in (EVENTS_TABLE, EVENTS_DAILY_TABLE):
+        resp = _http.delete(_rest(table), headers=_headers({"Prefer": "return=minimal"}),
+                            params={"username": "eq.%s" % username}, timeout=60)
+        if resp.status_code >= 400:
+            raise RuntimeError("delete_user_events %s (%s): %s"
+                               % (table, resp.status_code, resp.text[:200]))
 
 
 def insert_events(rows):

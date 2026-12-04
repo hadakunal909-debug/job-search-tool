@@ -81,6 +81,10 @@ ALLOWED_TABLES = {
     # auth failure -- while the on-box app would have written it fine. Nothing in the
     # feed path reads it; see scripts/jobspy_sweep.py.
     "jobspy_findings",
+    # One-time sign-up / reset codes (MIGRATION_auth.sql). Only the web app writes these, and it
+    # reaches Postgres directly -- listed so a laptop session running the app against the proxy
+    # can sign someone up, rather than 403ing in a way that looks like a bad code.
+    "auth_codes",
 }
 # Stored procedures the admin panels call. Named individually for the same reason as the tables.
 ALLOWED_RPC = {"db_stats", "ev_usage"}

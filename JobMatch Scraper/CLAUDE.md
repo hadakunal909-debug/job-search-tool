@@ -109,6 +109,14 @@ fall back to `sha256(SUPABASE_KEY)`; with that gone, the only fallback left is a
 value derived from the hostname and file path, which is guessable — so `web.py` refuses to import
 rather than sign cookies and extension tokens with it.
 
+- **Sign-up is OPEN (`authflow.py`, `MIGRATION_auth.sql`), so "every account was made by the
+  operator" is no longer a safe assumption anywhere.** Google, email + six-digit code, or the old
+  admin-made username. The invariant: **an email on `users` has been proved** — nothing writes
+  one unverified, which is what lets Google sign-in match an existing account by email. A new
+  username is derived case-INSENSITIVELY unique and never an `ADMIN_USERS` name, because
+  `is_admin()` lowercases and the primary key does not. Anything a signed-in user can do now
+  needs a per-account ceiling if it spends money or writes shared rows — the web AI routes got
+  one (`web._ai_rate_limit`) for exactly this reason. `scripts/test_auth.py` drives every flow.
 - **A match score is STORED, and `resume_fp` is why that is safe** (`user_scores`, added
   2026-09-04). A stored score is a claim about a SPECIFIC résumé, and unlike a cache keyed on
   that résumé's hash a plain table cannot notice when it stops being true. So the md5 of the

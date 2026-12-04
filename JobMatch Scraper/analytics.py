@@ -56,6 +56,9 @@ EVENTS = frozenset((
     # {via, ok, chars} so a failed parse is visible; autofill_used is emitted by the
     # extension and is the guardrail for moving contact fields out of onboarding.
     "onboard_step", "resume_add", "autofill_used",
+    # Open sign-up. `signup` carries {method: email|google}; `login` carries the same key now,
+    # so the admin can see which door people actually use.
+    "signup",
 ))
 
 _buf = collections.deque(maxlen=_BUF_MAX)

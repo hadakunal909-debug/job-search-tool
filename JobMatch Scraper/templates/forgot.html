@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="login">
+  <div class="brand">
+    <span>Job<b>Match</b></span>
+  </div>
+  <h1>Reset your password</h1>
+  <p class="sub">Enter your account's email and we'll send you a code.</p>
+  {% if email_ok %}
+  <form method="post" novalidate>
+    <div class="field">
+      <label class="field-label" for="fg-email">Email</label>
+      <input id="fg-email" name="email" type="email" value="{{ email or '' }}" autofocus required
+             autocomplete="email" spellcheck="false" autocapitalize="none"
+             {% if err_email %}aria-invalid="true" aria-describedby="fg-email-err"{% endif %}>
+      {% if err_email %}<p class="field-error" id="fg-email-err" role="alert">{{ err_email }}</p>{% endif %}
+    </div>
+    <button class="btn primary" type="submit">Send Code</button>
+    {# Said here, before anything is sent, so the next page can say "if an account uses this
+       email" without it reading as evasive. web.forgot never reveals whether one does. #}
+    <p class="fine">Signed up with Google? This sets a password too, so you can use either.</p>
+  </form>
+  {% else %}
+  <div class="closed" role="status">Password reset by email isn't set up on this server yet.
+    Ask the site's admin to reset it for you.</div>
+  {% endif %}
+  <p class="alt"><a href="{{ url_for('login') }}">Back to sign in</a></p>
+</div>
+{% endblock %}
