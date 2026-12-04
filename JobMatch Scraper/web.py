@@ -2496,8 +2496,15 @@ def _wall_pack(kinds, h, rnd):
             else:                             # above or below it, overlapping its width somewhere
                 x = p[0] + rnd.uniform(-w * .7, p[2] * .7)
                 y = p[1] + p[3] + r if side == 2 else p[1] - ht - r
+            # A spot past either end of the strip moves in to that end rather than being thrown
+            # away: thrown away, the band along the left edge -- the one every screen shows,
+            # beside the headline -- filled visibly worse than the middle.
+            if x < 0:
+                x = rnd.uniform(0, _WALL_SLACK)
+            elif x > _WALL_W - w:
+                x = _WALL_W - w - rnd.uniform(0, _WALL_SLACK)
             c = (x, y % h, w, ht)
-            if 0 <= x <= _WALL_W - w and not _wall_hits(c, placed, h, g):
+            if not _wall_hits(c, placed, h, g):
                 fits.append(c)
                 if len(fits) == 12:
                     break

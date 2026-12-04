@@ -8,7 +8,7 @@ Tier 1 answers *which 300-line neighbourhood of a 7,000-line file do I want*. Ti
 
 ## Contents
 
-- [`web.py`](#webpy) — 11266 lines, 477 symbols — The Flask app: every route, every request hook, the feed.
+- [`web.py`](#webpy) — 11273 lines, 477 symbols — The Flask app: every route, every request hook, the feed.
 - [`core.py`](#corepy) — 5915 lines, 353 symbols — The shared domain library. Imported by the app, the scraper, the scorer and the digest, so nothing presentational lives here.
 - [`job_categories.py`](#job_categoriespy) — 354 lines, 29 symbols — Posting domain: JD duties, then title, then company background.
 - [`db.py`](#dbpy) — 4500 lines, 260 symbols — Storage. One PostgREST-shaped interface over four backends.
@@ -93,7 +93,7 @@ Tier 1 answers *which 300-line neighbourhood of a 7,000-line file do I want*. Ti
 
 *The Flask app: every route, every request hook, the feed.*
 
-11266 lines · 477 top-level symbols · 35 sections
+11273 lines · 477 top-level symbols · 35 sections
 
 | Lines | Section | Symbols |
 |---|---|---|
@@ -101,37 +101,37 @@ Tier 1 answers *which 300-line neighbourhood of a 7,000-line file do I want*. Ti
 | [499–1497](../web.py#L499) | the analysis a scoring run has not got to yet | 46 |
 | [1498–1630](../web.py#L1498) | "MATCHED ON DESCRIPTION" — the chip for a job whose TITLE said nothing useful. | 8 |
 | [1631–2275](../web.py#L1631) | EMPLOYER FACTS: one lookup per card, from a table when there is one | 23 |
-| [2276–2794](../web.py#L2276) | the jobs the signed-out pages show | 26 |
-| [2795–3106](../web.py#L2795) | similar roles, across employers | 19 |
-| [3107–3491](../web.py#L3107) | search: typo-tolerant matching + relevance | 15 |
-| [3492–3534](../web.py#L3492) | error pages | 3 |
-| [3535–3851](../web.py#L3535) | company logo helpers (Google favicon by domain, with a letter-avatar fallback; | 16 |
-| [3852–3962](../web.py#L3852) | auth | 7 |
-| [3963–4391](../web.py#L3963) | open sign-up | 19 |
-| [4392–4513](../web.py#L4392) | Google | 2 |
-| [4514–4898](../web.py#L4514) | feed | 9 |
-| [4899–5327](../web.py#L4899) | one job | 11 |
-| [5328–5908](../web.py#L5328) | on-demand company research | 25 |
-| [5909–6327](../web.py#L5909) | admin dashboard | 22 |
-| [6328–6425](../web.py#L6328) | deploy drift | 4 |
-| [6426–6943](../web.py#L6426) | /admin/data — storage, growth, health | 23 |
-| [6944–7419](../web.py#L6944) | /admin/usage — behaviour, from the data that already exists | 15 |
-| [7420–7598](../web.py#L7420) | /admin/users — account management | 10 |
-| [7599–7841](../web.py#L7599) | destructive data actions (/admin/data) | 10 |
-| [7842–7895](../web.py#L7842) | résumé | 2 |
-| [7896–7960](../web.py#L7896) | sealing a secret into the session | 4 |
-| [7961–8074](../web.py#L7961) | tailor (keyword gaps + optional AI) | 5 |
-| [8075–8358](../web.py#L8075) | Resume Brain (the tailoring brain) | 14 |
-| [8359–8587](../web.py#L8359) | Teach: the knowledge base (per user) | 11 |
-| [8588–8803](../web.py#L8588) | the company directory | 10 |
-| [8804–9043](../web.py#L8804) | add a board | 8 |
-| [9044–9181](../web.py#L9044) | application tracker | 10 |
-| [9182–9327](../web.py#L9182) | profile + Chrome-extension API | 11 |
-| [9328–9383](../web.py#L9328) | CSRF on cookie-authenticated writes | 2 |
-| [9384–9500](../web.py#L9384) | extension API rate limiting | 6 |
-| [9501–9519](../web.py#L9501) | feed API rate limiting | 1 |
-| [9520–9828](../web.py#L9520) | AI spend on the web routes | 12 |
-| [9829–11266](../web.py#L9829) | ONBOARDING | 44 |
+| [2276–2801](../web.py#L2276) | the jobs the signed-out pages show | 26 |
+| [2802–3113](../web.py#L2802) | similar roles, across employers | 19 |
+| [3114–3498](../web.py#L3114) | search: typo-tolerant matching + relevance | 15 |
+| [3499–3541](../web.py#L3499) | error pages | 3 |
+| [3542–3858](../web.py#L3542) | company logo helpers (Google favicon by domain, with a letter-avatar fallback; | 16 |
+| [3859–3969](../web.py#L3859) | auth | 7 |
+| [3970–4398](../web.py#L3970) | open sign-up | 19 |
+| [4399–4520](../web.py#L4399) | Google | 2 |
+| [4521–4905](../web.py#L4521) | feed | 9 |
+| [4906–5334](../web.py#L4906) | one job | 11 |
+| [5335–5915](../web.py#L5335) | on-demand company research | 25 |
+| [5916–6334](../web.py#L5916) | admin dashboard | 22 |
+| [6335–6432](../web.py#L6335) | deploy drift | 4 |
+| [6433–6950](../web.py#L6433) | /admin/data — storage, growth, health | 23 |
+| [6951–7426](../web.py#L6951) | /admin/usage — behaviour, from the data that already exists | 15 |
+| [7427–7605](../web.py#L7427) | /admin/users — account management | 10 |
+| [7606–7848](../web.py#L7606) | destructive data actions (/admin/data) | 10 |
+| [7849–7902](../web.py#L7849) | résumé | 2 |
+| [7903–7967](../web.py#L7903) | sealing a secret into the session | 4 |
+| [7968–8081](../web.py#L7968) | tailor (keyword gaps + optional AI) | 5 |
+| [8082–8365](../web.py#L8082) | Resume Brain (the tailoring brain) | 14 |
+| [8366–8594](../web.py#L8366) | Teach: the knowledge base (per user) | 11 |
+| [8595–8810](../web.py#L8595) | the company directory | 10 |
+| [8811–9050](../web.py#L8811) | add a board | 8 |
+| [9051–9188](../web.py#L9051) | application tracker | 10 |
+| [9189–9334](../web.py#L9189) | profile + Chrome-extension API | 11 |
+| [9335–9390](../web.py#L9335) | CSRF on cookie-authenticated writes | 2 |
+| [9391–9507](../web.py#L9391) | extension API rate limiting | 6 |
+| [9508–9526](../web.py#L9508) | feed API rate limiting | 1 |
+| [9527–9835](../web.py#L9527) | AI spend on the web routes | 12 |
+| [9836–11273](../web.py#L9836) | ONBOARDING | 44 |
 
 ## `core.py`
 
@@ -803,100 +803,100 @@ Tier 1 answers *which 300-line neighbourhood of a 7,000-line file do I want*. Ti
 
 | Route | Methods | Handler | Section |
 |---|---|---|---|
-| `/login` | GET,POST | [`web.py:3893`](../web.py#L3893) `login` | auth |
-| `/logout` | GET | [`web.py:3955`](../web.py#L3955) `logout` | auth |
-| `/privacy` | GET | [`web.py:4151`](../web.py#L4151) `privacy` | open sign-up |
-| `/signup` | GET,POST | [`web.py:4158`](../web.py#L4158) `signup` | open sign-up |
-| `/forgot` | GET,POST | [`web.py:4215`](../web.py#L4215) `forgot` | open sign-up |
-| `/verify` | GET,POST | [`web.py:4246`](../web.py#L4246) `verify_code` | open sign-up |
-| `/verify/resend` | POST | [`web.py:4355`](../web.py#L4355) `verify_resend` | open sign-up |
-| `/auth/google` | GET | [`web.py:4394`](../web.py#L4394) `google_start` | Google |
-| `/auth/google/callback` | GET | [`web.py:4418`](../web.py#L4418) `google_callback` | Google |
-| `/` | GET | [`web.py:4516`](../web.py#L4516) `feed` | feed |
-| `/company` | GET | [`web.py:4813`](../web.py#L4813) `company` | feed |
-| `/job` | GET | [`web.py:5097`](../web.py#L5097) `job_page` | one job |
-| `/job/research` | GET,POST | [`web.py:5480`](../web.py#L5480) `job_research` | on-demand company research |
-| `/prefs` | POST | [`web.py:5512`](../web.py#L5512) `save_prefs` | on-demand company research |
-| `/api/feed` | GET | [`web.py:5535`](../web.py#L5535) `api_feed` | on-demand company research |
-| `/api/action` | POST | [`web.py:5702`](../web.py#L5702) `api_action` | on-demand company research |
-| `/reload` | POST | [`web.py:5764`](../web.py#L5764) `reload_jobs` | on-demand company research |
-| `/api/ev` | POST | [`web.py:5871`](../web.py#L5871) `api_ev` | on-demand company research |
-| `/api/scrape_status` | GET | [`web.py:5903`](../web.py#L5903) `api_scrape_status` | on-demand company research |
-| `/scrape` | POST | [`web.py:6169`](../web.py#L6169) `scrape_now` | admin dashboard |
-| `/admin` | GET | [`web.py:6404`](../web.py#L6404) `admin` | deploy drift |
-| `/api/db` | POST | [`web.py:6748`](../web.py#L6748) `api_db` | /admin/data — storage, growth, health |
-| `/admin/data` | GET | [`web.py:6917`](../web.py#L6917) `admin_data` | /admin/data — storage, growth, health |
-| `/admin/health.json` | GET | [`web.py:6935`](../web.py#L6935) `admin_health` | /admin/data — storage, growth, health |
-| `/admin/usage` | GET | [`web.py:7330`](../web.py#L7330) `admin_usage` | /admin/usage — behaviour, from the data that already exists |
-| `/admin/usage/user/<username>` | GET | [`web.py:7346`](../web.py#L7346) `admin_usage_user` | /admin/usage — behaviour, from the data that already exists |
-| `/admin/users` | GET | [`web.py:7461`](../web.py#L7461) `admin_users` | /admin/users — account management |
-| `/admin/user/create` | POST | [`web.py:7478`](../web.py#L7478) `admin_user_create` | /admin/users — account management |
-| `/admin/user/password` | POST | [`web.py:7496`](../web.py#L7496) `admin_user_password` | /admin/users — account management |
-| `/admin/user/disable` | POST | [`web.py:7517`](../web.py#L7517) `admin_user_disable` | /admin/users — account management |
-| `/admin/user/revoke_token` | POST | [`web.py:7543`](../web.py#L7543) `admin_user_revoke_token` | /admin/users — account management |
-| `/admin/user/delete` | GET,POST | [`web.py:7561`](../web.py#L7561) `admin_user_delete` | /admin/users — account management |
-| `/admin/jobs/preview` | POST | [`web.py:7676`](../web.py#L7676) `admin_jobs_preview` | destructive data actions (/admin/data) |
-| `/admin/jobs/apply` | POST | [`web.py:7713`](../web.py#L7713) `admin_jobs_apply` | destructive data actions (/admin/data) |
-| `/admin/block` | POST | [`web.py:7783`](../web.py#L7783) `admin_block` | destructive data actions (/admin/data) |
-| `/action` | POST | [`web.py:7806`](../web.py#L7806) `action` | destructive data actions (/admin/data) |
-| `/resume` | GET,POST | [`web.py:7885`](../web.py#L7885) `resume` | résumé |
-| `/tailor` | GET | [`web.py:7990`](../web.py#L7990) `tailor` | tailor (keyword gaps + optional AI) |
-| `/tailor/ai` | POST | [`web.py:8012`](../web.py#L8012) `tailor_ai` | tailor (keyword gaps + optional AI) |
-| `/api/tailor` | POST | [`web.py:8050`](../web.py#L8050) `api_tailor` | tailor (keyword gaps + optional AI) |
-| `/brain` | GET | [`web.py:8090`](../web.py#L8090) `brain_home` | Resume Brain (the tailoring brain) |
-| `/brain/tailor` | GET | [`web.py:8155`](../web.py#L8155) `brain_tailor_page` | Resume Brain (the tailoring brain) |
-| `/brain/tailor` | POST | [`web.py:8179`](../web.py#L8179) `brain_tailor` | Resume Brain (the tailoring brain) |
-| `/brain/feedback` | POST | [`web.py:8193`](../web.py#L8193) `brain_feedback` | Resume Brain (the tailoring brain) |
-| `/brain/rewrite` | POST | [`web.py:8206`](../web.py#L8206) `brain_rewrite` | Resume Brain (the tailoring brain) |
-| `/brain/export/resume.docx` | POST | [`web.py:8251`](../web.py#L8251) `brain_export_resume` | Resume Brain (the tailoring brain) |
-| `/brain/export/cover.docx` | POST | [`web.py:8258`](../web.py#L8258) `brain_export_cover` | Resume Brain (the tailoring brain) |
-| `/brain/export/resume.pdf` | POST | [`web.py:8286`](../web.py#L8286) `brain_export_resume_pdf` | Resume Brain (the tailoring brain) |
-| `/brain/pdf_diag` | GET | [`web.py:8298`](../web.py#L8298) `brain_pdf_diag` | Resume Brain (the tailoring brain) |
-| `/brain/teach` | GET | [`web.py:8362`](../web.py#L8362) `brain_teach` | Teach: the knowledge base (per user) |
-| `/brain/resume/save` | POST | [`web.py:8371`](../web.py#L8371) `brain_resume_save` | Teach: the knowledge base (per user) |
-| `/brain/resume/file/<fid>` | GET | [`web.py:8413`](../web.py#L8413) `brain_resume_file` | Teach: the knowledge base (per user) |
-| `/brain/resume/file/<fid>/<path:name>` | GET | [`web.py:8413`](../web.py#L8413) `brain_resume_file` | Teach: the knowledge base (per user) |
-| `/brain/resume/activate` | POST | [`web.py:8468`](../web.py#L8468) `brain_resume_activate` | Teach: the knowledge base (per user) |
-| `/brain/resume/delete` | POST | [`web.py:8499`](../web.py#L8499) `brain_resume_delete` | Teach: the knowledge base (per user) |
-| `/brain/story/save` | POST | [`web.py:8509`](../web.py#L8509) `brain_story_save` | Teach: the knowledge base (per user) |
-| `/brain/story/delete` | POST | [`web.py:8523`](../web.py#L8523) `brain_story_delete` | Teach: the knowledge base (per user) |
-| `/brain/lesson/save` | POST | [`web.py:8533`](../web.py#L8533) `brain_lesson_save` | Teach: the knowledge base (per user) |
-| `/brain/lesson/delete` | POST | [`web.py:8545`](../web.py#L8545) `brain_lesson_delete` | Teach: the knowledge base (per user) |
-| `/brain/companies` | GET | [`web.py:8554`](../web.py#L8554) `brain_companies` | Teach: the knowledge base (per user) |
-| `/brain/jobs.json` | GET | [`web.py:8562`](../web.py#L8562) `brain_jobs_json` | Teach: the knowledge base (per user) |
-| `/companies` | GET | [`web.py:8725`](../web.py#L8725) `companies` | the company directory |
-| `/careers` | GET | [`web.py:8797`](../web.py#L8797) `careers` | the company directory |
-| `/add` | GET,POST | [`web.py:8845`](../web.py#L8845) `add_board` | add a board |
-| `/wish/status` | POST | [`web.py:8982`](../web.py#L8982) `wish_status` | add a board |
-| `/board/delete` | POST | [`web.py:9010`](../web.py#L9010) `board_delete` | add a board |
-| `/applications` | GET | [`web.py:9076`](../web.py#L9076) `applications` | application tracker |
-| `/application/save` | POST | [`web.py:9100`](../web.py#L9100) `application_save` | application tracker |
-| `/application/delete` | POST | [`web.py:9123`](../web.py#L9123) `application_delete` | application tracker |
-| `/applications.csv` | GET | [`web.py:9146`](../web.py#L9146) `applications_csv` | application tracker |
-| `/application/resume` | GET | [`web.py:9166`](../web.py#L9166) `application_resume` | application tracker |
-| `/profile/tracking` | POST | [`web.py:9603`](../web.py#L9603) `profile_tracking` | AI spend on the web routes |
-| `/profile/password` | POST | [`web.py:9638`](../web.py#L9638) `profile_password` | AI spend on the web routes |
-| `/profile/revoke_token` | POST | [`web.py:9697`](../web.py#L9697) `profile_revoke_token` | AI spend on the web routes |
-| `/profile/email` | POST | [`web.py:9731`](../web.py#L9731) `profile_email` | AI spend on the web routes |
-| `/profile/delete` | POST | [`web.py:9764`](../web.py#L9764) `profile_delete` | AI spend on the web routes |
-| `/api/onboard/resume` | POST | [`web.py:10060`](../web.py#L10060) `api_onboard_resume` | ONBOARDING |
-| `/welcome` | GET,POST | [`web.py:10124`](../web.py#L10124) `welcome` | ONBOARDING |
-| `/profile` | GET,POST | [`web.py:10229`](../web.py#L10229) `profile` | ONBOARDING |
-| `/api/ext/save` | POST,OPTIONS | [`web.py:10280`](../web.py#L10280) `ext_save` | ONBOARDING |
-| `/api/ext/profile` | GET,OPTIONS | [`web.py:10325`](../web.py#L10325) `ext_profile` | ONBOARDING |
-| `/api/ext/version` | GET,OPTIONS | [`web.py:10421`](../web.py#L10421) `ext_version` | ONBOARDING |
-| `/api/ext/profile_fields` | GET,OPTIONS | [`web.py:10449`](../web.py#L10449) `ext_profile_fields` | ONBOARDING |
-| `/api/ext/apply_queue` | GET,OPTIONS | [`web.py:10541`](../web.py#L10541) `ext_apply_queue` | ONBOARDING |
-| `/api/ext/learn` | POST,OPTIONS | [`web.py:10614`](../web.py#L10614) `ext_learn` | ONBOARDING |
-| `/api/ext/learned` | GET,OPTIONS | [`web.py:10639`](../web.py#L10639) `ext_learned_list` | ONBOARDING |
-| `/api/ext/learn_delete` | POST,OPTIONS | [`web.py:10659`](../web.py#L10659) `ext_learn_delete` | ONBOARDING |
-| `/api/ext/debug` | POST,OPTIONS | [`web.py:10681`](../web.py#L10681) `ext_debug` | ONBOARDING |
-| `/api/ext/bulk_jobs` | POST,OPTIONS | [`web.py:10734`](../web.py#L10734) `ext_bulk_jobs` | ONBOARDING |
-| `/api/ext/detect_board` | POST,OPTIONS | [`web.py:10841`](../web.py#L10841) `ext_detect_board` | ONBOARDING |
-| `/api/ext/jds` | POST,OPTIONS | [`web.py:10994`](../web.py#L10994) `ext_jds` | ONBOARDING |
-| `/__react` | GET | [`web.py:11087`](../web.py#L11087) `react_harness` | ONBOARDING |
-| `/healthz` | GET | [`web.py:11103`](../web.py#L11103) `healthz` | ONBOARDING |
-| `/warm` | GET | [`web.py:11117`](../web.py#L11117) `warm` | ONBOARDING |
+| `/login` | GET,POST | [`web.py:3900`](../web.py#L3900) `login` | auth |
+| `/logout` | GET | [`web.py:3962`](../web.py#L3962) `logout` | auth |
+| `/privacy` | GET | [`web.py:4158`](../web.py#L4158) `privacy` | open sign-up |
+| `/signup` | GET,POST | [`web.py:4165`](../web.py#L4165) `signup` | open sign-up |
+| `/forgot` | GET,POST | [`web.py:4222`](../web.py#L4222) `forgot` | open sign-up |
+| `/verify` | GET,POST | [`web.py:4253`](../web.py#L4253) `verify_code` | open sign-up |
+| `/verify/resend` | POST | [`web.py:4362`](../web.py#L4362) `verify_resend` | open sign-up |
+| `/auth/google` | GET | [`web.py:4401`](../web.py#L4401) `google_start` | Google |
+| `/auth/google/callback` | GET | [`web.py:4425`](../web.py#L4425) `google_callback` | Google |
+| `/` | GET | [`web.py:4523`](../web.py#L4523) `feed` | feed |
+| `/company` | GET | [`web.py:4820`](../web.py#L4820) `company` | feed |
+| `/job` | GET | [`web.py:5104`](../web.py#L5104) `job_page` | one job |
+| `/job/research` | GET,POST | [`web.py:5487`](../web.py#L5487) `job_research` | on-demand company research |
+| `/prefs` | POST | [`web.py:5519`](../web.py#L5519) `save_prefs` | on-demand company research |
+| `/api/feed` | GET | [`web.py:5542`](../web.py#L5542) `api_feed` | on-demand company research |
+| `/api/action` | POST | [`web.py:5709`](../web.py#L5709) `api_action` | on-demand company research |
+| `/reload` | POST | [`web.py:5771`](../web.py#L5771) `reload_jobs` | on-demand company research |
+| `/api/ev` | POST | [`web.py:5878`](../web.py#L5878) `api_ev` | on-demand company research |
+| `/api/scrape_status` | GET | [`web.py:5910`](../web.py#L5910) `api_scrape_status` | on-demand company research |
+| `/scrape` | POST | [`web.py:6176`](../web.py#L6176) `scrape_now` | admin dashboard |
+| `/admin` | GET | [`web.py:6411`](../web.py#L6411) `admin` | deploy drift |
+| `/api/db` | POST | [`web.py:6755`](../web.py#L6755) `api_db` | /admin/data — storage, growth, health |
+| `/admin/data` | GET | [`web.py:6924`](../web.py#L6924) `admin_data` | /admin/data — storage, growth, health |
+| `/admin/health.json` | GET | [`web.py:6942`](../web.py#L6942) `admin_health` | /admin/data — storage, growth, health |
+| `/admin/usage` | GET | [`web.py:7337`](../web.py#L7337) `admin_usage` | /admin/usage — behaviour, from the data that already exists |
+| `/admin/usage/user/<username>` | GET | [`web.py:7353`](../web.py#L7353) `admin_usage_user` | /admin/usage — behaviour, from the data that already exists |
+| `/admin/users` | GET | [`web.py:7468`](../web.py#L7468) `admin_users` | /admin/users — account management |
+| `/admin/user/create` | POST | [`web.py:7485`](../web.py#L7485) `admin_user_create` | /admin/users — account management |
+| `/admin/user/password` | POST | [`web.py:7503`](../web.py#L7503) `admin_user_password` | /admin/users — account management |
+| `/admin/user/disable` | POST | [`web.py:7524`](../web.py#L7524) `admin_user_disable` | /admin/users — account management |
+| `/admin/user/revoke_token` | POST | [`web.py:7550`](../web.py#L7550) `admin_user_revoke_token` | /admin/users — account management |
+| `/admin/user/delete` | GET,POST | [`web.py:7568`](../web.py#L7568) `admin_user_delete` | /admin/users — account management |
+| `/admin/jobs/preview` | POST | [`web.py:7683`](../web.py#L7683) `admin_jobs_preview` | destructive data actions (/admin/data) |
+| `/admin/jobs/apply` | POST | [`web.py:7720`](../web.py#L7720) `admin_jobs_apply` | destructive data actions (/admin/data) |
+| `/admin/block` | POST | [`web.py:7790`](../web.py#L7790) `admin_block` | destructive data actions (/admin/data) |
+| `/action` | POST | [`web.py:7813`](../web.py#L7813) `action` | destructive data actions (/admin/data) |
+| `/resume` | GET,POST | [`web.py:7892`](../web.py#L7892) `resume` | résumé |
+| `/tailor` | GET | [`web.py:7997`](../web.py#L7997) `tailor` | tailor (keyword gaps + optional AI) |
+| `/tailor/ai` | POST | [`web.py:8019`](../web.py#L8019) `tailor_ai` | tailor (keyword gaps + optional AI) |
+| `/api/tailor` | POST | [`web.py:8057`](../web.py#L8057) `api_tailor` | tailor (keyword gaps + optional AI) |
+| `/brain` | GET | [`web.py:8097`](../web.py#L8097) `brain_home` | Resume Brain (the tailoring brain) |
+| `/brain/tailor` | GET | [`web.py:8162`](../web.py#L8162) `brain_tailor_page` | Resume Brain (the tailoring brain) |
+| `/brain/tailor` | POST | [`web.py:8186`](../web.py#L8186) `brain_tailor` | Resume Brain (the tailoring brain) |
+| `/brain/feedback` | POST | [`web.py:8200`](../web.py#L8200) `brain_feedback` | Resume Brain (the tailoring brain) |
+| `/brain/rewrite` | POST | [`web.py:8213`](../web.py#L8213) `brain_rewrite` | Resume Brain (the tailoring brain) |
+| `/brain/export/resume.docx` | POST | [`web.py:8258`](../web.py#L8258) `brain_export_resume` | Resume Brain (the tailoring brain) |
+| `/brain/export/cover.docx` | POST | [`web.py:8265`](../web.py#L8265) `brain_export_cover` | Resume Brain (the tailoring brain) |
+| `/brain/export/resume.pdf` | POST | [`web.py:8293`](../web.py#L8293) `brain_export_resume_pdf` | Resume Brain (the tailoring brain) |
+| `/brain/pdf_diag` | GET | [`web.py:8305`](../web.py#L8305) `brain_pdf_diag` | Resume Brain (the tailoring brain) |
+| `/brain/teach` | GET | [`web.py:8369`](../web.py#L8369) `brain_teach` | Teach: the knowledge base (per user) |
+| `/brain/resume/save` | POST | [`web.py:8378`](../web.py#L8378) `brain_resume_save` | Teach: the knowledge base (per user) |
+| `/brain/resume/file/<fid>` | GET | [`web.py:8420`](../web.py#L8420) `brain_resume_file` | Teach: the knowledge base (per user) |
+| `/brain/resume/file/<fid>/<path:name>` | GET | [`web.py:8420`](../web.py#L8420) `brain_resume_file` | Teach: the knowledge base (per user) |
+| `/brain/resume/activate` | POST | [`web.py:8475`](../web.py#L8475) `brain_resume_activate` | Teach: the knowledge base (per user) |
+| `/brain/resume/delete` | POST | [`web.py:8506`](../web.py#L8506) `brain_resume_delete` | Teach: the knowledge base (per user) |
+| `/brain/story/save` | POST | [`web.py:8516`](../web.py#L8516) `brain_story_save` | Teach: the knowledge base (per user) |
+| `/brain/story/delete` | POST | [`web.py:8530`](../web.py#L8530) `brain_story_delete` | Teach: the knowledge base (per user) |
+| `/brain/lesson/save` | POST | [`web.py:8540`](../web.py#L8540) `brain_lesson_save` | Teach: the knowledge base (per user) |
+| `/brain/lesson/delete` | POST | [`web.py:8552`](../web.py#L8552) `brain_lesson_delete` | Teach: the knowledge base (per user) |
+| `/brain/companies` | GET | [`web.py:8561`](../web.py#L8561) `brain_companies` | Teach: the knowledge base (per user) |
+| `/brain/jobs.json` | GET | [`web.py:8569`](../web.py#L8569) `brain_jobs_json` | Teach: the knowledge base (per user) |
+| `/companies` | GET | [`web.py:8732`](../web.py#L8732) `companies` | the company directory |
+| `/careers` | GET | [`web.py:8804`](../web.py#L8804) `careers` | the company directory |
+| `/add` | GET,POST | [`web.py:8852`](../web.py#L8852) `add_board` | add a board |
+| `/wish/status` | POST | [`web.py:8989`](../web.py#L8989) `wish_status` | add a board |
+| `/board/delete` | POST | [`web.py:9017`](../web.py#L9017) `board_delete` | add a board |
+| `/applications` | GET | [`web.py:9083`](../web.py#L9083) `applications` | application tracker |
+| `/application/save` | POST | [`web.py:9107`](../web.py#L9107) `application_save` | application tracker |
+| `/application/delete` | POST | [`web.py:9130`](../web.py#L9130) `application_delete` | application tracker |
+| `/applications.csv` | GET | [`web.py:9153`](../web.py#L9153) `applications_csv` | application tracker |
+| `/application/resume` | GET | [`web.py:9173`](../web.py#L9173) `application_resume` | application tracker |
+| `/profile/tracking` | POST | [`web.py:9610`](../web.py#L9610) `profile_tracking` | AI spend on the web routes |
+| `/profile/password` | POST | [`web.py:9645`](../web.py#L9645) `profile_password` | AI spend on the web routes |
+| `/profile/revoke_token` | POST | [`web.py:9704`](../web.py#L9704) `profile_revoke_token` | AI spend on the web routes |
+| `/profile/email` | POST | [`web.py:9738`](../web.py#L9738) `profile_email` | AI spend on the web routes |
+| `/profile/delete` | POST | [`web.py:9771`](../web.py#L9771) `profile_delete` | AI spend on the web routes |
+| `/api/onboard/resume` | POST | [`web.py:10067`](../web.py#L10067) `api_onboard_resume` | ONBOARDING |
+| `/welcome` | GET,POST | [`web.py:10131`](../web.py#L10131) `welcome` | ONBOARDING |
+| `/profile` | GET,POST | [`web.py:10236`](../web.py#L10236) `profile` | ONBOARDING |
+| `/api/ext/save` | POST,OPTIONS | [`web.py:10287`](../web.py#L10287) `ext_save` | ONBOARDING |
+| `/api/ext/profile` | GET,OPTIONS | [`web.py:10332`](../web.py#L10332) `ext_profile` | ONBOARDING |
+| `/api/ext/version` | GET,OPTIONS | [`web.py:10428`](../web.py#L10428) `ext_version` | ONBOARDING |
+| `/api/ext/profile_fields` | GET,OPTIONS | [`web.py:10456`](../web.py#L10456) `ext_profile_fields` | ONBOARDING |
+| `/api/ext/apply_queue` | GET,OPTIONS | [`web.py:10548`](../web.py#L10548) `ext_apply_queue` | ONBOARDING |
+| `/api/ext/learn` | POST,OPTIONS | [`web.py:10621`](../web.py#L10621) `ext_learn` | ONBOARDING |
+| `/api/ext/learned` | GET,OPTIONS | [`web.py:10646`](../web.py#L10646) `ext_learned_list` | ONBOARDING |
+| `/api/ext/learn_delete` | POST,OPTIONS | [`web.py:10666`](../web.py#L10666) `ext_learn_delete` | ONBOARDING |
+| `/api/ext/debug` | POST,OPTIONS | [`web.py:10688`](../web.py#L10688) `ext_debug` | ONBOARDING |
+| `/api/ext/bulk_jobs` | POST,OPTIONS | [`web.py:10741`](../web.py#L10741) `ext_bulk_jobs` | ONBOARDING |
+| `/api/ext/detect_board` | POST,OPTIONS | [`web.py:10848`](../web.py#L10848) `ext_detect_board` | ONBOARDING |
+| `/api/ext/jds` | POST,OPTIONS | [`web.py:11001`](../web.py#L11001) `ext_jds` | ONBOARDING |
+| `/__react` | GET | [`web.py:11094`](../web.py#L11094) `react_harness` | ONBOARDING |
+| `/healthz` | GET | [`web.py:11110`](../web.py#L11110) `healthz` | ONBOARDING |
+| `/warm` | GET | [`web.py:11124`](../web.py#L11124) `warm` | ONBOARDING |
 
 ---
 
@@ -1029,360 +1029,360 @@ Tier 1 answers *which 300-line neighbourhood of a 7,000-line file do I want*. Ti
 | `_wall_hits` | def | [2451](../web.py#L2451) | Does card c come within g px of any placed card, on a strip that wraps every h px? |
 | `_wall_near` | def | [2462](../web.py#L2462) | How many placed cards are within reach px of c: the hole-filling score. |
 | `_wall_pack` | def | [2474](../web.py#L2474) | Every card of kinds on a strip h px tall, or None if they do not all fit. |
-| `_wall_layout` | def | [2512](../web.py#L2512) | n spots on the field: {"w", "h", "dur", "cards": \[{k, x, y, w, bd, bdl, bx, by}\]}, the |
-| `wall_layout` | def | [2544](../web.py#L2544) |  |
-| `_base_rows` | def | [2548](../web.py#L2548) | Every posting as a card row with score 0, built ONCE per corpus and shared by everyone. |
-| `ranked_rows` | def | [2699](../web.py#L2699) | The FULL corpus as card rows, sorted by this user's match score (desc), cached per |
-| `_TITLE_WORD` | const | [2805](../web.py#L2805) |  |
-| `_TITLE_STOP` | const | [2808](../web.py#L2808) |  |
-| `_title_tokens` | def | [2816](../web.py#L2816) |  |
-| `_title_index` | def | [2821](../web.py#L2821) | ({token: idf}, {url: tokens}) over every title in the corpus. |
-| `_similar_roles` | def | [2842](../web.py#L2842) | Up to k postings whose TITLE is closest to this one, at OTHER employers, best first. |
-| `_date_cutoff` | def | [2894](../web.py#L2894) | ISO date N days ago for the 'Posted within' filter, or '' for 'any'. |
-| `_user_prefs` | def | [2904](../web.py#L2904) | The user's saved search, always a complete valid dict (defaults if never saved or if |
-| `_prefs_as_params` | def | [2913](../web.py#L2913) | Saved prefs -&gt; the same query-arg shape _filter_rows reads, so one code path decides |
-| `_visa_badge_context` | def | [2933](../web.py#L2933) | Two booleans app.js uses to word the E-Verify / cap-exempt badges for THIS viewer. |
-| `_feed_metros` | def | [2951](../web.py#L2951) | Metros present in the corpus, busiest first — the location box's suggestions. |
-| `_feed_states` | def | [2958](../web.py#L2958) | State codes present in the corpus, alphabetical (they're suggestions, not a ranking). |
-| `_HOURS_PER_YEAR` | const | [2965](../web.py#L2965) |  |
-| `_row_date` | def | [2977](../web.py#L2977) |  |
-| `_row_date_num` | def | [2988](../web.py#L2988) | _row_date as an int, so a DESCENDING date can sit inside an ASCENDING tuple key. |
-| `_sort_key` | def | [3017](../web.py#L3017) | The full ordering for one row under `sort`. Ascending tuple: negate to descend. |
-| `_EMPLOYER_RUN_MAX` | const | [3028](../web.py#L3028) |  |
-| `_EMPLOYER_RUN_LOOKAHEAD` | const | [3041](../web.py#L3041) |  |
-| `_EMPLOYER_RUN_HORIZON` | const | [3049](../web.py#L3049) |  |
-| `_break_employer_runs` | def | [3052](../web.py#L3052) | Stop one employer owning a screen. DEFERRAL, never removal -- every row still ships. |
-| `_SEARCH_SPLIT_RE` | const | [3114](../web.py#L3114) |  |
-| `searchSplit` | def | [3117](../web.py#L3117) | Query/haystack -&gt; terms. A function rather than an inline split so it reads the |
-| `_within` | def | [3123](../web.py#L3123) | Is the edit distance between a and b at most k? Bounded, with an early exit. |
-| `_search_tol` | def | [3155](../web.py#L3155) | How many typos to forgive, by term length. Short terms get none: at three letters an edit |
-| `_WITHIN_MEMO` | const | [3171](../web.py#L3171) |  |
-| `_WITHIN_MEMO_MAX` | const | [3172](../web.py#L3172) |  |
-| `_within_memo` | def | [3175](../web.py#L3175) |  |
-| `termHit` | def | [3185](../web.py#L3185) | Does one query term appear in this haystack, allowing a typo? Shared by searchHit (which |
-| `_row_haystack` | def | [3212](../web.py#L3212) | (searchable text, its words) for one row, cached corpus-wide. |
-| `searchHit` | def | [3229](../web.py#L3229) | Does this haystack answer the query? Substring first, then per-term, then typo-tolerant. |
-| `searchRank` | def | [3253](../web.py#L3253) | Where a matching row belongs in the results, highest first. |
-| `_filter_rows` | def | [3289](../web.py#L3289) | Server-side mirror of app.js matches() + sort: filter the ranked rows by the feed |
-| `_signed_out_response` | def | [3435](../web.py#L3435) | How to say "you are signed out" to whoever is asking. |
-| `login_required` | def | [3463](../web.py#L3463) | Session check, plus a per-request confirmation that the account still exists and is |
-| `_inject` | def | [3486](../web.py#L3486) |  |
-| `_error_response` | def | [3501](../web.py#L3501) |  |
-| `_handle_404` | def | [3521](../web.py#L3521) |  |
-| `_handle_500` | def | [3528](../web.py#L3528) |  |
-| `_DOMAIN_MAP` | const | [3537](../web.py#L3537) |  |
-| `_PLATFORM_HOSTS` | const | [3584](../web.py#L3584) |  |
-| `_VERIFIED_DOMAINS_PATH` | const | [3587](../web.py#L3587) |  |
-| `_verified_domains` | def | [3591](../web.py#L3591) | {company lowercased: domain} from company_domains.json, or {} if it is not deployed. |
-| `company_domain` | def | [3608](../web.py#L3608) | The domain to ask Google's favicon service for. |
-| `_LOGO_MANIFEST_PATH` | const | [3692](../web.py#L3692) |  |
-| `_logo_manifest` | def | [3697](../web.py#L3697) | {'v': int, 'ar': {slug: \[ext, aspect, mono\]}, 'alias': {norm_name: slug}}. |
-| `_logo_slug` | def | [3717](../web.py#L3717) | The manifest key for a company, or "" . |
-| `logo_url` | def | [3734](../web.py#L3734) | The company's logo path, or "" when it has none. |
-| `logo_mono` | def | [3749](../web.py#L3749) | 1 when this logo is a single DARK ink, else 0. |
-| `logo_ar` | def | [3766](../web.py#L3766) | The logo's intrinsic aspect ratio, or 0. The card reserves width from it, so a wide |
-| `initials` | def | [3774](../web.py#L3774) | Two letters for the monogram tile. core.initials owns the rule. |
-| `static_v` | def | [3785](../web.py#L3785) | Static URL with a ?v=&lt;mtime&gt; cache-buster: paired with the long immutable Cache-Control |
-| `_read_vite_manifest` | def | [3800](../web.py#L3800) | Vite's build manifest, read once per process. {} when there is no build. |
-| `vite_preloads` | def | [3820](../web.py#L3820) | Chunks the entry imports STATICALLY, so they can be fetched in parallel with it. |
-| `vite_entry` | def | [3839](../web.py#L3839) | URL for a built entry, or None when there is no build. |
-| `_LOGIN_WINDOW` | const | [3859](../web.py#L3859) |  |
-| `_LOGIN_MAX` | const | [3860](../web.py#L3860) |  |
-| `_safe_next` | def | [3863](../web.py#L3863) | Only follow a same-site relative ?next= path — never an absolute/scheme-relative URL, |
-| `_too_many_logins` | def | [3871](../web.py#L3871) |  |
-| `_login_page` | def | [3884](../web.py#L3884) | login.html with the sign-up/Google switches every render of it needs. |
-| `login` | def | [3893](../web.py#L3893) | `/login` |
-| `logout` | def | [3955](../web.py#L3955) | `/logout` |
-| `_LIVE_URL` | const | [3973](../web.py#L3973) |  |
-| `_public_url` | def | [3976](../web.py#L3976) | An absolute URL for something that leaves the site: Google's redirect_uri, a link in an |
-| `_signups_open` | def | [3998](../web.py#L3998) | "" when a new account may be created, else the reason it may not. |
-| `_dev_mail` | def | [4015](../web.py#L4015) | Local development with no SMTP: codes go to the console instead of an inbox. Never on a |
-| `_email_ready` | def | [4022](../web.py#L4022) |  |
-| `_mail_from` | def | [4026](../web.py#L4026) |  |
-| `_send_mail` | def | [4031](../web.py#L4031) | "" when the message went, else the reason. A failure is logged server-side and reported |
-| `_MAIL_IP_TIERS` | const | [4050](../web.py#L4050) |  |
-| `_wait_words` | def | [4053](../web.py#L4053) |  |
-| `_issue_code` | def | [4057](../web.py#L4057) | Send a fresh code. Returns (error, already_sent): error is "" on success; already_sent is |
-| `_new_username` | def | [4098](../web.py#L4098) | A free username for a new account. Read FRESH, not from the 60 s _accounts cache: two |
-| `_create_account` | def | [4106](../web.py#L4106) | (username, "") for a new account, or ("", reason). |
-| `_begin_session` | def | [4121](../web.py#L4121) | Sign `username` in, starting from an EMPTY session. |
-| `_pending` | def | [4141](../web.py#L4141) | (email, purpose) of the code this browser is waiting on, or ("", ""). |
-| `privacy` | def | [4151](../web.py#L4151) | `/privacy` Public, signed in or not. Google's consent screen links here and will not let an External |
-| `signup` | def | [4158](../web.py#L4158) | `/signup` Create an account with an email and a password. Nothing is created here: the address |
-| `forgot` | def | [4215](../web.py#L4215) | `/forgot` Forgot-password: email a code that lets you set a new password. Also how an account |
-| `verify_code` | def | [4246](../web.py#L4246) | `/verify` Type in the six-digit code. One page for all three purposes; what a correct code DOES |
-| `verify_resend` | def | [4355](../web.py#L4355) | `/verify/resend` |
-| `google_start` | def | [4394](../web.py#L4394) | `/auth/google` Send the browser to Google. `?link=1` from /profile connects Google to the signed-in |
-| `google_callback` | def | [4418](../web.py#L4418) | `/auth/google/callback` Google sends the browser back here with a one-time code. |
-| `feed` | def | [4516](../web.py#L4516) | `/` Signed in: the jobs feed. Signed out: the public home page. |
-| `_feed_page` | def | [4532](../web.py#L4532) | The jobs feed. Small corpus: ship EVERY job inline; app.js filters/sorts client-side |
-| `_SKILL_STOP` | const | [4608](../web.py#L4608) |  |
-| `_clean_research_list` | def | [4611](../web.py#L4611) | Filter a scraped list (values / initiatives / tech_stack) down to what is readable. |
-| `_RESEARCH_TTL` | const | [4641](../web.py#L4641) |  |
-| `_RESEARCH_MISS_MAX` | const | [4645](../web.py#L4645) |  |
-| `_research_for` | def | [4648](../web.py#L4648) | The Resume Brain research record for an employer, or {}. |
-| `_company_profile` | def | [4706](../web.py#L4706) | Everything the "More about this employer" panel shows. |
-| `company` | def | [4813](../web.py#L4813) | `/company` Every opening at one employer, plus what we know about how they sponsor. |
-| `_SKILL_SHOWN` | const | [4900](../web.py#L4900) |  |
-| `_HL_TERMS` | const | [4908](../web.py#L4908) |  |
-| `_KEYWORD_STOP` | const | [4917](../web.py#L4917) |  |
-| `_useful_terms` | def | [4920](../web.py#L4920) | core.display_terms for a STORED description: split the legal notice off, then filter. |
-| `_company_brief` | def | [4939](../web.py#L4939) | The company block on a JOB page: what they do, plus the facts that exist for everyone. |
-| `_and_list` | def | [4994](../web.py#L4994) | \['a','b','c'\] -&gt; 'a, b and c'. Jinja's join() can only repeat one separator, so |
-| `_JD_NARRATOR_RE` | const | [5013](../web.py#L5013) |  |
-| `_plain_reason` | def | [5016](../web.py#L5016) |  |
-| `_route_of` | def | [5021](../web.py#L5021) | The data-route value, server-side. Mirrors the one expression in app.js cardHTML. |
-| `_posting_asks` | def | [5033](../web.py#L5033) | THE SAME FOUR ROWS ON EVERY JOB PAGE, whatever shape the employer wrote in. |
-| `job_page` | def | [5097](../web.py#L5097) | `/job` One posting, in full: routes, the company, the description and the keywords. |
-| `_RESEARCH_MAX` | const | [5339](../web.py#L5339) |  |
-| `_RESEARCH_COOLDOWN` | const | [5344](../web.py#L5344) |  |
-| `_RESEARCH_ON` | const | [5347](../web.py#L5347) |  |
-| `_research_domain` | def | [5350](../web.py#L5350) | (domain, verified) for company research. |
-| `_research_eligible` | def | [5386](../web.py#L5386) | Should this page offer to crawl `company`? Returns the domain, or "". |
-| `_research_crawl` | def | [5410](../web.py#L5410) | The crawl itself, on a background thread. |
-| `_research_start` | def | [5447](../web.py#L5447) | Launch a crawl for `company` unless one is already running or the slots are full. |
-| `_research_fragment` | def | [5463](../web.py#L5463) | The research block for `company`, as HTML, for both the page and the poll. |
-| `job_research` | def | [5480](../web.py#L5480) | `/job/research` Start a company crawl (POST), or read the section back (GET). |
-| `_page_args` | def | [5497](../web.py#L5497) | (offset, limit) from the query string, clamped. |
-| `save_prefs` | def | [5512](../web.py#L5512) | `/prefs` Save the current toolbar state as this user's default search — which also decides what |
-| `api_feed` | def | [5535](../web.py#L5535) | `/api/feed` Server-side search/filter/sort/paging over the FULL corpus, for the large-dataset feed. |
-| `_RELAX` | const | [5580](../web.py#L5580) |  |
-| `_relax_suggestions` | def | [5602](../web.py#L5602) | For an EMPTY result: which single filter, if dropped, brings back the most jobs. |
-| `_ev_feed_view` | def | [5631](../web.py#L5631) | The workhorse event. app.js already serialises the entire toolbar into this request's |
-| `_ACTION_VIA` | const | [5697](../web.py#L5697) |  |
-| `api_action` | def | [5702](../web.py#L5702) | `/api/action` JSON like/hide/apply for the JS feed. Body: {url, status, via?} (status '' clears). |
-| `_ev_action` | def | [5747](../web.py#L5747) | One like/hide/apply, with the job's company, board and score attached. |
-| `reload_jobs` | def | [5764](../web.py#L5764) | `/reload` Throw away every cache, globally, and re-read the corpus. |
-| `GH_REPO` | const | [5830](../web.py#L5830) |  |
-| `GH_WORKFLOW` | const | [5831](../web.py#L5831) |  |
-| `_gh_token` | def | [5834](../web.py#L5834) | GitHub PAT from env or the .env file (so the button can trigger the Action). |
-| `_trigger_github_action` | def | [5849](../web.py#L5849) | Fire workflow_dispatch so the scrape runs on GitHub's servers. Returns None if no |
-| `api_ev` | def | [5871](../web.py#L5871) | `/api/ev` Client-only interaction events (rail toggles, outbound apply clicks, dwell). |
-| `api_scrape_status` | def | [5903](../web.py#L5903) | `/api/scrape_status` Latest scrape progress (phase/done/total/found/started_at/updated_at/finished_at) for the |
-| `_ADMIN_USERS` | const | [5915](../web.py#L5915) |  |
-| `_ACCOUNTS_TTL` | const | [5919](../web.py#L5919) |  |
-| `_accounts` | def | [5923](../web.py#L5923) | {username: row} for the whole users table, cached. |
-| `_ACCOUNT_TTL` | const | [5948](../web.py#L5948) |  |
-| `_ACCOUNT_CACHE_MAX` | const | [5949](../web.py#L5949) |  |
-| `_account_state` | def | [5958](../web.py#L5958) | The users row for `username`. None when the account is genuinely gone; {} when we can't |
-| `_session_dead` | def | [5996](../web.py#L5996) | Reason this session should be ended, or "" to let it through. One definition of "is this |
-| `_sole_user` | def | [6007](../web.py#L6007) | The username when this install has exactly one account, else "". |
-| `_ago_filter` | def | [6020](../web.py#L6020) | An ISO date -&gt; the same relative wording the feed cards use ("3w ago"). |
-| `sponsor_data_through` | def | [6055](../web.py#L6055) | The last fiscal year the sponsorship COUNTS cover, e.g. "FY2025". |
-| `sponsor_window` | def | [6094](../web.py#L6094) | The whole tier window as a label, e.g. "FY2021-2025". |
-| `session_id` | def | [6105](../web.py#L6105) | The session id, for base.html's data-sid. Server-derived so a client beacon can't |
-| `is_admin` | def | [6112](../web.py#L6112) |  |
-| `_csrf_token` | def | [6121](../web.py#L6121) |  |
-| `csrf_token` | def | [6130](../web.py#L6130) |  |
-| `_check_csrf` | def | [6134](../web.py#L6134) |  |
-| `admin_required` | def | [6139](../web.py#L6139) | login_required + admin, plus CSRF on anything that isn't a read. |
-| `scrape_now` | def | [6169](../web.py#L6169) | `/scrape` Trigger the scrape on GitHub Actions (workflow_dispatch) — runs on GitHub's servers. |
-| `_gh_runs` | def | [6202](../web.py#L6202) | Recent runs of the scrape workflow. None when no token is configured, \[\] when GitHub |
-| `_job_date` | def | [6248](../web.py#L6248) | Posting date for a RAW db row — the same choice _build_row makes for feed cards |
-| `_ADMIN_STATS_TTL` | const | [6254](../web.py#L6254) |  |
-| `_admin_stats` | def | [6258](../web.py#L6258) | Corpus health, computed off the already-cached job rows (get_jobs is a 1 h cache), so |
-| `_DRIFT_MANIFEST` | const | [6341](../web.py#L6341) |  |
-| `_DRIFT_TTL` | const | [6343](../web.py#L6343) |  |
-| `template_drift` | def | [6346](../web.py#L6346) | {'state': ..., 'built_at': ..., 'changed': \[...\], 'missing': \[...\], 'extra': \[...\]}. |
-| `admin` | def | [6404](../web.py#L6404) | `/admin` Operator dashboard: corpus health, board freshness, recent Action runs, and the same |
-| `_DB_SIZE_BUDGET_MB` | const | [6439](../web.py#L6439) |  |
-| `_DB_SIZE_BUDGET_BYTES` | const | [6444](../web.py#L6444) |  |
-| `_SIZE_HISTORY_KEY` | const | [6445](../web.py#L6445) |  |
-| `_SIZE_HISTORY_MAX` | const | [6446](../web.py#L6446) |  |
-| `_COUNTED_TABLES` | const | [6456](../web.py#L6456) |  |
-| `_USER_SCOPED_TABLES` | const | [6460](../web.py#L6460) |  |
-| `_record_db_size` | def | [6464](../web.py#L6464) | Append one {date, bytes} sample, at most once a day. |
-| `_size_projection` | def | [6485](../web.py#L6485) | Least-squares MB/day over the size history, and when that reaches the free-tier cap. |
-| `_ADMIN_DB_TTL` | const | [6533](../web.py#L6533) |  |
-| `_HOST_TTL` | const | [6535](../web.py#L6535) |  |
-| `_cpanel_usage` | def | [6539](../web.py#L6539) | What the cPanel account is using, or None when CPANEL_* is not configured. |
-| `_admin_db` | def | [6557](../web.py#L6557) | Sizes (one RPC) + exact row counts (one HEAD each). Cached 5 minutes — an /admin/data |
-| `_newest_event_age` | def | [6598](../web.py#L6598) | (iso timestamp, hours ago) for the most recent analytics event, or ("", None). |
-| `_check` | def | [6611](../web.py#L6611) |  |
-| `_health_checks` | def | [6616](../web.py#L6616) | Pass/fail rows over the corpus and the account tables. Runs on demand (a button), not on |
-| `_ADMIN_HEALTH_TTL` | const | [6743](../web.py#L6743) |  |
-| `api_db` | def | [6748](../web.py#L6748) | `/api/db` The scraper's way in, when the database is local to this machine and it is not. |
-| `_BOARDS_TTL` | const | [6768](../web.py#L6768) |  |
-| `_BOARD_SILENT_RUNS` | const | [6776](../web.py#L6776) |  |
-| `board_state_for` | def | [6792](../web.py#L6792) | ("", "") \| ("silent", n_runs) \| ("failing", err) for one employer's board(s). |
-| `_admin_boards` | def | [6824](../web.py#L6824) | What each board COSTS and whether it still returns anything. |
-| `admin_data` | def | [6917](../web.py#L6917) | `/admin/data` Storage against the free-tier cap, growth trend, and corpus/account health checks. |
-| `admin_health` | def | [6935](../web.py#L6935) | `/admin/health.json` Run the checks on demand. Behind a button rather than the page render because it costs |
-| `_ADMIN_USAGE_TTL` | const | [6950](../web.py#L6950) |  |
-| `_STATUSES` | const | [6953](../web.py#L6953) |  |
-| `_USAGE_STOP` | const | [6966](../web.py#L6966) |  |
-| `_median` | def | [6972](../web.py#L6972) |  |
-| `_all_user_jobs` | def | [6980](../web.py#L6980) | Every (username, url, status) row. 126 rows today — one paged GET, no per-user fan-out. |
-| `_all_applications` | def | [6988](../web.py#L6988) | Every application row across all users, newest first. |
-| `_rate_table` | def | [6998](../web.py#L6998) | {key: {liked,applied,hidden}} -&gt; rows sorted by hide rate, for the auto-filter candidates. |
-| `_ADMIN_USER_TTL` | const | [7012](../web.py#L7012) |  |
-| `_admin_usage_one` | def | [7016](../web.py#L7016) | The same behaviour rollup as _admin_usage, scoped to ONE account. |
-| `_admin_usage` | def | [7120](../web.py#L7120) | Behaviour rollup. Reads two small tables plus the already-warm job cache, so this costs |
-| `admin_usage` | def | [7330](../web.py#L7330) | `/admin/usage` What the three accounts actually do, from data that already exists. No tracking code — |
-| `admin_usage_user` | def | [7346](../web.py#L7346) | `/admin/usage/user/<username>` One account's usage. Its own ROUTE, not a panel on /admin/usage, for the reason stated at |
-| `_ADMIN_EV_TTL` | const | [7369](../web.py#L7369) |  |
-| `_EV_WINDOW` | const | [7371](../web.py#L7371) |  |
-| `_admin_ev` | def | [7374](../web.py#L7374) | Tracked-behaviour panels, entirely from the ev_usage RPC. |
-| `_USERNAME_RE` | const | [7428](../web.py#L7428) |  |
-| `_MIN_PASSWORD` | const | [7429](../web.py#L7429) |  |
-| `_can_disable` | def | [7432](../web.py#L7432) | Whether SUPABASE_ADMIN_MIGRATION.sql has been run. list_users' select ladder drops the |
-| `_admin_user_guard` | def | [7441](../web.py#L7441) | Shared refusals for every mutating user route. Returns a reason, or "" to proceed. |
-| `admin_users` | def | [7461](../web.py#L7461) | `/admin/users` |
-| `admin_user_create` | def | [7478](../web.py#L7478) | `/admin/user/create` |
-| `admin_user_password` | def | [7496](../web.py#L7496) | `/admin/user/password` |
-| `admin_user_disable` | def | [7517](../web.py#L7517) | `/admin/user/disable` |
-| `admin_user_revoke_token` | def | [7543](../web.py#L7543) | `/admin/user/revoke_token` |
-| `admin_user_delete` | def | [7561](../web.py#L7561) | `/admin/user/delete` GET previews (counts only, nothing removed); POST applies and requires the username |
-| `ADMIN_DELETE_MAX` | const | [7602](../web.py#L7602) |  |
-| `_PLAN_TTL` | const | [7603](../web.py#L7603) |  |
-| `_require_supabase` | def | [7606](../web.py#L7606) | "" when it's safe to touch data, else the reason to refuse. |
-| `_bust_job_caches` | def | [7625](../web.py#L7625) | Everything derived from the job rows, after they change under us. |
-| `_build_plan` | def | [7641](../web.py#L7641) | What a delete would remove, computed fresh against the current corpus. |
-| `admin_jobs_preview` | def | [7676](../web.py#L7676) | `/admin/jobs/preview` Compute and show what a delete would remove. Never deletes anything. |
-| `admin_jobs_apply` | def | [7713](../web.py#L7713) | `/admin/jobs/apply` Delete, and optionally block. Requires all four of: a valid CSRF token (enforced in |
-| `_plan_urls` | def | [7767](../web.py#L7767) | The URL list a plan resolves to right now — re-derived, never carried over from the |
-| `admin_block` | def | [7783](../web.py#L7783) | `/admin/block` Add or remove a company blocklist entry without deleting anything. |
-| `action` | def | [7806](../web.py#L7806) | `/action` Save / Mark Applied / Hide as a real form POST, so they work with JavaScript off. |
-| `save_active_resume` | def | [7843](../web.py#L7843) | Write résumé text to the LIBRARY row and mirror it into users.resume. Returns ok. |
-| `resume` | def | [7885](../web.py#L7885) | `/resume` |
-| `_seal_keys` | def | [7913](../web.py#L7913) |  |
-| `_seal_stream` | def | [7919](../web.py#L7919) |  |
-| `seal` | def | [7928](../web.py#L7928) | A short string -&gt; an opaque base64url blob only this server can read. |
-| `unseal` | def | [7940](../web.py#L7940) | The reverse. Empty string on anything that does not verify — a rotated app secret, a |
-| `_ai_key_for` | def | [7962](../web.py#L7962) | The AI key to use. Precedence: server ANTHROPIC_API_KEY (Claude — preferred when configured, |
-| `_save_ai_key` | def | [7981](../web.py#L7981) | Encrypted, not merely signed — see seal() for why that distinction was worth a finding. |
-| `tailor` | def | [7990](../web.py#L7990) | `/tailor` |
-| `tailor_ai` | def | [8012](../web.py#L8012) | `/tailor/ai` Rewrite the résumé for this job with Claude (truthful reorder/reword). Uses |
-| `api_tailor` | def | [8050](../web.py#L8050) | `/api/tailor` JSON tailoring for the no-reload loading-bar flow. Body: {url, api_key?}. |
-| `_csvf` | def | [8076](../web.py#L8076) |  |
-| `_render_brain` | def | [8080](../web.py#L8080) |  |
-| `brain_home` | def | [8090](../web.py#L8090) | `/brain` Resume Brain — the review panel. Résumés on the left, the graded document on the right. |
-| `brain_tailor_page` | def | [8155](../web.py#L8155) | `/brain/tailor` The tailor-to-a-job form, prefilled + auto-run when ?job=&lt;url&gt; arrives from the feed. |
-| `brain_tailor` | def | [8179](../web.py#L8179) | `/brain/tailor` |
-| `brain_feedback` | def | [8193](../web.py#L8193) | `/brain/feedback` |
-| `brain_rewrite` | def | [8206](../web.py#L8206) | `/brain/rewrite` OPTIONAL AI layer: re-derive the plan, then have the model write the finished résumé + |
-| `_docx_response` | def | [8239](../web.py#L8239) |  |
-| `brain_export_resume` | def | [8251](../web.py#L8251) | `/brain/export/resume.docx` |
-| `brain_export_cover` | def | [8258](../web.py#L8258) | `/brain/export/cover.docx` |
-| `_pdf_response` | def | [8262](../web.py#L8262) | Tailored résumé as a LaTeX-compiled PDF (Calibri template via Tectonic). Header comes from |
-| `_PDF_TIERS` | const | [8281](../web.py#L8281) |  |
-| `brain_export_resume_pdf` | def | [8286](../web.py#L8286) | `/brain/export/resume.pdf` |
-| `brain_pdf_diag` | def | [8298](../web.py#L8298) | `/brain/pdf_diag` Which document libraries does this host actually have? Reports the READ side (uploads) and the |
-| `brain_teach` | def | [8362](../web.py#L8362) | `/brain/teach` |
-| `brain_resume_save` | def | [8371](../web.py#L8371) | `/brain/resume/save` |
-| `brain_resume_file` | def | [8413](../web.py#L8413) | `/brain/resume/file/<fid>` `/brain/resume/file/<fid>/<path:name>` Stream one stored artifact back. Scoped to the signed-in user by the query itself, not by a |
-| `brain_resume_activate` | def | [8468](../web.py#L8468) | `/brain/resume/activate` Make one résumé the live one -- the thing that decides every match % in the feed. |
-| `brain_resume_delete` | def | [8499](../web.py#L8499) | `/brain/resume/delete` |
-| `brain_story_save` | def | [8509](../web.py#L8509) | `/brain/story/save` |
-| `brain_story_delete` | def | [8523](../web.py#L8523) | `/brain/story/delete` |
-| `brain_lesson_save` | def | [8533](../web.py#L8533) | `/brain/lesson/save` |
-| `brain_lesson_delete` | def | [8545](../web.py#L8545) | `/brain/lesson/delete` |
-| `brain_companies` | def | [8554](../web.py#L8554) | `/brain/companies` |
-| `brain_jobs_json` | def | [8562](../web.py#L8562) | `/brain/jobs.json` Job search for the in-Brain picker, by title/company, restricted to jobs with a stored JD. |
-| `companies_blob` | def | [8595](../web.py#L8595) | companies.json, or a shaped empty blob. Never raises: a bad file must not 500 the nav. |
-| `_BOARDS_TTL` | const | [8613](../web.py#L8613) |  |
-| `_recent_boards` | def | [8617](../web.py#L8617) | \[(company, url)\] from the boards table — both scraped boards and apply-direct rows. |
-| `_CO_STATS_TTL` | const | [8639](../web.py#L8639) |  |
-| `_company_stats` | def | [8643](../web.py#L8643) | {norm_key: (open_roles, corpus_spelling)} across the whole corpus. |
-| `_linkedin_url` | def | [8680](../web.py#L8680) | A United-States-filtered LinkedIn job search. Reproduces the rule the old |
-| `_expand_careers` | def | [8689](../web.py#L8689) | 'gh\|samsara' -&gt; the full Greenhouse URL. Board hosts are stored as a prefix code because |
-| `_company_links` | def | [8701](../web.py#L8701) | {careers, kind, linkedin} for one employer, read off companies.json. |
-| `companies` | def | [8725](../web.py#L8725) | `/companies` Every employer we scrape, plus every sponsor we know of and don't. |
-| `careers` | def | [8797](../web.py#L8797) | `/careers` Kept as a redirect rather than deleted: the URL was in the nav for months, so it is in |
-| `BOARDS_SQL` | const | [8805](../web.py#L8805) |  |
-| `_BOARD_REVIEW` | const | [8816](../web.py#L8816) |  |
-| `_board_wish_reason` | def | [8819](../web.py#L8819) |  |
-| `_adopt_wish` | def | [8823](../web.py#L8823) | Close any open wish for a board an admin just added. Best effort: a failure here must |
-| `_followed_board` | def | [8833](../web.py#L8833) | True when one of these URLs is already a row in `boards`, so a non-admin re-adding it is |
-| `add_board` | def | [8845](../web.py#L8845) | `/add` |
-| `wish_status` | def | [8982](../web.py#L8982) | `/wish/status` Triage one wish: adopted, rejected, or back to open. ADMIN ONLY. |
-| `board_delete` | def | [9010](../web.py#L9010) | `/board/delete` Remove a board YOU added — or anything, if you are an admin. |
-| `APP_STATUSES` | const | [9045](../web.py#L9045) |  |
-| `_default_resume` | def | [9048](../web.py#L9048) | The user's default résumé name (a file label, e.g. 'Kunal_PM_Resume.pdf'). |
-| `_autolog_application` | def | [9056](../web.py#L9056) | When a feed job is marked 'applied', auto-fill a tracker row (deduped by url) with |
-| `applications` | def | [9076](../web.py#L9076) | `/applications` |
-| `application_save` | def | [9100](../web.py#L9100) | `/application/save` |
-| `application_delete` | def | [9123](../web.py#L9123) | `/application/delete` |
-| `_CSV_FORMULA_LEAD` | const | [9136](../web.py#L9136) |  |
-| `_csv_cell` | def | [9139](../web.py#L9139) |  |
-| `applications_csv` | def | [9146](../web.py#L9146) | `/applications.csv` |
-| `application_resume` | def | [9166](../web.py#L9166) | `/application/resume` |
-| `_ext_token` | def | [9183](../web.py#L9183) | A stable per-user token for the browser extension (HMAC of the username with the app |
-| `_EXT_TOKEN_RE` | const | [9208](../web.py#L9208) |  |
-| `_EXT_BAD` | const | [9212](../web.py#L9212) |  |
-| `_EXT_BAD_MAX_KEYS` | const | [9213](../web.py#L9213) |  |
-| `_EXT_BAD_ALLOW` | const | [9214](../web.py#L9214) |  |
-| `_EXT_BAD_WINDOW` | const | [9215](../web.py#L9215) |  |
-| `_ext_epoch_lookup_allowed` | def | [9218](../web.py#L9218) | True while this caller may still spend a DATABASE read on an unverified token. |
-| `_ext_note_bad_token` | def | [9241](../web.py#L9241) |  |
-| `_ext_user` | def | [9257](../web.py#L9257) | Username for a valid extension token, else None. |
-| `_EXT_ADMIN_ONLY` | const | [9304](../web.py#L9304) |  |
-| `_ext_corpus_writer` | def | [9308](../web.py#L9308) | (username, None) when this token may write the SHARED job corpus, else (None, response). |
-| `_CSRF_EXEMPT` | const | [9343](../web.py#L9343) |  |
-| `_require_csrf` | def | [9355](../web.py#L9355) |  |
-| `_EXT_MAX_KEYS` | const | [9403](../web.py#L9403) |  |
-| `_rate_hit` | def | [9406](../web.py#L9406) | Record one call against `key`. Returns (retry_seconds, cap, window) if a tier is now |
-| `_EXT_CLASSES` | const | [9440](../web.py#L9440) |  |
-| `_EXT_DEFAULT` | const | [9449](../web.py#L9449) |  |
-| `_ext_rate_key` | def | [9452](../web.py#L9452) | Throttle by TOKEN where we have one, else by client address so an unauthenticated |
-| `_ext_rate_limit` | def | [9476](../web.py#L9476) |  |
-| `_FEED_TIERS` | const | [9517](../web.py#L9517) |  |
-| `_AI_WEB_PATHS` | const | [9531](../web.py#L9531) |  |
-| `_ai_web_tiers` | def | [9534](../web.py#L9534) |  |
-| `_ai_rate_limit` | def | [9545](../web.py#L9545) |  |
-| `_feed_rate_limit` | def | [9569](../web.py#L9569) |  |
-| `profile_tracking` | def | [9603](../web.py#L9603) | `/profile/tracking` The usage-tracking opt-out, on its own route rather than folded into the profile form. |
-| `_PWCHANGE_TIERS` | const | [9633](../web.py#L9633) |  |
-| `profile_password` | def | [9638](../web.py#L9638) | `/profile/password` Change your OWN password. |
-| `profile_revoke_token` | def | [9697](../web.py#L9697) | `/profile/revoke_token` Let a user revoke their OWN extension tokens. Needing an admin to rotate a credential |
-| `_sign_in_methods` | def | [9713](../web.py#L9713) | {email, google, password} for /profile's sign-in section. Never the hash itself -- only |
-| `profile_email` | def | [9731](../web.py#L9731) | `/profile/email` Add (or change) the email on your account. It is only stored once a code sent to it has |
-| `profile_delete` | def | [9764](../web.py#L9764) | `/profile/delete` Delete your own account and everything in it: saved jobs, applications, résumés, the |
-| `_cors` | def | [9822](../web.py#L9822) |  |
-| `ONBOARD_STEPS` | const | [9844](../web.py#L9844) |  |
-| `ONBOARD_QUESTIONS` | const | [9866](../web.py#L9866) |  |
-| `ONBOARD_STEP_FIELDS` | const | [9875](../web.py#L9875) |  |
-| `SPONSORSHIP_ANSWERS` | const | [9883](../web.py#L9883) |  |
-| `ROLE_PICK_MAX` | const | [9890](../web.py#L9890) |  |
-| `role_counts` | def | [9896](../web.py#L9896) | {role_key: how many live postings} for the picker, cached 10 minutes. |
-| `_uploaded_resume_text` | def | [9925](../web.py#L9925) | (text, error) for an uploaded résumé, or ('', '') when no file was attached. |
-| `_FILE_MIME` | const | [9951](../web.py#L9951) |  |
-| `_store_resume_file` | def | [9955](../web.py#L9955) | Persist the uploaded bytes beside the résumé row. Best effort, never fatal. |
-| `_extra` | def | [9980](../web.py#L9980) | The profile's `extra` jsonb as a dict, whatever shape it is stored in. |
-| `_save_extra` | def | [10003](../web.py#L10003) | MERGE into extra, never replace it. db.save_profile overwrites the whole jsonb value, so |
-| `_needs_onboarding` | def | [10023](../web.py#L10023) | A genuinely EMPTY account — no contact details, no saved search, no résumé. |
-| `api_onboard_resume` | def | [10060](../web.py#L10060) | `/api/onboard/resume` Save a résumé and echo back what was actually read out of it. |
-| `_onboard_rows` | def | [10101](../web.py#L10101) | Rows behind the location suggestions. Same source the feed uses, so the box on question |
-| `_onboard_advance` | def | [10110](../web.py#L10110) | Move to the next question, or finish. onboarded is set ONLY past the last question. |
-| `welcome` | def | [10124](../web.py#L10124) | `/welcome` |
-| `profile` | def | [10229](../web.py#L10229) | `/profile` |
-| `ext_save` | def | [10280](../web.py#L10280) | `/api/ext/save` Extension -&gt; log a job to the tracker. Token-authenticated; CORS-open (the token |
-| `ext_profile` | def | [10325](../web.py#L10325) | `/api/ext/profile` Extension -&gt; the user's profile fields for autofill. Token-authenticated. |
-| `_ext_profile_fields` | def | [10348](../web.py#L10348) | Normalized profile map the form-filler consumes (stable nested shape, NOT raw columns). |
-| `EXT_MIN_VERSION` | const | [10399](../web.py#L10399) |  |
-| `_app_build` | def | [10404](../web.py#L10404) |  |
-| `_vtuple` | def | [10412](../web.py#L10412) | "1.35.0" -&gt; (1, 35, 0), padded, so 1.9.0 sorts BELOW 1.35.0 rather than above it. |
-| `ext_version` | def | [10421](../web.py#L10421) | `/api/ext/version` What the app expects of the extension. UNAUTHENTICATED, deliberately. |
-| `ext_profile_fields` | def | [10449](../web.py#L10449) | `/api/ext/profile_fields` Extension -&gt; normalized profile field map + résumé text + learned-answer bank, so the |
-| `_FILLABLE_HOSTS` | const | [10476](../web.py#L10476) |  |
-| `_QUEUE_SKIP_HOSTS` | const | [10499](../web.py#L10499) |  |
-| `_QUEUE_PER_COMPANY` | const | [10506](../web.py#L10506) |  |
-| `_queue_fillable` | def | [10509](../web.py#L10509) | Is this a page the filler should open? |
-| `ext_apply_queue` | def | [10541](../web.py#L10541) | `/api/ext/apply_queue` Extension batch filler -&gt; the jobs this user's FEED would show, narrowed to pages the |
-| `ext_learn` | def | [10614](../web.py#L10614) | `/api/ext/learn` 'Train' the auto-apply: save how the USER answered a form's fields (captured from a page they |
-| `ext_learned_list` | def | [10639](../web.py#L10639) | `/api/ext/learned` Extension -&gt; list the user's learned-answer bank for the 'manage learned answers' UI. |
-| `ext_learn_delete` | def | [10659](../web.py#L10659) | `/api/ext/learn_delete` Extension -&gt; delete one learned answer (by normalized key) from the user's bank. |
-| `_EXT_DEBUG_LOG` | const | [10676](../web.py#L10676) |  |
-| `_EXT_DEBUG_MAX` | const | [10677](../web.py#L10677) |  |
-| `ext_debug` | def | [10681](../web.py#L10681) | `/api/ext/debug` Extension -&gt; capture a failing form's STRUCTURE (labels/types/options only — not the user's |
-| `ext_bulk_jobs` | def | [10734](../web.py#L10734) | `/api/ext/bulk_jobs` Extension -&gt; bulk-add postings READ FROM A PAGE in the user's own browser into the |
-| `ext_detect_board` | def | [10841](../web.py#L10841) | `/api/ext/detect_board` Extension -&gt; 'can this site be scraped DAILY?' Runs the same detection chain as |
-| `ext_jds` | def | [10994](../web.py#L10994) | `/api/ext/jds` Extension -&gt; attach job DESCRIPTIONS to jobs it just bulk-imported. Bot-walled |
-| `react_harness` | def | [11087](../web.py#L11087) | `/__react` Phase 2 pipeline probe. Admin-only, and deleted in Phase 3 with its entry. |
-| `healthz` | def | [11103](../web.py#L11103) | `/healthz` Public liveness probe — no auth, no DB, no work. An uptime pinger hits this every few |
-| `warm` | def | [11117](../web.py#L11117) | `/warm` Build the caches that are the SAME for everybody, so the first real visitor doesn't. |
-| `_WARM_USER_MAX` | const | [11206](../web.py#L11206) |  |
-| `_warm_user_scores` | def | [11209](../web.py#L11209) | Write every live account's score file, so no user's first render pays the scoring pass. |
+| `_wall_layout` | def | [2519](../web.py#L2519) | n spots on the field: {"w", "h", "dur", "cards": \[{k, x, y, w, bd, bdl, bx, by}\]}, the |
+| `wall_layout` | def | [2551](../web.py#L2551) |  |
+| `_base_rows` | def | [2555](../web.py#L2555) | Every posting as a card row with score 0, built ONCE per corpus and shared by everyone. |
+| `ranked_rows` | def | [2706](../web.py#L2706) | The FULL corpus as card rows, sorted by this user's match score (desc), cached per |
+| `_TITLE_WORD` | const | [2812](../web.py#L2812) |  |
+| `_TITLE_STOP` | const | [2815](../web.py#L2815) |  |
+| `_title_tokens` | def | [2823](../web.py#L2823) |  |
+| `_title_index` | def | [2828](../web.py#L2828) | ({token: idf}, {url: tokens}) over every title in the corpus. |
+| `_similar_roles` | def | [2849](../web.py#L2849) | Up to k postings whose TITLE is closest to this one, at OTHER employers, best first. |
+| `_date_cutoff` | def | [2901](../web.py#L2901) | ISO date N days ago for the 'Posted within' filter, or '' for 'any'. |
+| `_user_prefs` | def | [2911](../web.py#L2911) | The user's saved search, always a complete valid dict (defaults if never saved or if |
+| `_prefs_as_params` | def | [2920](../web.py#L2920) | Saved prefs -&gt; the same query-arg shape _filter_rows reads, so one code path decides |
+| `_visa_badge_context` | def | [2940](../web.py#L2940) | Two booleans app.js uses to word the E-Verify / cap-exempt badges for THIS viewer. |
+| `_feed_metros` | def | [2958](../web.py#L2958) | Metros present in the corpus, busiest first — the location box's suggestions. |
+| `_feed_states` | def | [2965](../web.py#L2965) | State codes present in the corpus, alphabetical (they're suggestions, not a ranking). |
+| `_HOURS_PER_YEAR` | const | [2972](../web.py#L2972) |  |
+| `_row_date` | def | [2984](../web.py#L2984) |  |
+| `_row_date_num` | def | [2995](../web.py#L2995) | _row_date as an int, so a DESCENDING date can sit inside an ASCENDING tuple key. |
+| `_sort_key` | def | [3024](../web.py#L3024) | The full ordering for one row under `sort`. Ascending tuple: negate to descend. |
+| `_EMPLOYER_RUN_MAX` | const | [3035](../web.py#L3035) |  |
+| `_EMPLOYER_RUN_LOOKAHEAD` | const | [3048](../web.py#L3048) |  |
+| `_EMPLOYER_RUN_HORIZON` | const | [3056](../web.py#L3056) |  |
+| `_break_employer_runs` | def | [3059](../web.py#L3059) | Stop one employer owning a screen. DEFERRAL, never removal -- every row still ships. |
+| `_SEARCH_SPLIT_RE` | const | [3121](../web.py#L3121) |  |
+| `searchSplit` | def | [3124](../web.py#L3124) | Query/haystack -&gt; terms. A function rather than an inline split so it reads the |
+| `_within` | def | [3130](../web.py#L3130) | Is the edit distance between a and b at most k? Bounded, with an early exit. |
+| `_search_tol` | def | [3162](../web.py#L3162) | How many typos to forgive, by term length. Short terms get none: at three letters an edit |
+| `_WITHIN_MEMO` | const | [3178](../web.py#L3178) |  |
+| `_WITHIN_MEMO_MAX` | const | [3179](../web.py#L3179) |  |
+| `_within_memo` | def | [3182](../web.py#L3182) |  |
+| `termHit` | def | [3192](../web.py#L3192) | Does one query term appear in this haystack, allowing a typo? Shared by searchHit (which |
+| `_row_haystack` | def | [3219](../web.py#L3219) | (searchable text, its words) for one row, cached corpus-wide. |
+| `searchHit` | def | [3236](../web.py#L3236) | Does this haystack answer the query? Substring first, then per-term, then typo-tolerant. |
+| `searchRank` | def | [3260](../web.py#L3260) | Where a matching row belongs in the results, highest first. |
+| `_filter_rows` | def | [3296](../web.py#L3296) | Server-side mirror of app.js matches() + sort: filter the ranked rows by the feed |
+| `_signed_out_response` | def | [3442](../web.py#L3442) | How to say "you are signed out" to whoever is asking. |
+| `login_required` | def | [3470](../web.py#L3470) | Session check, plus a per-request confirmation that the account still exists and is |
+| `_inject` | def | [3493](../web.py#L3493) |  |
+| `_error_response` | def | [3508](../web.py#L3508) |  |
+| `_handle_404` | def | [3528](../web.py#L3528) |  |
+| `_handle_500` | def | [3535](../web.py#L3535) |  |
+| `_DOMAIN_MAP` | const | [3544](../web.py#L3544) |  |
+| `_PLATFORM_HOSTS` | const | [3591](../web.py#L3591) |  |
+| `_VERIFIED_DOMAINS_PATH` | const | [3594](../web.py#L3594) |  |
+| `_verified_domains` | def | [3598](../web.py#L3598) | {company lowercased: domain} from company_domains.json, or {} if it is not deployed. |
+| `company_domain` | def | [3615](../web.py#L3615) | The domain to ask Google's favicon service for. |
+| `_LOGO_MANIFEST_PATH` | const | [3699](../web.py#L3699) |  |
+| `_logo_manifest` | def | [3704](../web.py#L3704) | {'v': int, 'ar': {slug: \[ext, aspect, mono\]}, 'alias': {norm_name: slug}}. |
+| `_logo_slug` | def | [3724](../web.py#L3724) | The manifest key for a company, or "" . |
+| `logo_url` | def | [3741](../web.py#L3741) | The company's logo path, or "" when it has none. |
+| `logo_mono` | def | [3756](../web.py#L3756) | 1 when this logo is a single DARK ink, else 0. |
+| `logo_ar` | def | [3773](../web.py#L3773) | The logo's intrinsic aspect ratio, or 0. The card reserves width from it, so a wide |
+| `initials` | def | [3781](../web.py#L3781) | Two letters for the monogram tile. core.initials owns the rule. |
+| `static_v` | def | [3792](../web.py#L3792) | Static URL with a ?v=&lt;mtime&gt; cache-buster: paired with the long immutable Cache-Control |
+| `_read_vite_manifest` | def | [3807](../web.py#L3807) | Vite's build manifest, read once per process. {} when there is no build. |
+| `vite_preloads` | def | [3827](../web.py#L3827) | Chunks the entry imports STATICALLY, so they can be fetched in parallel with it. |
+| `vite_entry` | def | [3846](../web.py#L3846) | URL for a built entry, or None when there is no build. |
+| `_LOGIN_WINDOW` | const | [3866](../web.py#L3866) |  |
+| `_LOGIN_MAX` | const | [3867](../web.py#L3867) |  |
+| `_safe_next` | def | [3870](../web.py#L3870) | Only follow a same-site relative ?next= path — never an absolute/scheme-relative URL, |
+| `_too_many_logins` | def | [3878](../web.py#L3878) |  |
+| `_login_page` | def | [3891](../web.py#L3891) | login.html with the sign-up/Google switches every render of it needs. |
+| `login` | def | [3900](../web.py#L3900) | `/login` |
+| `logout` | def | [3962](../web.py#L3962) | `/logout` |
+| `_LIVE_URL` | const | [3980](../web.py#L3980) |  |
+| `_public_url` | def | [3983](../web.py#L3983) | An absolute URL for something that leaves the site: Google's redirect_uri, a link in an |
+| `_signups_open` | def | [4005](../web.py#L4005) | "" when a new account may be created, else the reason it may not. |
+| `_dev_mail` | def | [4022](../web.py#L4022) | Local development with no SMTP: codes go to the console instead of an inbox. Never on a |
+| `_email_ready` | def | [4029](../web.py#L4029) |  |
+| `_mail_from` | def | [4033](../web.py#L4033) |  |
+| `_send_mail` | def | [4038](../web.py#L4038) | "" when the message went, else the reason. A failure is logged server-side and reported |
+| `_MAIL_IP_TIERS` | const | [4057](../web.py#L4057) |  |
+| `_wait_words` | def | [4060](../web.py#L4060) |  |
+| `_issue_code` | def | [4064](../web.py#L4064) | Send a fresh code. Returns (error, already_sent): error is "" on success; already_sent is |
+| `_new_username` | def | [4105](../web.py#L4105) | A free username for a new account. Read FRESH, not from the 60 s _accounts cache: two |
+| `_create_account` | def | [4113](../web.py#L4113) | (username, "") for a new account, or ("", reason). |
+| `_begin_session` | def | [4128](../web.py#L4128) | Sign `username` in, starting from an EMPTY session. |
+| `_pending` | def | [4148](../web.py#L4148) | (email, purpose) of the code this browser is waiting on, or ("", ""). |
+| `privacy` | def | [4158](../web.py#L4158) | `/privacy` Public, signed in or not. Google's consent screen links here and will not let an External |
+| `signup` | def | [4165](../web.py#L4165) | `/signup` Create an account with an email and a password. Nothing is created here: the address |
+| `forgot` | def | [4222](../web.py#L4222) | `/forgot` Forgot-password: email a code that lets you set a new password. Also how an account |
+| `verify_code` | def | [4253](../web.py#L4253) | `/verify` Type in the six-digit code. One page for all three purposes; what a correct code DOES |
+| `verify_resend` | def | [4362](../web.py#L4362) | `/verify/resend` |
+| `google_start` | def | [4401](../web.py#L4401) | `/auth/google` Send the browser to Google. `?link=1` from /profile connects Google to the signed-in |
+| `google_callback` | def | [4425](../web.py#L4425) | `/auth/google/callback` Google sends the browser back here with a one-time code. |
+| `feed` | def | [4523](../web.py#L4523) | `/` Signed in: the jobs feed. Signed out: the public home page. |
+| `_feed_page` | def | [4539](../web.py#L4539) | The jobs feed. Small corpus: ship EVERY job inline; app.js filters/sorts client-side |
+| `_SKILL_STOP` | const | [4615](../web.py#L4615) |  |
+| `_clean_research_list` | def | [4618](../web.py#L4618) | Filter a scraped list (values / initiatives / tech_stack) down to what is readable. |
+| `_RESEARCH_TTL` | const | [4648](../web.py#L4648) |  |
+| `_RESEARCH_MISS_MAX` | const | [4652](../web.py#L4652) |  |
+| `_research_for` | def | [4655](../web.py#L4655) | The Resume Brain research record for an employer, or {}. |
+| `_company_profile` | def | [4713](../web.py#L4713) | Everything the "More about this employer" panel shows. |
+| `company` | def | [4820](../web.py#L4820) | `/company` Every opening at one employer, plus what we know about how they sponsor. |
+| `_SKILL_SHOWN` | const | [4907](../web.py#L4907) |  |
+| `_HL_TERMS` | const | [4915](../web.py#L4915) |  |
+| `_KEYWORD_STOP` | const | [4924](../web.py#L4924) |  |
+| `_useful_terms` | def | [4927](../web.py#L4927) | core.display_terms for a STORED description: split the legal notice off, then filter. |
+| `_company_brief` | def | [4946](../web.py#L4946) | The company block on a JOB page: what they do, plus the facts that exist for everyone. |
+| `_and_list` | def | [5001](../web.py#L5001) | \['a','b','c'\] -&gt; 'a, b and c'. Jinja's join() can only repeat one separator, so |
+| `_JD_NARRATOR_RE` | const | [5020](../web.py#L5020) |  |
+| `_plain_reason` | def | [5023](../web.py#L5023) |  |
+| `_route_of` | def | [5028](../web.py#L5028) | The data-route value, server-side. Mirrors the one expression in app.js cardHTML. |
+| `_posting_asks` | def | [5040](../web.py#L5040) | THE SAME FOUR ROWS ON EVERY JOB PAGE, whatever shape the employer wrote in. |
+| `job_page` | def | [5104](../web.py#L5104) | `/job` One posting, in full: routes, the company, the description and the keywords. |
+| `_RESEARCH_MAX` | const | [5346](../web.py#L5346) |  |
+| `_RESEARCH_COOLDOWN` | const | [5351](../web.py#L5351) |  |
+| `_RESEARCH_ON` | const | [5354](../web.py#L5354) |  |
+| `_research_domain` | def | [5357](../web.py#L5357) | (domain, verified) for company research. |
+| `_research_eligible` | def | [5393](../web.py#L5393) | Should this page offer to crawl `company`? Returns the domain, or "". |
+| `_research_crawl` | def | [5417](../web.py#L5417) | The crawl itself, on a background thread. |
+| `_research_start` | def | [5454](../web.py#L5454) | Launch a crawl for `company` unless one is already running or the slots are full. |
+| `_research_fragment` | def | [5470](../web.py#L5470) | The research block for `company`, as HTML, for both the page and the poll. |
+| `job_research` | def | [5487](../web.py#L5487) | `/job/research` Start a company crawl (POST), or read the section back (GET). |
+| `_page_args` | def | [5504](../web.py#L5504) | (offset, limit) from the query string, clamped. |
+| `save_prefs` | def | [5519](../web.py#L5519) | `/prefs` Save the current toolbar state as this user's default search — which also decides what |
+| `api_feed` | def | [5542](../web.py#L5542) | `/api/feed` Server-side search/filter/sort/paging over the FULL corpus, for the large-dataset feed. |
+| `_RELAX` | const | [5587](../web.py#L5587) |  |
+| `_relax_suggestions` | def | [5609](../web.py#L5609) | For an EMPTY result: which single filter, if dropped, brings back the most jobs. |
+| `_ev_feed_view` | def | [5638](../web.py#L5638) | The workhorse event. app.js already serialises the entire toolbar into this request's |
+| `_ACTION_VIA` | const | [5704](../web.py#L5704) |  |
+| `api_action` | def | [5709](../web.py#L5709) | `/api/action` JSON like/hide/apply for the JS feed. Body: {url, status, via?} (status '' clears). |
+| `_ev_action` | def | [5754](../web.py#L5754) | One like/hide/apply, with the job's company, board and score attached. |
+| `reload_jobs` | def | [5771](../web.py#L5771) | `/reload` Throw away every cache, globally, and re-read the corpus. |
+| `GH_REPO` | const | [5837](../web.py#L5837) |  |
+| `GH_WORKFLOW` | const | [5838](../web.py#L5838) |  |
+| `_gh_token` | def | [5841](../web.py#L5841) | GitHub PAT from env or the .env file (so the button can trigger the Action). |
+| `_trigger_github_action` | def | [5856](../web.py#L5856) | Fire workflow_dispatch so the scrape runs on GitHub's servers. Returns None if no |
+| `api_ev` | def | [5878](../web.py#L5878) | `/api/ev` Client-only interaction events (rail toggles, outbound apply clicks, dwell). |
+| `api_scrape_status` | def | [5910](../web.py#L5910) | `/api/scrape_status` Latest scrape progress (phase/done/total/found/started_at/updated_at/finished_at) for the |
+| `_ADMIN_USERS` | const | [5922](../web.py#L5922) |  |
+| `_ACCOUNTS_TTL` | const | [5926](../web.py#L5926) |  |
+| `_accounts` | def | [5930](../web.py#L5930) | {username: row} for the whole users table, cached. |
+| `_ACCOUNT_TTL` | const | [5955](../web.py#L5955) |  |
+| `_ACCOUNT_CACHE_MAX` | const | [5956](../web.py#L5956) |  |
+| `_account_state` | def | [5965](../web.py#L5965) | The users row for `username`. None when the account is genuinely gone; {} when we can't |
+| `_session_dead` | def | [6003](../web.py#L6003) | Reason this session should be ended, or "" to let it through. One definition of "is this |
+| `_sole_user` | def | [6014](../web.py#L6014) | The username when this install has exactly one account, else "". |
+| `_ago_filter` | def | [6027](../web.py#L6027) | An ISO date -&gt; the same relative wording the feed cards use ("3w ago"). |
+| `sponsor_data_through` | def | [6062](../web.py#L6062) | The last fiscal year the sponsorship COUNTS cover, e.g. "FY2025". |
+| `sponsor_window` | def | [6101](../web.py#L6101) | The whole tier window as a label, e.g. "FY2021-2025". |
+| `session_id` | def | [6112](../web.py#L6112) | The session id, for base.html's data-sid. Server-derived so a client beacon can't |
+| `is_admin` | def | [6119](../web.py#L6119) |  |
+| `_csrf_token` | def | [6128](../web.py#L6128) |  |
+| `csrf_token` | def | [6137](../web.py#L6137) |  |
+| `_check_csrf` | def | [6141](../web.py#L6141) |  |
+| `admin_required` | def | [6146](../web.py#L6146) | login_required + admin, plus CSRF on anything that isn't a read. |
+| `scrape_now` | def | [6176](../web.py#L6176) | `/scrape` Trigger the scrape on GitHub Actions (workflow_dispatch) — runs on GitHub's servers. |
+| `_gh_runs` | def | [6209](../web.py#L6209) | Recent runs of the scrape workflow. None when no token is configured, \[\] when GitHub |
+| `_job_date` | def | [6255](../web.py#L6255) | Posting date for a RAW db row — the same choice _build_row makes for feed cards |
+| `_ADMIN_STATS_TTL` | const | [6261](../web.py#L6261) |  |
+| `_admin_stats` | def | [6265](../web.py#L6265) | Corpus health, computed off the already-cached job rows (get_jobs is a 1 h cache), so |
+| `_DRIFT_MANIFEST` | const | [6348](../web.py#L6348) |  |
+| `_DRIFT_TTL` | const | [6350](../web.py#L6350) |  |
+| `template_drift` | def | [6353](../web.py#L6353) | {'state': ..., 'built_at': ..., 'changed': \[...\], 'missing': \[...\], 'extra': \[...\]}. |
+| `admin` | def | [6411](../web.py#L6411) | `/admin` Operator dashboard: corpus health, board freshness, recent Action runs, and the same |
+| `_DB_SIZE_BUDGET_MB` | const | [6446](../web.py#L6446) |  |
+| `_DB_SIZE_BUDGET_BYTES` | const | [6451](../web.py#L6451) |  |
+| `_SIZE_HISTORY_KEY` | const | [6452](../web.py#L6452) |  |
+| `_SIZE_HISTORY_MAX` | const | [6453](../web.py#L6453) |  |
+| `_COUNTED_TABLES` | const | [6463](../web.py#L6463) |  |
+| `_USER_SCOPED_TABLES` | const | [6467](../web.py#L6467) |  |
+| `_record_db_size` | def | [6471](../web.py#L6471) | Append one {date, bytes} sample, at most once a day. |
+| `_size_projection` | def | [6492](../web.py#L6492) | Least-squares MB/day over the size history, and when that reaches the free-tier cap. |
+| `_ADMIN_DB_TTL` | const | [6540](../web.py#L6540) |  |
+| `_HOST_TTL` | const | [6542](../web.py#L6542) |  |
+| `_cpanel_usage` | def | [6546](../web.py#L6546) | What the cPanel account is using, or None when CPANEL_* is not configured. |
+| `_admin_db` | def | [6564](../web.py#L6564) | Sizes (one RPC) + exact row counts (one HEAD each). Cached 5 minutes — an /admin/data |
+| `_newest_event_age` | def | [6605](../web.py#L6605) | (iso timestamp, hours ago) for the most recent analytics event, or ("", None). |
+| `_check` | def | [6618](../web.py#L6618) |  |
+| `_health_checks` | def | [6623](../web.py#L6623) | Pass/fail rows over the corpus and the account tables. Runs on demand (a button), not on |
+| `_ADMIN_HEALTH_TTL` | const | [6750](../web.py#L6750) |  |
+| `api_db` | def | [6755](../web.py#L6755) | `/api/db` The scraper's way in, when the database is local to this machine and it is not. |
+| `_BOARDS_TTL` | const | [6775](../web.py#L6775) |  |
+| `_BOARD_SILENT_RUNS` | const | [6783](../web.py#L6783) |  |
+| `board_state_for` | def | [6799](../web.py#L6799) | ("", "") \| ("silent", n_runs) \| ("failing", err) for one employer's board(s). |
+| `_admin_boards` | def | [6831](../web.py#L6831) | What each board COSTS and whether it still returns anything. |
+| `admin_data` | def | [6924](../web.py#L6924) | `/admin/data` Storage against the free-tier cap, growth trend, and corpus/account health checks. |
+| `admin_health` | def | [6942](../web.py#L6942) | `/admin/health.json` Run the checks on demand. Behind a button rather than the page render because it costs |
+| `_ADMIN_USAGE_TTL` | const | [6957](../web.py#L6957) |  |
+| `_STATUSES` | const | [6960](../web.py#L6960) |  |
+| `_USAGE_STOP` | const | [6973](../web.py#L6973) |  |
+| `_median` | def | [6979](../web.py#L6979) |  |
+| `_all_user_jobs` | def | [6987](../web.py#L6987) | Every (username, url, status) row. 126 rows today — one paged GET, no per-user fan-out. |
+| `_all_applications` | def | [6995](../web.py#L6995) | Every application row across all users, newest first. |
+| `_rate_table` | def | [7005](../web.py#L7005) | {key: {liked,applied,hidden}} -&gt; rows sorted by hide rate, for the auto-filter candidates. |
+| `_ADMIN_USER_TTL` | const | [7019](../web.py#L7019) |  |
+| `_admin_usage_one` | def | [7023](../web.py#L7023) | The same behaviour rollup as _admin_usage, scoped to ONE account. |
+| `_admin_usage` | def | [7127](../web.py#L7127) | Behaviour rollup. Reads two small tables plus the already-warm job cache, so this costs |
+| `admin_usage` | def | [7337](../web.py#L7337) | `/admin/usage` What the three accounts actually do, from data that already exists. No tracking code — |
+| `admin_usage_user` | def | [7353](../web.py#L7353) | `/admin/usage/user/<username>` One account's usage. Its own ROUTE, not a panel on /admin/usage, for the reason stated at |
+| `_ADMIN_EV_TTL` | const | [7376](../web.py#L7376) |  |
+| `_EV_WINDOW` | const | [7378](../web.py#L7378) |  |
+| `_admin_ev` | def | [7381](../web.py#L7381) | Tracked-behaviour panels, entirely from the ev_usage RPC. |
+| `_USERNAME_RE` | const | [7435](../web.py#L7435) |  |
+| `_MIN_PASSWORD` | const | [7436](../web.py#L7436) |  |
+| `_can_disable` | def | [7439](../web.py#L7439) | Whether SUPABASE_ADMIN_MIGRATION.sql has been run. list_users' select ladder drops the |
+| `_admin_user_guard` | def | [7448](../web.py#L7448) | Shared refusals for every mutating user route. Returns a reason, or "" to proceed. |
+| `admin_users` | def | [7468](../web.py#L7468) | `/admin/users` |
+| `admin_user_create` | def | [7485](../web.py#L7485) | `/admin/user/create` |
+| `admin_user_password` | def | [7503](../web.py#L7503) | `/admin/user/password` |
+| `admin_user_disable` | def | [7524](../web.py#L7524) | `/admin/user/disable` |
+| `admin_user_revoke_token` | def | [7550](../web.py#L7550) | `/admin/user/revoke_token` |
+| `admin_user_delete` | def | [7568](../web.py#L7568) | `/admin/user/delete` GET previews (counts only, nothing removed); POST applies and requires the username |
+| `ADMIN_DELETE_MAX` | const | [7609](../web.py#L7609) |  |
+| `_PLAN_TTL` | const | [7610](../web.py#L7610) |  |
+| `_require_supabase` | def | [7613](../web.py#L7613) | "" when it's safe to touch data, else the reason to refuse. |
+| `_bust_job_caches` | def | [7632](../web.py#L7632) | Everything derived from the job rows, after they change under us. |
+| `_build_plan` | def | [7648](../web.py#L7648) | What a delete would remove, computed fresh against the current corpus. |
+| `admin_jobs_preview` | def | [7683](../web.py#L7683) | `/admin/jobs/preview` Compute and show what a delete would remove. Never deletes anything. |
+| `admin_jobs_apply` | def | [7720](../web.py#L7720) | `/admin/jobs/apply` Delete, and optionally block. Requires all four of: a valid CSRF token (enforced in |
+| `_plan_urls` | def | [7774](../web.py#L7774) | The URL list a plan resolves to right now — re-derived, never carried over from the |
+| `admin_block` | def | [7790](../web.py#L7790) | `/admin/block` Add or remove a company blocklist entry without deleting anything. |
+| `action` | def | [7813](../web.py#L7813) | `/action` Save / Mark Applied / Hide as a real form POST, so they work with JavaScript off. |
+| `save_active_resume` | def | [7850](../web.py#L7850) | Write résumé text to the LIBRARY row and mirror it into users.resume. Returns ok. |
+| `resume` | def | [7892](../web.py#L7892) | `/resume` |
+| `_seal_keys` | def | [7920](../web.py#L7920) |  |
+| `_seal_stream` | def | [7926](../web.py#L7926) |  |
+| `seal` | def | [7935](../web.py#L7935) | A short string -&gt; an opaque base64url blob only this server can read. |
+| `unseal` | def | [7947](../web.py#L7947) | The reverse. Empty string on anything that does not verify — a rotated app secret, a |
+| `_ai_key_for` | def | [7969](../web.py#L7969) | The AI key to use. Precedence: server ANTHROPIC_API_KEY (Claude — preferred when configured, |
+| `_save_ai_key` | def | [7988](../web.py#L7988) | Encrypted, not merely signed — see seal() for why that distinction was worth a finding. |
+| `tailor` | def | [7997](../web.py#L7997) | `/tailor` |
+| `tailor_ai` | def | [8019](../web.py#L8019) | `/tailor/ai` Rewrite the résumé for this job with Claude (truthful reorder/reword). Uses |
+| `api_tailor` | def | [8057](../web.py#L8057) | `/api/tailor` JSON tailoring for the no-reload loading-bar flow. Body: {url, api_key?}. |
+| `_csvf` | def | [8083](../web.py#L8083) |  |
+| `_render_brain` | def | [8087](../web.py#L8087) |  |
+| `brain_home` | def | [8097](../web.py#L8097) | `/brain` Resume Brain — the review panel. Résumés on the left, the graded document on the right. |
+| `brain_tailor_page` | def | [8162](../web.py#L8162) | `/brain/tailor` The tailor-to-a-job form, prefilled + auto-run when ?job=&lt;url&gt; arrives from the feed. |
+| `brain_tailor` | def | [8186](../web.py#L8186) | `/brain/tailor` |
+| `brain_feedback` | def | [8200](../web.py#L8200) | `/brain/feedback` |
+| `brain_rewrite` | def | [8213](../web.py#L8213) | `/brain/rewrite` OPTIONAL AI layer: re-derive the plan, then have the model write the finished résumé + |
+| `_docx_response` | def | [8246](../web.py#L8246) |  |
+| `brain_export_resume` | def | [8258](../web.py#L8258) | `/brain/export/resume.docx` |
+| `brain_export_cover` | def | [8265](../web.py#L8265) | `/brain/export/cover.docx` |
+| `_pdf_response` | def | [8269](../web.py#L8269) | Tailored résumé as a LaTeX-compiled PDF (Calibri template via Tectonic). Header comes from |
+| `_PDF_TIERS` | const | [8288](../web.py#L8288) |  |
+| `brain_export_resume_pdf` | def | [8293](../web.py#L8293) | `/brain/export/resume.pdf` |
+| `brain_pdf_diag` | def | [8305](../web.py#L8305) | `/brain/pdf_diag` Which document libraries does this host actually have? Reports the READ side (uploads) and the |
+| `brain_teach` | def | [8369](../web.py#L8369) | `/brain/teach` |
+| `brain_resume_save` | def | [8378](../web.py#L8378) | `/brain/resume/save` |
+| `brain_resume_file` | def | [8420](../web.py#L8420) | `/brain/resume/file/<fid>` `/brain/resume/file/<fid>/<path:name>` Stream one stored artifact back. Scoped to the signed-in user by the query itself, not by a |
+| `brain_resume_activate` | def | [8475](../web.py#L8475) | `/brain/resume/activate` Make one résumé the live one -- the thing that decides every match % in the feed. |
+| `brain_resume_delete` | def | [8506](../web.py#L8506) | `/brain/resume/delete` |
+| `brain_story_save` | def | [8516](../web.py#L8516) | `/brain/story/save` |
+| `brain_story_delete` | def | [8530](../web.py#L8530) | `/brain/story/delete` |
+| `brain_lesson_save` | def | [8540](../web.py#L8540) | `/brain/lesson/save` |
+| `brain_lesson_delete` | def | [8552](../web.py#L8552) | `/brain/lesson/delete` |
+| `brain_companies` | def | [8561](../web.py#L8561) | `/brain/companies` |
+| `brain_jobs_json` | def | [8569](../web.py#L8569) | `/brain/jobs.json` Job search for the in-Brain picker, by title/company, restricted to jobs with a stored JD. |
+| `companies_blob` | def | [8602](../web.py#L8602) | companies.json, or a shaped empty blob. Never raises: a bad file must not 500 the nav. |
+| `_BOARDS_TTL` | const | [8620](../web.py#L8620) |  |
+| `_recent_boards` | def | [8624](../web.py#L8624) | \[(company, url)\] from the boards table — both scraped boards and apply-direct rows. |
+| `_CO_STATS_TTL` | const | [8646](../web.py#L8646) |  |
+| `_company_stats` | def | [8650](../web.py#L8650) | {norm_key: (open_roles, corpus_spelling)} across the whole corpus. |
+| `_linkedin_url` | def | [8687](../web.py#L8687) | A United-States-filtered LinkedIn job search. Reproduces the rule the old |
+| `_expand_careers` | def | [8696](../web.py#L8696) | 'gh\|samsara' -&gt; the full Greenhouse URL. Board hosts are stored as a prefix code because |
+| `_company_links` | def | [8708](../web.py#L8708) | {careers, kind, linkedin} for one employer, read off companies.json. |
+| `companies` | def | [8732](../web.py#L8732) | `/companies` Every employer we scrape, plus every sponsor we know of and don't. |
+| `careers` | def | [8804](../web.py#L8804) | `/careers` Kept as a redirect rather than deleted: the URL was in the nav for months, so it is in |
+| `BOARDS_SQL` | const | [8812](../web.py#L8812) |  |
+| `_BOARD_REVIEW` | const | [8823](../web.py#L8823) |  |
+| `_board_wish_reason` | def | [8826](../web.py#L8826) |  |
+| `_adopt_wish` | def | [8830](../web.py#L8830) | Close any open wish for a board an admin just added. Best effort: a failure here must |
+| `_followed_board` | def | [8840](../web.py#L8840) | True when one of these URLs is already a row in `boards`, so a non-admin re-adding it is |
+| `add_board` | def | [8852](../web.py#L8852) | `/add` |
+| `wish_status` | def | [8989](../web.py#L8989) | `/wish/status` Triage one wish: adopted, rejected, or back to open. ADMIN ONLY. |
+| `board_delete` | def | [9017](../web.py#L9017) | `/board/delete` Remove a board YOU added — or anything, if you are an admin. |
+| `APP_STATUSES` | const | [9052](../web.py#L9052) |  |
+| `_default_resume` | def | [9055](../web.py#L9055) | The user's default résumé name (a file label, e.g. 'Kunal_PM_Resume.pdf'). |
+| `_autolog_application` | def | [9063](../web.py#L9063) | When a feed job is marked 'applied', auto-fill a tracker row (deduped by url) with |
+| `applications` | def | [9083](../web.py#L9083) | `/applications` |
+| `application_save` | def | [9107](../web.py#L9107) | `/application/save` |
+| `application_delete` | def | [9130](../web.py#L9130) | `/application/delete` |
+| `_CSV_FORMULA_LEAD` | const | [9143](../web.py#L9143) |  |
+| `_csv_cell` | def | [9146](../web.py#L9146) |  |
+| `applications_csv` | def | [9153](../web.py#L9153) | `/applications.csv` |
+| `application_resume` | def | [9173](../web.py#L9173) | `/application/resume` |
+| `_ext_token` | def | [9190](../web.py#L9190) | A stable per-user token for the browser extension (HMAC of the username with the app |
+| `_EXT_TOKEN_RE` | const | [9215](../web.py#L9215) |  |
+| `_EXT_BAD` | const | [9219](../web.py#L9219) |  |
+| `_EXT_BAD_MAX_KEYS` | const | [9220](../web.py#L9220) |  |
+| `_EXT_BAD_ALLOW` | const | [9221](../web.py#L9221) |  |
+| `_EXT_BAD_WINDOW` | const | [9222](../web.py#L9222) |  |
+| `_ext_epoch_lookup_allowed` | def | [9225](../web.py#L9225) | True while this caller may still spend a DATABASE read on an unverified token. |
+| `_ext_note_bad_token` | def | [9248](../web.py#L9248) |  |
+| `_ext_user` | def | [9264](../web.py#L9264) | Username for a valid extension token, else None. |
+| `_EXT_ADMIN_ONLY` | const | [9311](../web.py#L9311) |  |
+| `_ext_corpus_writer` | def | [9315](../web.py#L9315) | (username, None) when this token may write the SHARED job corpus, else (None, response). |
+| `_CSRF_EXEMPT` | const | [9350](../web.py#L9350) |  |
+| `_require_csrf` | def | [9362](../web.py#L9362) |  |
+| `_EXT_MAX_KEYS` | const | [9410](../web.py#L9410) |  |
+| `_rate_hit` | def | [9413](../web.py#L9413) | Record one call against `key`. Returns (retry_seconds, cap, window) if a tier is now |
+| `_EXT_CLASSES` | const | [9447](../web.py#L9447) |  |
+| `_EXT_DEFAULT` | const | [9456](../web.py#L9456) |  |
+| `_ext_rate_key` | def | [9459](../web.py#L9459) | Throttle by TOKEN where we have one, else by client address so an unauthenticated |
+| `_ext_rate_limit` | def | [9483](../web.py#L9483) |  |
+| `_FEED_TIERS` | const | [9524](../web.py#L9524) |  |
+| `_AI_WEB_PATHS` | const | [9538](../web.py#L9538) |  |
+| `_ai_web_tiers` | def | [9541](../web.py#L9541) |  |
+| `_ai_rate_limit` | def | [9552](../web.py#L9552) |  |
+| `_feed_rate_limit` | def | [9576](../web.py#L9576) |  |
+| `profile_tracking` | def | [9610](../web.py#L9610) | `/profile/tracking` The usage-tracking opt-out, on its own route rather than folded into the profile form. |
+| `_PWCHANGE_TIERS` | const | [9640](../web.py#L9640) |  |
+| `profile_password` | def | [9645](../web.py#L9645) | `/profile/password` Change your OWN password. |
+| `profile_revoke_token` | def | [9704](../web.py#L9704) | `/profile/revoke_token` Let a user revoke their OWN extension tokens. Needing an admin to rotate a credential |
+| `_sign_in_methods` | def | [9720](../web.py#L9720) | {email, google, password} for /profile's sign-in section. Never the hash itself -- only |
+| `profile_email` | def | [9738](../web.py#L9738) | `/profile/email` Add (or change) the email on your account. It is only stored once a code sent to it has |
+| `profile_delete` | def | [9771](../web.py#L9771) | `/profile/delete` Delete your own account and everything in it: saved jobs, applications, résumés, the |
+| `_cors` | def | [9829](../web.py#L9829) |  |
+| `ONBOARD_STEPS` | const | [9851](../web.py#L9851) |  |
+| `ONBOARD_QUESTIONS` | const | [9873](../web.py#L9873) |  |
+| `ONBOARD_STEP_FIELDS` | const | [9882](../web.py#L9882) |  |
+| `SPONSORSHIP_ANSWERS` | const | [9890](../web.py#L9890) |  |
+| `ROLE_PICK_MAX` | const | [9897](../web.py#L9897) |  |
+| `role_counts` | def | [9903](../web.py#L9903) | {role_key: how many live postings} for the picker, cached 10 minutes. |
+| `_uploaded_resume_text` | def | [9932](../web.py#L9932) | (text, error) for an uploaded résumé, or ('', '') when no file was attached. |
+| `_FILE_MIME` | const | [9958](../web.py#L9958) |  |
+| `_store_resume_file` | def | [9962](../web.py#L9962) | Persist the uploaded bytes beside the résumé row. Best effort, never fatal. |
+| `_extra` | def | [9987](../web.py#L9987) | The profile's `extra` jsonb as a dict, whatever shape it is stored in. |
+| `_save_extra` | def | [10010](../web.py#L10010) | MERGE into extra, never replace it. db.save_profile overwrites the whole jsonb value, so |
+| `_needs_onboarding` | def | [10030](../web.py#L10030) | A genuinely EMPTY account — no contact details, no saved search, no résumé. |
+| `api_onboard_resume` | def | [10067](../web.py#L10067) | `/api/onboard/resume` Save a résumé and echo back what was actually read out of it. |
+| `_onboard_rows` | def | [10108](../web.py#L10108) | Rows behind the location suggestions. Same source the feed uses, so the box on question |
+| `_onboard_advance` | def | [10117](../web.py#L10117) | Move to the next question, or finish. onboarded is set ONLY past the last question. |
+| `welcome` | def | [10131](../web.py#L10131) | `/welcome` |
+| `profile` | def | [10236](../web.py#L10236) | `/profile` |
+| `ext_save` | def | [10287](../web.py#L10287) | `/api/ext/save` Extension -&gt; log a job to the tracker. Token-authenticated; CORS-open (the token |
+| `ext_profile` | def | [10332](../web.py#L10332) | `/api/ext/profile` Extension -&gt; the user's profile fields for autofill. Token-authenticated. |
+| `_ext_profile_fields` | def | [10355](../web.py#L10355) | Normalized profile map the form-filler consumes (stable nested shape, NOT raw columns). |
+| `EXT_MIN_VERSION` | const | [10406](../web.py#L10406) |  |
+| `_app_build` | def | [10411](../web.py#L10411) |  |
+| `_vtuple` | def | [10419](../web.py#L10419) | "1.35.0" -&gt; (1, 35, 0), padded, so 1.9.0 sorts BELOW 1.35.0 rather than above it. |
+| `ext_version` | def | [10428](../web.py#L10428) | `/api/ext/version` What the app expects of the extension. UNAUTHENTICATED, deliberately. |
+| `ext_profile_fields` | def | [10456](../web.py#L10456) | `/api/ext/profile_fields` Extension -&gt; normalized profile field map + résumé text + learned-answer bank, so the |
+| `_FILLABLE_HOSTS` | const | [10483](../web.py#L10483) |  |
+| `_QUEUE_SKIP_HOSTS` | const | [10506](../web.py#L10506) |  |
+| `_QUEUE_PER_COMPANY` | const | [10513](../web.py#L10513) |  |
+| `_queue_fillable` | def | [10516](../web.py#L10516) | Is this a page the filler should open? |
+| `ext_apply_queue` | def | [10548](../web.py#L10548) | `/api/ext/apply_queue` Extension batch filler -&gt; the jobs this user's FEED would show, narrowed to pages the |
+| `ext_learn` | def | [10621](../web.py#L10621) | `/api/ext/learn` 'Train' the auto-apply: save how the USER answered a form's fields (captured from a page they |
+| `ext_learned_list` | def | [10646](../web.py#L10646) | `/api/ext/learned` Extension -&gt; list the user's learned-answer bank for the 'manage learned answers' UI. |
+| `ext_learn_delete` | def | [10666](../web.py#L10666) | `/api/ext/learn_delete` Extension -&gt; delete one learned answer (by normalized key) from the user's bank. |
+| `_EXT_DEBUG_LOG` | const | [10683](../web.py#L10683) |  |
+| `_EXT_DEBUG_MAX` | const | [10684](../web.py#L10684) |  |
+| `ext_debug` | def | [10688](../web.py#L10688) | `/api/ext/debug` Extension -&gt; capture a failing form's STRUCTURE (labels/types/options only — not the user's |
+| `ext_bulk_jobs` | def | [10741](../web.py#L10741) | `/api/ext/bulk_jobs` Extension -&gt; bulk-add postings READ FROM A PAGE in the user's own browser into the |
+| `ext_detect_board` | def | [10848](../web.py#L10848) | `/api/ext/detect_board` Extension -&gt; 'can this site be scraped DAILY?' Runs the same detection chain as |
+| `ext_jds` | def | [11001](../web.py#L11001) | `/api/ext/jds` Extension -&gt; attach job DESCRIPTIONS to jobs it just bulk-imported. Bot-walled |
+| `react_harness` | def | [11094](../web.py#L11094) | `/__react` Phase 2 pipeline probe. Admin-only, and deleted in Phase 3 with its entry. |
+| `healthz` | def | [11110](../web.py#L11110) | `/healthz` Public liveness probe — no auth, no DB, no work. An uptime pinger hits this every few |
+| `warm` | def | [11124](../web.py#L11124) | `/warm` Build the caches that are the SAME for everybody, so the first real visitor doesn't. |
+| `_WARM_USER_MAX` | const | [11213](../web.py#L11213) |  |
+| `_warm_user_scores` | def | [11216](../web.py#L11216) | Write every live account's score file, so no user's first render pays the scoring pass. |
 
 ## `core.py` — symbols
 
