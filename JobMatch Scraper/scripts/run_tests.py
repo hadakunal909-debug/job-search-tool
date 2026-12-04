@@ -199,6 +199,7 @@ SUITES = (
     # Open sign-up: email codes, Google, forgot-password, add-email, delete-account. Drives the
     # real routes against the local-file backend in a temp dir, with mail and Google faked.
     Suite("test_auth",              "scripts/test_auth.py",              "scripts", "offline"),
+    Suite("test_home_jobs",         "scripts/test_home_jobs.py",         "scripts", "offline"),
     Suite("test_experience_filter", "scripts/test_experience_filter.py", "scripts", "node"),
     Suite("test_norms",             "scripts/test_norms.py",             "scripts", "offline"),
     Suite("test_onboarding",        "scripts/test_onboarding.py",        "scripts", "offline"),
@@ -287,6 +288,8 @@ EXTRA_TOUCHES = {
     "test_add_board_api":      ("extension/",),
     # The sign-in pages and the migration they depend on are not reachable from imports.
     "test_auth":               ("templates/", "MIGRATION_auth.sql"),
+    # The job wall is a template and a stylesheet the import walk cannot see.
+    "test_home_jobs":          ("templates/", "static/style.css"),
     "test_resume_score":       ("resume_vocab.json", "resume_keywords.json"),
     "test_resume_keywords":    ("resume_keywords.json",),
 }

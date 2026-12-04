@@ -1,41 +1,76 @@
-{# The signed-out pages SHOW the product instead of describing it: three example job cards in
-   the feed's own shape (title, employer, fact cells, and the verdict column with the match ring
-   and the one sponsorship chip). The employers are invented and the block says "Example jobs",
-   because these are not openings and must not read as if they were.
+{# The signed-out pages SHOW the product instead of describing it: a field of job cards filling
+   the blue panel (style.css "THE JOB FIELD"), scattered at spots web._wall_layout draws once.
 
-   One of the three is "Sponsorship unlikely" on purpose. A stack of nothing but good news is an
-   advert; the card that says no is what shows the feed tells you the truth.
+   THE JOBS ARE REAL. home_jobs() (web.py) reads the newest open postings the feed marks
+   "Sponsorship likely", saved beside the feed's own row files, so these pages never load the
+   corpus themselves. Until that file exists (a fresh deploy before its first /warm) the examples
+   below stand in, the bar says "Example jobs", and they link to sign-up and nowhere else, so an
+   invented employer can never read as an opening.
 
-   The ring is the same geometry as static/app.js scoreRing() (r=18, dash 113.1), drawn here in
-   Jinja because these pages load no app.js. aria-hidden on the whole stack: it is decoration
-   that repeats what the headline says, and a screen reader does not need three fake jobs read
-   out before the sign-in form. #}
-{% macro ring(s) -%}
-<svg class="dc-ring" viewBox="0 0 46 46" aria-hidden="true" focusable="false"><circle cx="23" cy="23" r="18" fill="none" class="dc-track" stroke-width="4.5"/><circle cx="23" cy="23" r="18" fill="none" class="dc-arc" stroke-width="4.5" stroke-dasharray="113.1" stroke-dashoffset="{{ '%.1f' % (113.1 * (1 - s / 100)) }}" stroke-linecap="round" transform="rotate(-90 23 23)"/><text x="23" y="27" text-anchor="middle">{{ s }}%</text></svg>
+   EVERY REAL CARD IS A WAY IN. It links to /signup?next=/job?u=..., and next survives the email
+   code, Google, and the switch to Sign In, so whoever clicked a job lands on that job first.
+
+   NO MATCH RING. A match is a claim about the visitor's résumé, and a signed-out visitor has not
+   given us one, so any number in a ring here would be invented. The tinted strip holds the
+   sponsorship verdict instead, behind the same ticked box as the "Yes" on the home page.
+
+   ONE VERDICT, NEVER "UNLIKELY". This page is public and these are real employers' names, so it
+   makes no negative claim about anybody (web._home_pick). The dates follow the feed's honesty
+   rules: "Posted today" only where an employer stated a date, a bare "3h ago" where the time is
+   our own scrape stamp (web._age_label). #}
+{% set EXAMPLES = [
+  {"title": "Data Analyst", "company": "Harbor Point Health", "location": "Boston, MA", "pay": "$78k–$92k", "age": "Posted today"},
+  {"title": "Software Engineer I", "company": "Kestrel Analytics", "location": "Austin, TX", "pay": "$112k–$130k", "age": "3h ago"},
+  {"title": "Supply Chain Analyst", "company": "Bluestem Logistics", "location": "Columbus, OH", "pay": "$65k–$80k", "age": "Posted yesterday"},
+  {"title": "Machine Learning Intern", "company": "Northwind Labs", "location": "Seattle, WA", "pay": "$40–$48/hr", "age": "5h ago"},
+  {"title": "Product Analyst", "company": "Cedar Row", "location": "Chicago, IL", "pay": "$85k–$100k", "age": "Posted today"},
+  {"title": "Process Engineer", "company": "Ridgeline Materials", "location": "Pittsburgh, PA", "pay": "", "age": "Posted 2d ago"},
+  {"title": "BI Developer", "company": "Lakeshore Bank", "location": "Charlotte, NC", "pay": "$95k–$115k", "age": "8h ago"},
+  {"title": "Cloud Support Associate", "company": "Tidewater Systems", "location": "Remote", "pay": "", "age": "Posted today"},
+  {"title": "Quality Engineer", "company": "Fairmont Devices", "location": "Minneapolis, MN", "pay": "$80k–$96k", "age": "2h ago"}] %}
+
+{% macro tick() -%}
+<span class="jc-tick" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
 {%- endmacro %}
 
-{% macro stack() -%}
-<div class="showcase" aria-hidden="true">
-  <p class="showcase-note">Example jobs</p>
-  {% for j in [
-      {"t": "Data Analyst", "c": "Harbor Point Health", "loc": "Boston, MA", "yrs": "1+ yrs",
-       "pay": "$78k–$92k", "s": 86, "m": "Strong Match", "ok": true},
-      {"t": "Software Engineer I", "c": "Kestrel Analytics", "loc": "Austin, TX", "yrs": "0+ yrs",
-       "pay": "$112k–$130k", "s": 74, "m": "Strong Match", "ok": true},
-      {"t": "Supply Chain Analyst", "c": "Bluestem Logistics", "loc": "Columbus, OH", "yrs": "2+ yrs",
-       "pay": "$65k–$80k", "s": 58, "m": "Good Match", "ok": false}] %}
-  <div class="democard">
-    <div class="dc-body">
-      <p class="dc-title">{{ j.t }}</p>
-      <p class="dc-co">{{ j.c }}</p>
-      <div class="dc-facts"><span>{{ j.loc }}</span><span>{{ j.yrs }}</span><span>{{ j.pay }}</span></div>
+{# link=False on the sign-in pages, where the wall is scenery beside a form. dup marks the second
+   drawing of a column, which exists only so the loop can wrap: it is skipped by the keyboard
+   and by screen readers, so nobody meets every job twice. #}
+{% macro card(j, link=true, dup=false) -%}
+{% set wide = j.logo and (j.logo_ar or 1) >= 1.8 %}
+{% if link %}<a class="jcard" href="{{ url_for('signup', next=url_for('job_page', u=j.url)) if j.url else url_for('signup') }}"{% if dup %} tabindex="-1" aria-hidden="true"{% endif %}>{% else %}<div class="jcard">{% endif %}
+  <span class="jc-top">
+    {# A wordmark (wider than ~2:1) already spells the name, so it stands alone and carries the
+       name as its alt text; a square icon does not, so the name is written beside it. #}
+    <span class="jc-co">{% if j.logo %}<img class="jc-logo{{ ' is-wide' if wide }}" src="{{ j.logo }}" alt="{{ j.company if wide else '' }}" height="18" width="{{ [(18 * (j.logo_ar or 1))|round|int, 110 if wide else 80]|min }}" decoding="async"{% if j.logo_mono %} data-mono="1"{% endif %}>{% endif %}{% if not wide %}<span>{{ j.company }}</span>{% endif %}</span>
+    {% if j.age %}<span class="jc-age">{{ j.age }}</span>{% endif %}
+  </span>
+  <span class="jc-title">{{ j.title }}</span>
+  <span class="jc-facts"><span>{{ j.location }}</span>{% if j.pay %}<span>{{ j.pay }}</span>{% endif %}</span>
+  <span class="jc-verdict">{{ tick() }}<span>Sponsorship likely</span>{% if j.top %}<span class="jc-star" title="Top H-1B sponsor" aria-hidden="true">★</span>{% endif %}</span>
+{% if link %}</a>{% else %}</div>{% endif %}
+{%- endmacro %}
+
+{# The field: every spot web._wall_layout drew, each holding one job, newest at the top. The
+   strip is drawn twice so its loop can wrap (style.css says why the drift is exactly half).
+   A pick shorter than the spots repeats from the start; that only happens with the examples or
+   a thin pick. still=True for the sign-in pages: one drawing, no motion, no links.
+   NO PAUSE BUTTON (owner, 2026-12-04). It stops under the pointer and while a card has keyboard
+   focus, and it never moves for anyone whose system asks for reduced motion. #}
+{% macro wall(still=false) -%}
+{% set real = home_jobs() %}
+{% set jobs = real or EXAMPLES %}
+{% set L = wall_layout() %}
+<div class="jwall{{ ' is-still' if still }}"{% if still %} aria-hidden="true"{% else %} role="region" aria-label="{{ 'Latest jobs' if real else 'Example jobs' }}"{% endif %}>
+  <div class="jfield" style="width:{{ L.w }}px"><div class="jtrack" style="--dur:{{ L.dur }}s">
+    {% for copy in ([0] if still else [0, 1]) %}
+    <div class="jtile" style="height:{{ L.h }}px">
+      {% for s in L.cards %}
+      <div class="jfloat is-{{ s.k }}" style="left:{{ s.x }}px;top:{{ s.y }}px;width:{{ s.w }}px;--bd:{{ s.bd }}s;--bdl:-{{ s.bdl }}s;--bx:{{ s.bx }}px;--by:{{ s.by }}px">{{ card(jobs[loop.index0 % (jobs|length)], link=not still, dup=copy == 1) }}</div>
+      {% endfor %}
     </div>
-    <div class="dc-verdict">
-      {{ ring(j.s) }}
-      <span class="dc-label">{{ j.m }}</span>
-      <span class="dc-spons{{ '' if j.ok else ' is-no' }}">{{ "Sponsorship likely" if j.ok else "Sponsorship unlikely" }}</span>
-    </div>
-  </div>
-  {% endfor %}
+    {% endfor %}
+  </div></div>
 </div>
+<div class="jw-bar"><p class="jw-note">{{ "Latest jobs" if real else "Example jobs" }}</p></div>
 {%- endmacro %}

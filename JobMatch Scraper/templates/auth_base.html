@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {# THE SIGNED-OUT LAYOUT for login, signup, forgot and verify. It fills the screen: the form on
-   the left, and on the right the one place these pages spend the brand blue, a field holding
-   example job cards (_showcase.html). It used to be a 430px card floating in the middle of a
-   laptop screen, with the form as a second card inside it.
+   the left, and on the right the one place these pages spend the brand blue, the same wall of
+   real job cards as the home page (_showcase.html), standing still: nothing moves beside a
+   password box. It used to be a 430px card floating in the middle of a laptop screen.
 
    Each page fills `authform` only. The flash banner is rendered here, above the form, because
    base.html would otherwise put it above the whole split, outside both columns. The privacy link
@@ -22,9 +22,8 @@
     </div>
     <p class="split-foot"><a href="{{ url_for('privacy') }}">Privacy</a></p>
   </section>
-  <aside class="split-art">
-    <p class="split-line">Jobs that sponsor visas, matched to your résumé.</p>
-    {{ show.stack() }}
+  <aside class="split-art is-wall">
+    {{ show.wall(still=true) }}
   </aside>
 </div>
 {% endblock %}

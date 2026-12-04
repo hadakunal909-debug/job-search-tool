@@ -7,8 +7,10 @@
 
    SHORT ON PURPOSE (owner, 2026-12-04: "too direct, one straight line, no rocket science"). The
    application's sponsorship question with Yes ticked, one headline, one line under it, two ways
-   in. The example cards on the right show what the feed is, so the copy does not have to
-   explain it. The layout is auth_base.html's split, so the home
+   in. On the right, a wall of real jobs from the feed drifts past (_showcase.html wall()), and
+   a click on any of them ends on that job after sign-up, so the copy does not have to explain
+   what the feed is. That is the page's one moving thing, which is why the Yes tick is drawn
+   ticked rather than animated. The layout is auth_base.html's split, so the home
    page and the sign-in pages read as one place. #}
 {% import "_authbits.html" as ab with context %}
 {% import "_brand.html" as brand %}
@@ -43,8 +45,8 @@
       </div>
     </div>
   </section>
-  <aside class="split-art">
-    {{ show.stack() }}
+  <aside class="split-art is-wall">
+    {{ show.wall() }}
   </aside>
 </div>
 

@@ -11,7 +11,7 @@
      slips through anyway, "Forgot password?" is one email away. #}
   <form method="post" novalidate>
     {% if google %}
-    <a class="btn gbtn" href="{{ url_for('google_start') }}">
+    <a class="btn gbtn" href="{{ url_for('google_start', next=next) if next else url_for('google_start') }}">
       {{ ab.gmark() }}<span>Continue with Google</span>
     </a>
     {% if email_ok %}<div class="or" role="separator">or</div>{% endif %}
@@ -47,7 +47,7 @@
     {% endif %}
   </form>
   {% endif %}
-  <p class="alt">Have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+  <p class="alt">Have an account? <a href="{{ url_for('login', next=next) if next else url_for('login') }}">Sign in</a></p>
 {% endblock %}
 
 {% block scripts %}

@@ -632,5 +632,65 @@ check("the real dev-mail path handles the multipart message",
       web._dev_mail() and _r == "" and "482193" in _err.getvalue(), _err.getvalue()[:120])
 
 
+print("\na job clicked on the home page is where every way in ends")
+# The home page's cards link to /signup?next=/job?u=<posting>. That promise is only true if the
+# job survives the email code, Google's round trip and the switch to Sign In -- three places that
+# each dropped it and landed on the feed until 2026-12-04.
+from urllib.parse import parse_qs, quote, urlsplit      # noqa: E402
+reset_store()
+POSTING = "https://example.com/careers/job/1?src=a&id=2"
+with web.app.test_request_context():
+    WANT = web.url_for("job_page", u=POSTING)
+    CARD = web.url_for("signup", next=WANT)
+
+
+def _next_of(page, path):
+    """The ?next= carried by the first link to `path` on a page, decoded, or None."""
+    m = re.search(r'href="(%s\?[^"]*)"' % re.escape(path), page.decode("utf-8"))
+    if not m:
+        return None
+    return (parse_qs(urlsplit(m.group(1).replace("&amp;", "&")).query).get("next") or [None])[0]
+
+
+c = client()
+page = c.get(CARD).data
+check("sign-up keeps the job on Google's button", _next_of(page, "/auth/google") == WANT,
+      _next_of(page, "/auth/google"))
+check("sign-up keeps the job on the Sign in link", _next_of(page, "/login") == WANT,
+      _next_of(page, "/login"))
+check("sign-in keeps it on the Create an account link",
+      _next_of(client().get("/login?next=" + quote(WANT, safe="")).data, "/signup") == WANT)
+c.post(CARD, data={"email": "clicked@example.com", "password": "secret12"})
+r = c.post("/verify", data={"code": last_code()})
+check("email sign-up ends on the job, not the feed",
+      r.status_code == 302 and r.location.endswith(WANT) and sess(c).get("user") == "clicked",
+      r.location)
+c = client()
+r = c.post("/login?next=" + quote(WANT, safe=""),
+           data={"username": "clicked@example.com", "password": "secret12"})
+check("password sign-in ends on the job", r.status_code == 302 and r.location.endswith(WANT),
+      r.location)
+c = client()
+c.get("/auth/google?next=" + quote(WANT, safe=""))
+_st = sess(c).get("g_oauth") or {}
+_real = authflow.google_exchange
+authflow.google_exchange = lambda *a, **k: dict(claims(sub="g-click", email="clicker@gmail.com"),
+                                                nonce=_st.get("nonce"))
+try:
+    r = c.get("/auth/google/callback?code=abc&state=%s" % _st.get("state"))
+finally:
+    authflow.google_exchange = _real
+check("Google sign-in ends on the job", r.status_code == 302 and r.location.endswith(WANT),
+      r.location)
+c = client()
+c.post("/signup?next=" + quote("//evil.example/x", safe=""),
+       data={"email": "wary@example.com", "password": "secret12"})
+check("a next that leaves the site is dropped before it is stored",
+      (sess(c).get("pending") or {}).get("next") == "")
+r = c.post("/verify", data={"code": last_code()})
+check("and the account lands on the feed instead", r.status_code == 302
+      and urlsplit(r.location).path == "/" and "evil" not in r.location, r.location)
+
+
 print("\n%s" % ("All auth checks passed." if not fails else "%d FAILED: %s" % (len(fails), fails)))
 sys.exit(1 if fails else 0)

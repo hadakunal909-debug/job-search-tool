@@ -25,6 +25,7 @@ import datetime
 import functools
 import collections
 import math
+import random
 
 import io
 import gzip as _gzip
@@ -2272,6 +2273,278 @@ def _rows_clear():
         pass
 
 
+# ----------------------- the jobs the signed-out pages show -----------------------
+# The home page's right-hand panel is a field of REAL postings drifting past (_wall_layout), each
+# one a link that ends on that job once the visitor has an account; the sign-in pages show the
+# same field standing still. They are picked from the built feed rows and saved to
+# one small file beside the row files, written only where those are written (/warm, or a full
+# build). The page only READS it, so a first-time visitor -- the one arriving from a shared link
+# -- never pays for the corpus the way a cold feed does. No file yet means the example jobs in
+# _showcase.html instead, never a slow page.
+_HOME_JOBS_FILE = "home_jobs.json"   # not a _rows_stale() name, so /reload leaves it standing
+_HOME_JOBS_N = 36                    # one per spot on the field (_wall_layout)
+_HOME_JOBS_MIN = 12                  # fewer repeats a job too often, so keep the last pick
+_home_jobs_memo = {"stat": None, "jobs": []}
+_HOME_SKIP_FIELDS = frozenset(("healthcare", "construction", "education", "other"))
+# "Boston, MA", "St. Louis, MO", "Raleigh-Durham, NC". Not "ADVENTHEALTH CENTRAL TEXAS" (a
+# hospital, in capitals), "Boston-MA" (the state glued on) or "USA, NC, Cary" (inside out), all
+# three of which are real stored locations.
+_HOME_PLACE = re.compile(r"^[A-Z][a-z][A-Za-z .'-]*, [A-Z]{2}$")
+
+
+def _home_place(r):
+    """A card-sized place for a pick: "Remote", or a clean "City, ST" from the raw string or the
+    parsed metro, or "" to skip the row."""
+    if r.get("remote"):
+        return "Remote"
+    for cand in ((r.get("location") or "").strip(), (r.get("loc_metro") or "").strip()):
+        city = cand.rsplit(",", 1)[0]
+        if (_HOME_PLACE.match(cand) and not re.search(r"\b[A-Z]{2}\b", city)
+                and city.lower() not in ("virtual", "remote", "hybrid", "multiple", "various")):
+            return cand
+    return ""
+
+
+def _home_pick(rows, n=_HOME_JOBS_N):
+    """The newest open postings the signed-out pages show, from built feed rows.
+
+    ONLY "Sponsorship likely", and that is a rule about the page rather than a filter on the
+    truth: this page is public and these are real employers' names, so it makes no negative
+    claim about anybody. "Unlikely" belongs in a feed somebody chose to read. One posting per
+    employer, so one employer's busy day cannot fill the panel; no senior roles and no staffing
+    agencies, because the reader is a student; and a title, employer and place short enough to
+    sit on one line of a card, because a clipped title is the first thing that looks broken.
+    The fields the reader of a STEM-visa page is not looking for (nursing, construction,
+    teaching) are left out the same way, and so is any place that does not read cleanly.
+
+    Ordered by _row_date_num, not by the date string: a stored date is not always zero-padded,
+    and "2026-9-9" sorts after "2026-12-04" as text.
+    """
+    picked, seen = [], set()
+    dated = (r for r in rows if r.get("date"))
+    for r in sorted(dated, key=lambda r: (_row_date_num(r), r["date"]), reverse=True):
+        title, co = (r.get("title") or "").strip(), (r.get("company") or "").strip()
+        loc = _home_place(r)
+        if (not title or not co or not loc or r.get("closed") or not r.get("visa_likely")
+                or r.get("sponsor_jd") == "blocked" or r.get("agency")
+                or r.get("level") == "senior" or r.get("category") in _HOME_SKIP_FIELDS
+                or len(title) > 44 or len(co) > 30 or co.lower() in seen):
+            continue
+        seen.add(co.lower())
+        picked.append({"title": title, "company": co, "location": loc,
+                       "pay": r.get("salary_label") or "", "date": r["date"],
+                       "trusted": bool(r.get("date_trusted")),
+                       "top": r.get("visa_likely") == "h1b" and r.get("strength") == "high",
+                       "logo": r.get("logo") or "", "logo_ar": r.get("logo_ar") or 1,
+                       "logo_mono": bool(r.get("logo_mono")), "url": r.get("url") or ""})
+        if len(picked) >= n:
+            break
+    return picked
+
+
+def _home_jobs_write(rows):
+    """Save the pick for the signed-out pages. Atomic, skipped when nothing changed, never fatal."""
+    try:
+        jobs = _home_pick(rows)
+        if len(jobs) < _HOME_JOBS_MIN:
+            return                          # a short pick leaves gaps; keep the last one
+        path = os.path.join(_ROWS_DIR, _HOME_JOBS_FILE)
+        try:
+            with open(path, encoding="utf-8") as fh:
+                if json.load(fh).get("jobs") == jobs:
+                    return
+        except Exception:
+            pass
+        os.makedirs(_ROWS_DIR, exist_ok=True)
+        tmp = "%s.%d.tmp" % (path, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"jobs": jobs}, fh, ensure_ascii=False)
+        os.replace(tmp, path)
+    except Exception:
+        pass                                # the pages fall back to the examples
+
+
+def _age_label(s, trusted, now):
+    """A card's date in words, the server-side twin of app.js relTime() + formatDates().
+
+    The same honesty rules as the feed card, because these are the same rows. Hours only where
+    the stored value carries a clock, and that shape is OUR scrape stamp or a derived date, so
+    it reads "3h ago" and never "Posted 3h ago". "Posted" only on a date somebody stated, which
+    has no time in it anywhere in this corpus. Worked out in UTC: a visitor far from it can see
+    "today" a few hours early or late, and nothing else on these cards depends on the hour.
+    """
+    m = re.match(r"(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})", s or "")
+    try:
+        if m:
+            d = datetime.datetime.strptime("%s %s:%s" % m.groups(), "%Y-%m-%d %H:%M")
+        else:
+            d = datetime.datetime.strptime((s or "")[:10], "%Y-%m-%d")
+    except ValueError:
+        return ""
+    secs = max(0.0, (now - d.replace(tzinfo=datetime.timezone.utc)).total_seconds())
+    days = int(secs // 86400)
+    if days < 1 and m:
+        hrs = int(secs // 3600)
+        rel = "Just now" if hrs < 1 else "%dh ago" % hrs
+    elif days <= 0:
+        rel = "Today"
+    elif days == 1:
+        rel = "Yesterday"
+    elif days < 7:
+        rel = "%dd ago" % days
+    elif days < 30:
+        rel = "%dw ago" % (days // 7)
+    else:
+        rel = "%dmo ago" % (days // 30)
+    if not trusted:
+        return rel
+    return "Posted " + (rel.lower() if rel in ("Today", "Yesterday") else rel)
+
+
+@app.template_global()
+def home_jobs():
+    """The saved pick, each with its date in words as of now; [] when there is none yet."""
+    path = os.path.join(_ROWS_DIR, _HOME_JOBS_FILE)
+    try:
+        st = os.stat(path)
+        key = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return []
+    if _home_jobs_memo["stat"] != key:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                jobs = json.load(fh).get("jobs")
+            ok = (isinstance(jobs, list) and len(jobs) >= _HOME_JOBS_MIN
+                  and all(isinstance(j, dict) and j.get("title") for j in jobs))
+        except Exception:
+            ok = False
+        _home_jobs_memo["stat"], _home_jobs_memo["jobs"] = key, (jobs if ok else [])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    return [dict(j, age=_age_label(j.get("date"), j.get("trusted"), now))
+            for j in _home_jobs_memo["jobs"]]
+
+
+# THE FIELD IS A SCATTER, NOT COLUMNS (owner, 2026-12-04: "I don't want lines"). Columns of
+# equal cards read as a queue however their speeds differ. Here cards of three sizes sit at
+# random spots on a strip wider than any panel, none touching another; the strip drifts up and
+# every card bobs on its own beat, so no two move in step and no lane forms.
+#   * The spots are ONE SEEDED DRAW, the same on every worker and every request, so a card a
+#     visitor is reaching for does not move between page loads.
+#   * A card's height is not known here, so each size is packed at the TALLEST that size can be
+#     (style.css clamps the title and each fact to fit). A shorter card only leaves more blue.
+#   * The strip WRAPS: the page draws it twice and drifts exactly one strip, so a card near the
+#     bottom is checked against the top of the next drawing. That is what makes the loop seamless.
+#   * The strip starts at the panel's LEFT edge and runs past the screen's right one, so a card is
+#     only ever cut by the edge of the screen, never beside the headline. (Centred, a laptop's
+#     panel cut cards on both sides, and the cut beside the copy looked broken.)
+_WALL_W = 1000                       # about a 1920 screen's panel
+_WALL_SIZE = {"l": (268, 190), "m": (230, 178), "s": (198, 172)}   # width, tallest card +2 (measured)
+_WALL_MIX = (("l", .25), ("m", .44))  # the rest are small
+_WALL_GAP = 14                       # more than the two bobs together, so cards never touch
+_WALL_SLACK = 6                      # up to this much more, so the gaps are uneven too
+_WALL_BOB = 4                        # the furthest a card bobs from its spot, either way
+_WALL_MIN_H = 1500                   # taller than a 1440p panel, so no screen sees the seam
+_WALL_H0 = 2310                      # the shortest strip that packs, found by trying (below)
+_WALL_PX_PER_S = 13                  # the drift; the old columns' pace
+
+
+def _wall_hits(c, placed, h, g):
+    """Does card c come within g px of any placed card, on a strip that wraps every h px?"""
+    for p in placed:
+        if max(c[0], p[0]) - min(c[0] + c[2], p[0] + p[2]) >= g:
+            continue
+        for s in (-h, 0, h):
+            if max(c[1], p[1] + s) - min(c[1] + c[3], p[1] + s + p[3]) < g:
+                return True
+    return False
+
+
+def _wall_near(c, placed, h, reach):
+    """How many placed cards are within reach px of c: the hole-filling score."""
+    n = 0
+    for p in placed:
+        if max(c[0], p[0]) - min(c[0] + c[2], p[0] + p[2]) >= reach:
+            continue
+        if any(max(c[1], p[1] + s) - min(c[1] + c[3], p[1] + s + p[3]) < reach
+               for s in (-h, 0, h)):
+            n += 1
+    return n
+
+
+def _wall_pack(kinds, h, rnd):
+    """Every card of kinds on a strip h px tall, or None if they do not all fit.
+
+    CONTACT PACKING: each card is tried against a random side of one already placed, at the gap
+    plus some slack and a random offset along that side, and of the first dozen spots that fit
+    it takes the one with the MOST neighbours, which fills holes instead of spreading outward.
+    Spots drawn anywhere at random cover under half the strip however many are tried (measured
+    0.40-0.47); this covers about two thirds (owner, 2026-12-04: "it should look like a
+    collage")."""
+    g, placed = _WALL_GAP, []
+    for k in kinds:
+        w, ht = _WALL_SIZE[k]
+        if not placed:
+            placed.append((rnd.uniform(0, _WALL_W - w), 0.0, w, ht))
+            continue
+        fits = []
+        for _ in range(400):
+            p = rnd.choice(placed)
+            side, r = rnd.randrange(4), g + rnd.uniform(0, _WALL_SLACK)
+            if side < 2:                      # beside it, overlapping its height somewhere
+                x = p[0] + p[2] + r if side == 0 else p[0] - w - r
+                y = p[1] + rnd.uniform(-ht * .6, p[3] * .6)
+            else:                             # above or below it, overlapping its width somewhere
+                x = p[0] + rnd.uniform(-w * .7, p[2] * .7)
+                y = p[1] + p[3] + r if side == 2 else p[1] - ht - r
+            c = (x, y % h, w, ht)
+            if 0 <= x <= _WALL_W - w and not _wall_hits(c, placed, h, g):
+                fits.append(c)
+                if len(fits) == 12:
+                    break
+        if not fits:
+            return None
+        reach = g + _WALL_SLACK + 30
+        placed.append(max(fits, key=lambda c: _wall_near(c, placed, h, reach)))
+    return placed
+
+
+@functools.lru_cache(maxsize=4)
+def _wall_layout(n=_HOME_JOBS_N, seed=1204):
+    """n spots on the field: {"w", "h", "dur", "cards": [{k, x, y, w, bd, bdl, bx, by}]}, the
+    cards top to bottom so the keyboard meets them in reading order.
+
+    Each strip height is packed with its OWN seed, so whether a height packs does not depend on
+    the heights tried before it. That is what lets _WALL_H0 be found once, by trying heights
+    upward, and the search start there: packing 36 cards takes ~50 ms, and the search from a
+    guess took 300-600 ms on every cold worker's first home page. A change of sizes, gap or n
+    may move the shortest height; the loop still finds one, and test_home_jobs fails if the
+    field comes out sparse, which is the sign _WALL_H0 needs finding again."""
+    kinds = []
+    for k, share in _WALL_MIX:
+        kinds += [k] * round(n * share)
+    kinds = (kinds + ["s"] * n)[:n]           # largest first: they are the hardest to fit
+    h = max(_WALL_MIN_H, _WALL_H0)
+    while True:
+        rnd = random.Random(seed * 100000 + h)
+        placed = _wall_pack(kinds, h, rnd)
+        if placed:
+            break
+        h += 30
+    cards = []
+    for (x, y, w, _ht), k in sorted(zip(placed, kinds), key=lambda t: (t[0][1], t[0][0])):
+        bd = rnd.uniform(6, 10)
+        cards.append({"k": k, "x": int(x), "y": int(y), "w": w,
+                      "bd": round(bd, 1), "bdl": round(rnd.uniform(0, bd), 1),
+                      "bx": round(rnd.uniform(-_WALL_BOB + 1, _WALL_BOB - 1)),
+                      "by": rnd.choice((-1, 1)) * round(rnd.uniform(2, _WALL_BOB))})
+    return {"w": _WALL_W, "h": h, "dur": round(h / _WALL_PX_PER_S), "cards": cards}
+
+
+@app.template_global()
+def wall_layout():
+    return _wall_layout()
+
+
 def _base_rows(persist=False):
     """Every posting as a card row with score 0, built ONCE per corpus and shared by everyone.
 
@@ -2322,6 +2595,8 @@ def _base_rows(persist=False):
         if persist and hit.get("persisted") != (key, sig):
             _rows_write(key, sig, hit["rows"], hit.get("meta") or {})
             hit["persisted"] = (key, sig)
+        if persist:
+            _home_jobs_write(hit["rows"])    # may not exist yet; an unchanged pick is skipped
         return hit["rows"]
 
     got = _rows_read(key, sig) if key is not None else None
@@ -2399,6 +2674,7 @@ def _base_rows(persist=False):
         if persist or prior is None:
             _rows_write(key, sig, built, meta)
             _base_rows_cache["persisted"] = (key, sig)
+            _home_jobs_write(built)          # written where the rows are, read by the home page
         _base_rows_cache["by_url"] = by_url
         _base_rows_cache["fresh"] = fresh        # what /warm reports, so the win is observable
     else:
@@ -2412,6 +2688,8 @@ def _base_rows(persist=False):
         else:
             _base_rows_cache["by_url"] = None
         _base_rows_cache["fresh"] = 0
+        if persist:
+            _home_jobs_write(built)          # a fresh worker's first /warm after a deploy
     # An unusable key stores None, so the next call rebuilds rather than trusting this one.
     _base_rows_cache["fp"], _base_rows_cache["sig"], _base_rows_cache["rows"] = key, sig, built
     _base_rows_cache["meta"] = meta
@@ -3887,10 +4165,15 @@ def signup():
     who asked. /login and /forgot keep the same rule.
     """
     if session.get("user"):
-        return redirect(url_for("feed"))
+        return redirect(_safe_next(request.args.get("next")) or url_for("feed"))
     closed = _signups_open()
+    # WHERE TO LAND AFTERWARDS. A job card on the home page links here with ?next=/job?u=...,
+    # so the posting somebody clicked is the first thing they see once the account exists. It
+    # rides in session['pending'] across the code step, and Google's button and the "Sign in"
+    # link carry it too, so all three ways in end on the same job.
+    nxt = _safe_next(request.args.get("next")) or ""
     ctx = {"closed": closed, "google": bool(authflow.google_config()),
-           "email_ok": _email_ready()}
+           "email_ok": _email_ready(), "next": nxt}
     if request.method == "GET":
         return render_template("signup.html", email="", **ctx)
     raw = (request.form.get("email") or "").strip()
@@ -3924,7 +4207,7 @@ def signup():
         if err:
             flash(err)
             return render_template("signup.html", email=raw, **ctx)
-    session["pending"] = {"email": email, "purpose": "signup"}
+    session["pending"] = {"email": email, "purpose": "signup", "next": nxt}
     return redirect(url_for("verify_code"))
 
 
@@ -4015,6 +4298,7 @@ def verify_code():
         flash("Couldn't reach the database. Try again.")
         return render_template("verify.html", **ctx)
     payload = row.get("payload") or ""
+    then = _safe_next((session.get("pending") or {}).get("next")) or ""   # checked again here
     session.pop("pending", None)
 
     try:
@@ -4032,8 +4316,9 @@ def verify_code():
                 return redirect(url_for("signup"))
             _begin_session(name, "email")
             analytics.emit(name, _sid(), "signup", method="email")
-            # The feed sends an empty account through /welcome on its own (_needs_onboarding).
-            return redirect(url_for("feed"))
+            # The feed sends an empty account through /welcome on its own (_needs_onboarding),
+            # so landing on a clicked job first skips nothing: the next feed visit asks.
+            return redirect(then or url_for("feed"))
 
         if purpose == "reset":
             rec = db.get_user_by_email(email, "username,disabled_at")
@@ -4216,7 +4501,10 @@ def google_callback():
             return redirect(url_for("login"))
         _begin_session(name, "google")
         analytics.emit(name, _sid(), "signup", method="google")
-        return redirect(url_for("feed"))
+        # A NEW account follows next too: the home page's job cards send most people here
+        # without an account, and the job they clicked is what they came for. The feed still
+        # sends them through /welcome on their next visit (_needs_onboarding).
+        return redirect(st.get("next") or url_for("feed"))
     except Exception:
         app.logger.exception("google sign-in failed")
         flash("Couldn't reach the database. Try again.")

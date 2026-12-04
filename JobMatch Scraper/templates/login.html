@@ -57,7 +57,7 @@
     </div>
     <button class="btn primary" type="submit">Sign In</button>
   </form>
-  <p class="alt">New here? <a href="{{ url_for('signup') }}">Create an account</a></p>
+  <p class="alt">New here? <a href="{{ url_for('signup', next=next) if next else url_for('signup') }}">Create an account</a></p>
 {% endblock %}
 
 {% block scripts %}
