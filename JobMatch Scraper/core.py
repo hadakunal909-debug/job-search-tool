@@ -5614,7 +5614,29 @@ def _readable_formats_phrase(exclude=""):
     return ", ".join(opts[:-1]) + " or " + opts[-1] + " copy"
 
 
+_DOCX_MAX_UNPACKED = 25 * 1024 * 1024         # 6x the upload cap; a real résumé unpacks to <2 MB
+_DOCX_MAX_MEMBERS = 1000
+
+
+def _docx_guard(data):
+    """Refuse a .docx whose parts would unpack to more than _DOCX_MAX_UNPACKED.
+
+    A .docx is a zip, and RESUME_UPLOAD_MAX_BYTES caps only the COMPRESSED size: deflate
+    reaches about 1000:1 on repetitive input, so a 4 MB upload could ask python-docx to hold
+    gigabytes of XML in a shared-host worker. The sizes summed here are the ones the central
+    directory declares, and that is a sound bound, not a hint: zipfile stops decompressing a
+    member at its declared file_size (and then fails its CRC), so a member that lies about its
+    size cannot hand the parser more than it declared.
+    """
+    import zipfile
+    with zipfile.ZipFile(BytesIO(data)) as z:
+        infos = z.infolist()
+    if len(infos) > _DOCX_MAX_MEMBERS or sum(i.file_size for i in infos) > _DOCX_MAX_UNPACKED:
+        raise ValueError("docx unpacks past %d bytes" % _DOCX_MAX_UNPACKED)
+
+
 def _docx_to_text(data):
+    _docx_guard(data)
     from docx import Document                  # already a dependency: core writes .docx too
     doc = Document(BytesIO(data))
     out = [p.text for p in doc.paragraphs]

@@ -104,10 +104,15 @@ class ScorePersistenceTests(unittest.TestCase):
         self.assertEqual(fake.writes, [])
         self.assertEqual(fake.invalidations, [])
 
-    def test_strict_changed_analysis_invalidates_before_writing(self):
+    def test_strict_changed_analysis_writes_and_never_touches_user_scores(self):
+        # REVERSED 2026-12-05. This pass used to delete the re-analysed jobs' rows in
+        # user_scores before writing. It runs on GitHub Actions, which since that day reads and
+        # writes no personal table (the proxy refuses them); the web app's background scorer
+        # notices the changed analysis itself (bgscore.changed_urls) and clears those rows.
         fake = self.changed()
         self.persist(fake)
-        self.assertEqual(fake.events, ["invalidate", "write"])
+        self.assertEqual(fake.events, ["write"])
+        self.assertEqual(fake.invalidations, [])
         self.assertEqual(fake.row["jd_terms"], self.row["jd_terms"])
 
     def test_strict_read_failure_is_not_a_successful_checkpoint(self):
@@ -133,7 +138,7 @@ class ScorePersistenceTests(unittest.TestCase):
         fake.fail = None
         self.persist(fake)
         self.assertEqual(fake.row["jd_terms"], self.row["jd_terms"])
-        self.assertEqual(fake.invalidations, [[URL], [URL]])
+        self.assertEqual(fake.invalidations, [])
 
     def test_strict_missing_provenance_is_not_silently_downgraded(self):
         fake = self.changed()
@@ -142,15 +147,16 @@ class ScorePersistenceTests(unittest.TestCase):
             self.persist(fake)
         self.assertEqual(fake.events.count("write"), 1)
 
-    def test_strict_invalidation_failure_prevents_analysis_replacement(self):
+    def test_a_user_scores_failure_cannot_block_the_analysis_any_more(self):
+        # The pass no longer calls clear_scores_for_urls at all, so a fake that would fail it
+        # (as the proxy's 403 would) must not stop the analysis being written.
         for failure in ("invalidate", "partial_invalidate"):
             with self.subTest(failure=failure):
                 fake = self.changed()
                 fake.fail = failure
-                with self.assertRaises(RuntimeError):
-                    self.persist(fake)
-                self.assertEqual(fake.writes, [])
-                self.assertEqual(fake.row["jd_terms"], "old analysis")
+                self.persist(fake)
+                self.assertEqual(fake.invalidations, [])
+                self.assertEqual(fake.row["jd_terms"], self.row["jd_terms"])
 
     def test_legacy_write_failure_remains_best_effort(self):
         fake = self.changed()

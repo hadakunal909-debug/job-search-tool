@@ -147,7 +147,12 @@ def _score_for(user_text_low, job, idf, fallback):
 
 
 def recipients():
-    """[(username, email, prefs)] for users who opted in and have somewhere to send to."""
+    """[(username, email, prefs)] for users who opted in and have somewhere to send to.
+
+    The address is users.email, which sign-up only ever writes after a code or Google has
+    PROVED it. It used to be the free-text email on the profile, so anyone could type a
+    stranger's address there and sign them up for a daily email they never asked for. An
+    account with no proved email gets no digest (it can add one on /profile)."""
     out = []
     try:
         users = db.list_users() or []
@@ -163,11 +168,11 @@ def recipients():
         except Exception:
             prof = {}
         prefs = core.normalize_prefs(prof.get("search_prefs"))
-        email = (prof.get("email") or "").strip()
+        email = (u.get("email") or "").strip()
         if prefs.get("alerts") != "daily":
             continue
         if not email or "@" not in email:
-            print("  %s opted in but has no email on their profile, so it was skipped."
+            print("  %s opted in but has no verified email on the account, so it was skipped."
                   % core.log_label(name))
             continue
         out.append((name, email, prefs))

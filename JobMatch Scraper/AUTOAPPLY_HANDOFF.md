@@ -14,7 +14,7 @@ bot). So the honest outcome is: clean jobs auto-submit; the rest are handed back
 
 ## 2. Project / where things live
 - **Repo:** github.com/hadakunal909-debug/job-search-tool (branch `main`). Project name "JobMatch Scraper".
-- **Local dir:** `C:\Users\k.signhhada\Desktop\Job Planning & Research\JobMatch Scraper`
+- **Local dir:** `<your checkout>\JobMatch Scraper`
 - **Stack:** Python/Flask (`web.py`) + `db.py` (Supabase REST, local-JSON fallback) + Chrome MV3
   extension (`extension/`) + Resume Brain (`resume_brain/`). Supabase project ref `oxvikayddpeczlrzanlb`.
 - **Live site:** **stemjobs1.astrochakra.co** (cPanel). The former host `stemjobs.astrochakra.co`
@@ -60,17 +60,17 @@ timeout per model → shift down `gemini-2.5-flash → flash-latest → 2.0-flas
   otherwise 🔍 verify. Each failure auto-POSTs to `/api/ext/debug`.
 
 ## 4. Current state (what works / what doesn't)
-- ✅ **AI brain works** (verified live: returns Yes / MA / sponsorship / "+1 8577014592").
-- ✅ **LaTeX→PDF works** (Kunal's résumé reproduced 1-page Calibri at
-  `~/Desktop/Resume/Kunal_Singh_Hada_latex.{tex,pdf}`; tailored PDFs compile).
+- ✅ **AI brain works** (verified live: returns Yes / MA / sponsorship / a phone number).
+- ✅ **LaTeX→PDF works** (the owner's résumé reproduced 1-page Calibri from a LaTeX file kept OUTSIDE
+  the repo; tailored PDFs compile).
 - ✅ Greenhouse **server-rendered** forms fill well; a few jobs reach 🟢/✅.
 - ⚠️ **In progress:** react-select combobox + multi-step submit reliability across ATS. Ramp (Ashby)
   reached "submit clicked, no change" — now being diagnosed via the auto-capture log.
 - Genuinely-custom required questions (clearance, "describe a product", degree/school) correctly **park**.
 
 ## 5. Operational facts to run it (next session)
-- **Account:** `Kunal08singh` (password is in Kunal's notes — not stored here). Created in Supabase.
-- **Extension token:** derive with `python -c "import web; print(web._ext_token('Kunal08singh'))"`.
+- **Account:** the owner's admin account (neither its name nor its password is stored here).
+- **Extension token:** derive with `python -c "import web; print(web._ext_token('<username>'))"`.
 - **Run server locally:** `python web.py` (loads `.env` via python-dotenv). **Must** have
   `GEMINI_API_KEY` (newer `AQ.Ab8…` format key) + `GEMINI_MODEL=gemini-2.5-flash` in `.env` (gitignored).
   - Known gotcha: an old keyless server can linger on :5000. If AI returns `no_ai_key`, kill all

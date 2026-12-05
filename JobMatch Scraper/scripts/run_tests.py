@@ -98,7 +98,6 @@ SUITES = (
     Suite("test_scrape_budgets", "test_scrape_budgets.py", "root", "offline"),
     Suite("test_scrape_jd_rescue", "test_scrape_jd_rescue.py", "root", "offline"),
     Suite("test_score_persistence", "test_score_persistence.py", "root", "offline"),
-    Suite("test_score_users_budget", "test_score_users_budget.py", "root", "offline"),
     Suite("test_score_fetch_deadline", "test_score_fetch_deadline.py", "root", "offline"),
     Suite("test_box",               "test_box.py",                       "root",   "offline"),
     Suite("test_radancy",           "test_radancy.py",                   "root",   "offline"),
@@ -167,6 +166,7 @@ SUITES = (
     Suite("test_contrast",          "scripts/test_contrast.py",          "scripts", "offline"),
     Suite("test_doc_contrast",      "scripts/test_doc_contrast.py",      "scripts", "offline"),
     Suite("test_dbproxy",           "scripts/test_dbproxy.py",           "scripts", "offline"),
+    Suite("test_workflows_privacy", "scripts/test_workflows_privacy.py", "scripts", "offline"),
     Suite("test_ext_contract",      "scripts/test_ext_contract.py",      "scripts", "offline"),
     # What open sign-up changed: admin-only corpus writes, token reuse after delete, the rate
     # key, the debug log bound, and no usernames in the public Actions logs.
@@ -233,6 +233,7 @@ SUITES = (
     # `via` whitelist, the wiring that stopped the Apply link writing an application on its own,
     # and the predicate scripts/reset_autologged_applies.py deletes on.
     Suite("test_apply_confirm",      "scripts/test_apply_confirm.py",     "core",   "none"),
+    Suite("test_no_personal_data",   "scripts/test_no_personal_data.py",  "scripts", "none"),
 
     # ---- needs a live database (--db) --------------------------------------------------------
     Suite("test_prefs",             "scripts/test_prefs.py",             "db",     "db"),
@@ -361,6 +362,11 @@ def _changed_paths():
     return out
 
 
+# Suites that sign in as a real account (see main). Kept by name so the inventory above stays
+# one table.
+ACCOUNT_SUITES = frozenset({"test_saved_search", "smoke_app"})
+
+
 def _select(args, firstparty):
     picked = [s for s in SUITES if s.needs != "db"]
     if args.db:
@@ -462,6 +468,20 @@ def main():
         return 2
 
     picked = _select(args, firstparty)
+
+    # THE ACCOUNT-BACKED SUITES DO NOT RUN OVER THE PROXY. Since 2026-12-05 the proxy refuses
+    # every personal table (dbproxy.PERSONAL_TABLES), because the only client that holds its
+    # key is GitHub Actions and the repository and its logs are public. These two sign in as
+    # the first real account and render its pages, so over the proxy they would either fail on
+    # a 403 or, worse, pass on an empty account. They still run against PG_DSN (on the box) or
+    # the local fallback.
+    if args.db and os.environ.get("DB_PROXY_SECRET") and not os.environ.get("PG_DSN"):
+        dropped = [s for s in picked if s.name in ACCOUNT_SUITES]
+        if dropped:
+            print("proxy transport: skipping %d account-backed suite(s): %s (the proxy serves "
+                  "public job data only)" % (len(dropped), ", ".join(s.name for s in dropped)))
+            print()
+            picked = [s for s in picked if s.name not in ACCOUNT_SUITES]
 
     if not picked:
         print("nothing selected." + (" Working tree is clean." if args.changed else ""))

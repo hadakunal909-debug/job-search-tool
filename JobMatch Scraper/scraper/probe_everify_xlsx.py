@@ -35,7 +35,7 @@ import scraper
 from scraper import find_everify_boards as feb   # reuse discover/_fast_session/_reachable/_careers_candidates
 from scraper.build_everify import _BODYSHOP_RE
 
-DEFAULT_XLSX = r"C:\Users\k.signhhada\Downloads\Employer List.xlsx"
+DEFAULT_XLSX = os.path.join(os.path.expanduser("~"), "Downloads", "Employer List.xlsx")
 REPORT = "everify_probe_report.csv"
 
 # Public-sector / local-gov / local-health / religious — NOT the target. Universities and

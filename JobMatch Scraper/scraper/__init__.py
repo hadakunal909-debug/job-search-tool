@@ -8707,8 +8707,24 @@ def resume_terms(path=RESUME_FILE):
     return sorted(terms)
 
 
+def extra_role_terms():
+    """Every phrase SKILL_TO_TERMS can add, read from the table itself and from no résumé.
+
+    WHY THE TABLE AND NOT resume.txt, since 2026-12-05. The scrape runs on GitHub Actions,
+    whose logs are public, and the owner's decision that day was that GitHub reads no user's
+    personal data -- a résumé included. Measured before the switch: the résumé the scrape used
+    produced 18 of these phrases, and the ones that actually widen anything (4 not already
+    matched by INCLUDE, 13 not already in AMAZON_QUERIES) are exactly the ones the full table
+    adds too. So reading the table keeps the scrape identical and needs no résumé at all.
+    """
+    return sorted({p for phrases in SKILL_TO_TERMS.values() for p in phrases})
+
+
 def apply_resume_terms():
-    """Fold resume.txt's derived phrases into the live title matcher. Returns them.
+    """Fold the extra role phrases into the live title matcher. Returns them.
+
+    Named for history: these came from resume.txt until 2026-12-05 and now come from
+    extra_role_terms(), which reads only SKILL_TO_TERMS (see there for why).
 
     Called by main() before the keep loop, and by ANY other process that needs to reproduce the
     filter that actually ran -- notably web.py, which asks title_verdict whether a stored row got
@@ -8717,7 +8733,7 @@ def apply_resume_terms():
     would be mislabelled "matched on description".
     """
     global _INCLUDE_RE
-    extra = resume_terms()
+    extra = extra_role_terms()
     if extra:
         _INCLUDE_RE = _make_matcher(tuple(INCLUDE) + tuple(extra))
     return extra
@@ -10423,9 +10439,9 @@ def main():
     if extra:
         global AMAZON_QUERIES
         AMAZON_QUERIES = tuple(dict.fromkeys(AMAZON_QUERIES + tuple(extra)))     # + Amazon searches
-        print("Résumé-driven (%s): also searching %s" % (RESUME_FILE, ", ".join(extra)))
+        print("Extra role phrases (SKILL_TO_TERMS): also searching %d phrase(s)." % len(extra))
     else:
-        print("No %s found — using the base role filter only." % RESUME_FILE)
+        print("No extra role phrases — using the base role filter only.")
 
     # Canonicalize BOTH sides of the dedupe: stored rows predate normalization (and hold
     # e.g. the old boards.greenhouse.io form), so comparing raw would re-insert them.

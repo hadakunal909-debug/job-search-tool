@@ -16,9 +16,10 @@ pgrest->psycopg, which is why nothing above db.py changes for this either.
 
 WHY A GENERAL PROXY RATHER THAN A NARROW "INGEST JOBS" ENDPOINT. Measured, not assumed: the
 scraper calls 29 distinct db functions, including db._rest / db._headers / db._fetch_all
-directly. It reads the corpus, patches scores and JDs, deletes stale rows, reads and writes
-boards, reads profiles and users. A narrow endpoint would mean rewriting all of that; this
-needs no scraper changes at all.
+directly. It reads the corpus, patches JDs and their analysis, reads and writes boards. A narrow
+endpoint would mean rewriting all of that; this needs no scraper changes at all. (It also read
+profiles and users and wrote every user's match scores until 2026-12-05; that work moved into
+the web app -- see PERSONAL_TABLES below.)
 
 WHAT STOPS IT BEING A REMOTE SQL CONSOLE. That is the fair objection to a proxy, and the
 answer is that the envelope carries no SQL and cannot be made to:
@@ -27,7 +28,8 @@ answer is that the envelope carries no SQL and cannot be made to:
     could travel in. The server rebuilds the SQL itself through pgrest.build, which already
     refuses unknown operators, rejects identifiers that are not identifiers, and refuses an
     unfiltered DELETE outright.
-  * TABLES ARE ALLOWLISTED to this app's own fourteen. Not pg_catalog, not another tenant's.
+  * TABLES ARE ALLOWLISTED to the public job data. Not pg_catalog, not another tenant's, and
+    not one table that holds a person's data (PERSONAL_TABLES, answered 403).
   * EVERY REQUEST IS HMAC-SIGNED over its exact bytes plus a timestamp. A bearer token in a
     header would be replayable forever by anything that saw one request; a signature over the
     body means a captured request cannot be edited, and the timestamp window means it cannot be
@@ -48,19 +50,31 @@ import time
 
 import pgrest
 
-# The app's own tables. Anything else is refused before a statement is built — a proxy whose
+# PUBLIC JOB DATA ONLY. Anything else is refused before a statement is built -- a proxy whose
 # table name is whatever the caller sent is a proxy that can read pg_shadow.
+#
+# NARROWED 2026-12-05, at the owner's decision: "GitHub must not read users' personal data."
+# This key lives in GitHub Actions (whose logs are public) and on the owner's laptop, and until
+# now it reached every table the app has -- accounts, résumés, applications, the learned-answer
+# bank, sign-in codes, match scores. It now reaches only what the scraper and its corpus
+# scripts were MEASURED to call (every db function reachable from every workflow step was
+# traced; docs/PRIVACY_BOUNDARY_2026-12-05.md has the table). The per-user work those steps used
+# to do runs inside the web app now: bgscore.py scores, prunes and rolls up on the server.
+#
+# PERSONAL_TABLES is spelled out rather than implied by absence so a test can assert the
+# boundary in both directions, and so nobody "fixes" a 403 by adding one of them back: a 403 on
+# one of these from Actions or the laptop is the boundary working, not a missing entry. Do the
+# work on the server, or over SSH.
+PERSONAL_TABLES = frozenset({
+    "users", "profiles", "resumes", "resume_files", "applications", "user_jobs",
+    "user_scores", "learned_answers", "auth_codes", "events", "events_daily",
+    "tailored_cache", "admin_audit",
+    # Who asked for an employer (added_by is a username), and the Resume Brain's company
+    # research cache. Not needed by any scrape step, so not reachable.
+    "wishlist", "brain_companies",
+})
 ALLOWED_TABLES = {
-    "jobs", "users", "profiles", "user_jobs", "applications", "resumes", "boards",
-    "blocked_companies", "brain_companies", "learned_answers", "scrape_status",
-    "admin_audit", "events", "events_daily", "tailored_cache",
-    # The stored per-(user, job) match score. Dense -- users x jobs -- so it is the one table
-    # here a caller might legitimately read 47,845 rows out of in a single request.
-    "user_scores",
-    # Listed for completeness so an admin probe can COUNT it. Nothing should ever route a
-    # base64 PDF through this transport: /api/db is an ordinary Flask route, so the real cap
-    # is MAX_CONTENT_LENGTH (6 MB), not MAX_BODY below, and it is untested above a few KB.
-    "resume_files",
+    "jobs", "boards", "blocked_companies", "scrape_status",
     # Employer-level facts, and the version stamp the row cache keys on. See
     # MIGRATION_companies.sql. Listing them here is not optional and the failure is
     # asymmetric: the cPanel app talks to Postgres directly and works without it, so a run
@@ -69,11 +83,6 @@ ALLOWED_TABLES = {
     "companies", "data_versions",
     # The description, split out of jobs. Same reasoning as the two above.
     "job_descriptions", "job_facts", "job_terms", "job_categories",
-    # Employers someone asked for that we could NOT read a board from. See
-    # MIGRATION_wishlist.sql. Listed for the same asymmetric reason as companies above:
-    # the cPanel app reaches Postgres directly and would work without this line, so a
-    # missing entry only ever shows up off-box, as a 403 that reads like an auth failure.
-    "wishlist",
     # The daily aggregator sweep's sidecar ledger (db.FINDINGS_SQL). Same asymmetric
     # reason as the three entries above, and it already bit: the sweep runs in Actions
     # and from a laptop, which reach Postgres ONLY through here, so without this line
@@ -81,13 +90,11 @@ ALLOWED_TABLES = {
     # auth failure -- while the on-box app would have written it fine. Nothing in the
     # feed path reads it; see scripts/jobspy_sweep.py.
     "jobspy_findings",
-    # One-time sign-up / reset codes (MIGRATION_auth.sql). Only the web app writes these, and it
-    # reaches Postgres directly -- listed so a laptop session running the app against the proxy
-    # can sign someone up, rather than 403ing in a way that looks like a bad code.
-    "auth_codes",
 }
-# Stored procedures the admin panels call. Named individually for the same reason as the tables.
-ALLOWED_RPC = {"db_stats", "ev_usage"}
+assert not (ALLOWED_TABLES & PERSONAL_TABLES), "a personal table is on the proxy allowlist"
+# Stored procedures. The two that exist (db_stats, ev_usage) serve the ADMIN panels, which run on
+# the box against Postgres directly; ev_usage is per-account usage. No scrape step calls either.
+ALLOWED_RPC = set()
 
 MAX_SKEW = 300          # seconds a signed request stays valid; bounds replay
 MAX_BODY = 16 * 1024 * 1024

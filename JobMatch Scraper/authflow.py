@@ -469,8 +469,8 @@ def derive_username(email, is_taken, reserved=()):
 
     CASE-INSENSITIVELY unique, and that is a security property rather than tidiness: is_admin()
     compares lowercased names against ADMIN_USERS, while the users primary key is
-    case-SENSITIVE. A self-service account named "kunal08singh" beside an admin named
-    "Kunal08singh" would be a different row and the same admin. `is_taken` must therefore
+    case-SENSITIVE. A self-service account named "pat" beside an admin named
+    "Pat" would be a different row and the same admin. `is_taken` must therefore
     answer case-insensitively, and every reserved name is compared lowercased.
     """
     local = (email or "").split("@", 1)[0].split("+", 1)[0].lower()

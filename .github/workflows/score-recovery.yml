@@ -44,19 +44,14 @@ jobs:
       - name: Install dependencies
         timeout-minutes: 6
         run: pip install -r requirements.txt
-      - name: Prepare resume and confirm database
+      # No résumé on this runner (owner's decision 2026-12-05: GitHub reads public job data
+      # only). score_jobs re-analyses postings and never writes a match score without a
+      # résumé; every per-user score is computed on the server, started by the warm below.
+      - name: Confirm the database
         timeout-minutes: 2
-        env:
-          RESUME_TXT: ${{ secrets.RESUME_TXT }}
         run: |
           python - <<'PY'
-          import os
-          from pathlib import Path
           import db
-          resume = os.environ.get("RESUME_TXT", "")
-          if not resume.strip():
-              raise SystemExit("RESUME_TXT is empty; refusing to write zero scores")
-          Path("resume.txt").write_text(resume, encoding="utf-8")
           print("backend:", db.backend_name())
           if not db.load_jobs(include_jd=False, cols="url"):
               raise SystemExit("Live corpus is empty; refusing to continue")
@@ -68,7 +63,7 @@ jobs:
           key: jd-corpus-${{ github.run_id }}
           restore-keys: |
             jd-corpus-
-      - name: Recover job analysis and scores
+      - name: Recover job analysis
         timeout-minutes: 26
         env:
           SCORE_RUN_BUDGET_MIN: "22"
@@ -86,10 +81,6 @@ jobs:
         with:
           path: JobMatch Scraper/jd_cache.json.gz
           key: jd-corpus-${{ github.run_id }}
-      - name: Refill per-user match scores
-        if: "!cancelled()"
-        timeout-minutes: 8
-        run: python -m scraper.score_users --budget-min 6
       - name: Warm the app
         if: "!cancelled()"
         timeout-minutes: 6

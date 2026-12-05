@@ -109,15 +109,15 @@ function wireListbox(w, btn, options, nested) {
 
 const PROFILE = {
   fields: {
-    first_name: "Kunal", last_name: "Hada", full_name: "Kunal Hada",
-    email: "hada.k@northeastern.edu", phone: "+1 617 555 0134",
+    first_name: "Ada", last_name: "Lovelace", full_name: "Ada Lovelace",
+    email: "ada@example.com", phone: "+1 617 555 0134",
     address: {
       line1: "12 Fenway", city: "Boston", state: "Massachusetts",
       postal: "02115", country: "United States of America"
     },
     work_auth: { authorized: true, requires_sponsorship: true },
     eeo: { gender: "Male", veteran: "I am not a veteran", disability: "No" },
-    links: { linkedin: "https://linkedin.com/in/kunal" },
+    links: { linkedin: "https://linkedin.com/in/adalovelace" },
     comp: { desired_salary: "120000" },
     how_did_you_hear: "LinkedIn"
   },
@@ -186,9 +186,9 @@ async function main() {
   const res = await w.jmFillApplication(PROFILE);
   eq(res.ats, "workday", "workday adapter selected");
   eq(res.found, true, "form found");
-  eq(D.getElementById("f").value, "Kunal", "first name");
-  eq(D.getElementById("l").value, "Hada", "last name");
-  eq(D.getElementById("e").value, "hada.k@northeastern.edu", "email");
+  eq(D.getElementById("f").value, "Ada", "first name");
+  eq(D.getElementById("l").value, "Lovelace", "last name");
+  eq(D.getElementById("e").value, "ada@example.com", "email");
   eq(D.getElementById("p").value, "+1 617 555 0134", "phone");
   eq(D.getElementById("c").value, "Boston", "city (label recovered from data-automation-id)");
   eq(D.getElementById("z").value, "02115", "postal code");
@@ -235,9 +235,9 @@ async function main() {
   `);
   const ores = await o.jmFillApplication(PROFILE);
   eq(ores.ats, "oracle", "oracle adapter selected");
-  eq(o.document.getElementById("ofn").value, "Kunal", "first name inside oj-input-text");
-  eq(o.document.getElementById("oln").value, "Hada", "last name");
-  eq(o.document.getElementById("oem").value, "hada.k@northeastern.edu", "email");
+  eq(o.document.getElementById("ofn").value, "Ada", "first name inside oj-input-text");
+  eq(o.document.getElementById("oln").value, "Lovelace", "last name");
+  eq(o.document.getElementById("oem").value, "ada@example.com", "email");
   eq(o.document.getElementById("oph").value, "+1 617 555 0134", "phone");
   eq(o.document.getElementById("ocity").value, "Boston", "city");
 
@@ -257,9 +257,9 @@ async function main() {
   `);
   const cres = await c.jmFillApplication(PROFILE);
   eq(cres.ats, "icims", "icims adapter selected");
-  eq(c.document.getElementById("firstname").value, "Kunal", "first name");
-  eq(c.document.getElementById("lastname").value, "Hada", "last name");
-  eq(c.document.getElementById("email").value, "hada.k@northeastern.edu", "email");
+  eq(c.document.getElementById("firstname").value, "Ada", "first name");
+  eq(c.document.getElementById("lastname").value, "Lovelace", "last name");
+  eq(c.document.getElementById("email").value, "ada@example.com", "email");
   eq(c.document.getElementById("phone").value, "+1 617 555 0134", "phone");
   eq(c.document.getElementById("ct").value, "Boston", "city");
   eq(c.document.getElementById("ad").value, "12 Fenway", "address line 1");
@@ -278,7 +278,7 @@ async function main() {
   `);
   const gres = await g.jmFillApplication(PROFILE);
   eq(gres.ats, "greenhouse", "greenhouse not shadowed by the new adapters");
-  eq(g.document.getElementById("first_name").value, "Kunal", "greenhouse first name");
+  eq(g.document.getElementById("first_name").value, "Ada", "greenhouse first name");
   eq(gres.wizard, null, "a single-page form reports no wizard, so the overlay watcher stays disarmed");
 
   // ------------------------------------------------- 7. answer bank round-trip on Workday dropdowns
@@ -353,9 +353,9 @@ async function main() {
   eq(sf.document.querySelectorAll("input").length, 0, "light DOM really does contain zero inputs");
   const sres = await sf.jmFillApplication(PROFILE);
   eq(sres.ats, "salesforce", "salesforce adapter selected");
-  eq(sf.__f.first.value, "Kunal", "first name (by placeholder)");
-  eq(sf.__f.last.value, "Hada", "last name (by placeholder)");
-  eq(sf.__f.email.value, "hada.k@northeastern.edu", "email");
+  eq(sf.__f.first.value, "Ada", "first name (by placeholder)");
+  eq(sf.__f.last.value, "Lovelace", "last name (by placeholder)");
+  eq(sf.__f.email.value, "ada@example.com", "email");
   eq(sf.__f.phone.value, "+1 617 555 0134", "phone");
   eq(sf.__f.street.value, "12 Fenway", 'address (host data-id="street1")');
   eq(sf.__f.city.value, "Boston", 'city (host data-id="city")');

@@ -45,9 +45,10 @@ name: Scrape jobs
 # HEAVY vs LIGHT, because eight identical runs would mean eight digest emails a day. The
 # gate step below gives HEAVY to the FIRST run of each Eastern day and to every manual
 # dispatch; the other seven are light. Heavy is unchanged from what the single daily run did:
-# JobSpy, the full-corpus re-score, verify_dates, close_dead_jds, the facts rebuild and the
-# ONE digest email. Light is sweep + new-only scoring + score_users — the same work
-# bin/cron_scrape.sh does on the box.
+# JobSpy, the full-corpus re-analysis, verify_dates, close_dead_jds and the facts rebuild (the
+# digest email and the analytics rollup left this file on 2026-12-05). Light is sweep +
+# new-only analysis. EVERY run ends with /warm, which starts the per-user work on the server:
+# since 2026-12-05 this workflow touches public job data only (docs/PRIVACY_BOUNDARY_2026-12-05.md).
 #
 # (Scoring is NOT part of that split — it runs on every pass, because an unscored job is
 # invisible to the match filter. The light runs just score in cheap new-only mode.)
@@ -346,29 +347,16 @@ jobs:
       # This is one HTTP round trip and it answers the only question that matters first: is this
       # run pointed at the database the app actually reads? DB_REQUIRE=proxy above makes db.py
       # raise rather than fall back, so this step is where that surfaces.
-      # resume.txt IS NOT IN THE REPOSITORY ANY MORE. It was removed from the tree and purged
-      # from history on 2026-09-19, when this repo went public: it is a real resume carrying a
-      # real name, phone number and email, and a public repo makes those permanently
-      # searchable. The scrape needs its TEXT, not a tracked file, so it arrives as a secret
-      # and is written here. The deploy zip and the cPanel box keep their own local copy.
-      #
-      # THIS STEP FAILS THE RUN WHEN THE SECRET IS EMPTY, deliberately and loudly, because
-      # score_jobs does the opposite: "No resume.txt found — scores would all be 0. Aborting."
-      # (score_jobs.py:1889) and then EXITS 0. A run with no resume therefore reports SUCCESS
-      # while scoring nothing at all — the whole intake lands with a NULL match_score and is
-      # invisible to the feed's filter. An unset secret has to break the build, not the feed.
-      - name: Materialise resume.txt from the RESUME_TXT secret
-        if: steps.gate.outputs.run == 'yes'
-        timeout-minutes: 2
-        env:
-          RESUME_TXT: ${{ secrets.RESUME_TXT }}
-        run: |
-          if [ -z "$RESUME_TXT" ]; then
-            echo "::error::RESUME_TXT secret is unset or empty. Scoring would silently write zeros, so this run is refusing to continue. Set it under Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-          printf '%s' "$RESUME_TXT" > resume.txt
-          echo "resume.txt written: $(wc -c < resume.txt) bytes, $(wc -l < resume.txt) lines."
+      # NO RÉSUMÉ ON THIS RUNNER, and nothing here may read one (owner's decision, 2026-12-05:
+      # "GitHub must not read users' personal data"). There used to be a step here that wrote
+      # the owner's résumé out of a RESUME_TXT secret, for two consumers: score_jobs scored every
+      # job against it into jobs.match_score, and the scraper derived extra title phrases from
+      # it and printed them in this public log. score_jobs now does the résumé-INDEPENDENT half
+      # only and never writes match_score without a résumé (its own guard; there is nothing to
+      # write zeros with), and the phrases come from the public SKILL_TO_TERMS table
+      # (scraper.extra_role_terms). Every per-user score is computed on the server by bgscore.py.
+      # scripts/test_workflows_privacy.py fails the build if RESUME_TXT, score_users or the
+      # digest comes back to any workflow.
 
       # THE HOST'S FIREWALL SOMETIMES CHALLENGES THIS RUNNER, and that is not a LiteSpeed blip.
       # The box runs Imunify360, which greylists datacenter IPs; a greylisted runner gets a
@@ -505,7 +493,13 @@ jobs:
           # on the way in; PRUNE_DAYS removes ones already stored. Both are stated here rather
           # than left to the code defaults so the policy is visible in the run log.
           MAX_AGE_DAYS: "30"
-          PRUNE_DAYS: "30"
+          # 0: THE PRUNE RUNS ON THE SERVER NOW. It must never delete a job somebody saved or
+          # applied to, and knowing which those are means reading user_jobs -- which this runner
+          # may no longer do (dbproxy.PERSONAL_TABLES). bgscore.py runs the same db.prune_old_jobs
+          # with the same 30-day window from /warm, once a day. Were this left at 30 it would
+          # still be safe -- db.all_flagged_urls RAISES on the 403 and the prune is skipped -- but
+          # it would spend a corpus read every run to find that out.
+          PRUNE_DAYS: "0"
           # AUTO-DISCOVERY. Probe this many not-yet-scraped employers from migratemate.co's
           # public sponsor directory each run and save any with a readable ATS board, so the
           # board list keeps growing without a code change. ~0.7 companies/sec, so 60 costs
@@ -802,30 +796,11 @@ jobs:
       # fine. It must never be the reason the digest below doesn't send. !cancelled() for the
       # reason on Score jobs above: a backfill of rows that already exist does not become
       # pointless because the sweep that ran before it overran its cap.
-      # REFILLING user_scores, which this workflow never did. The stored per-(user,job) score
-      # table is written by scraper.score_users, and until 2026-09-19 that ran ONLY from the
-      # box's weekday cron — acceptable when Actions scraped once a weekday, wrong at eight
-      # runs a day across seven days.
-      #
-      # The coupling lives in the writer: score_jobs DELETES a job's user_scores rows whenever
-      # it rewrites that job's jd_terms ("Stored user scores dropped for N re-analysed job(s)"),
-      # so every pass above, heavy or light, leaves a hole. Unfilled, web.user_scores falls back
-      # to computing those rows per user per request, which is the slow path the table exists to
-      # avoid. Measured 2026-09-19: 235 re-analysed jobs -> 1,452 rows refilled across 6
-      # accounts in 2m27s. Cheap enough to run every time.
-      #
-      # continue-on-error: a missed refill degrades to the pre-table behaviour rather than
-      # breaking the feed, so it must never fail a run that scraped and scored correctly.
-      - name: Refill stored per-user match scores
-        if: steps.gate.outputs.run == 'yes' && !cancelled()
-        timeout-minutes: 10
-        continue-on-error: true
-        env:
-          EV_OFF: "1"
-        # --budget-min 6 is the value bin/cron_scrape.sh uses. An account that cannot finish
-        # inside it resumes on the next run instead of blocking the pipeline: score_users writes
-        # as it goes and picks up where it stopped, which is what makes a cap safe here.
-        run: python -m scraper.score_users --budget-min 6
+      # NO PER-USER SCORING HERE ANY MORE. A step here ran scraper.score_users, which read every
+      # account and every résumé through the proxy and wrote user_scores -- 2m27s for 1,452 rows,
+      # almost all of it transfer. Since 2026-12-05 the server does it: the /warm call at the end
+      # of this job starts bgscore.py inside the web app, which refills every account in small
+      # slices (and drops the stored rows of re-analysed jobs, which score_jobs used to do).
 
       - name: Verify posting dates (budgeted)
         if: >-
@@ -850,25 +825,10 @@ jobs:
       # stumble in scoring or date-verification should not silently cost the user their
       # email. The scrape's own outcome is then checked explicitly: the digest describes
       # THIS run's new jobs, so if the sweep didn't finish there is nothing honest to send.
-      # Rolls analytics events into daily counts and prunes raw rows past 90 days (and stale
-      # tailored_cache entries while it's there). Once a weekday is plenty — the rollup
-      # recomputes the last few days and REPLACES those rows, so a skipped run self-heals and a
-      # double run cannot double-count.
-      #
-      # continue-on-error and a tight timeout on purpose: this is housekeeping, and it must
-      # never be the reason the digest below doesn't send. It also no-ops cleanly when the
-      # events table hasn't been created yet. !cancelled() as on Score jobs above — rolling up
-      # yesterday's events has no dependency on today's sweep finishing.
-      - name: Roll up + prune analytics events
-        if: >-
-          steps.gate.outputs.run == 'yes' && steps.gate.outputs.heavy == 'yes'
-          && !cancelled()
-        timeout-minutes: 4
-        continue-on-error: true
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-        run: python scripts/ev_maintain.py --apply
+      # THE ANALYTICS ROLLUP MOVED TO THE SERVER (2026-12-05). It read the raw events table --
+      # one row per page view, keyed by username -- and pruned tailored_cache, neither of which
+      # this runner may touch now. bgscore.py runs the same ev_maintain.maintain() once a day
+      # from /warm.
 
       # The map behind the feed card's "Posted Nx" badge. Derived from the corpus rather than
       # scraped, so it has to run AFTER the sweep — and it is cheap: one description-free select
@@ -894,21 +854,10 @@ jobs:
         continue-on-error: true
         run: python -m scraper.reposts --write --top 0
 
-      - name: Email the digest (once a day / on manual run)
-        if: >-
-          steps.gate.outputs.run == 'yes' && steps.gate.outputs.heavy == 'yes'
-          && steps.scrape.outcome == 'success' && !cancelled()
-        timeout-minutes: 6
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_PASS: ${{ secrets.SMTP_PASS }}
-          ALERT_TO: ${{ secrets.ALERT_TO }}
-          ALERT_MIN_SCORE: ${{ secrets.ALERT_MIN_SCORE }}
-        run: python -m scraper.notify
+      # THE EMAIL DIGEST IS OFF, and it may only come back on the server. It read every
+      # account, profile and résumé (scraper.notify: db.list_users, get_profile, profile_text)
+      # and had sent nothing for months -- this repository has no SMTP secrets. To turn it on,
+      # run `python -m scraper.notify` on the box, where the database is local.
 
       # ---- THE TWO PASSES THAT WERE CORRECT AND UNSCHEDULED ---------------------------
       #
@@ -988,6 +937,12 @@ jobs:
       # score file is invalidated. Measured that day, warming a 71,425-row corpus cost 48.7 s
       # (base_rows 22.4 s, user score files 24.4 s). That is what a visitor pays if this is
       # skipped, so do not let it regress to a no-op.
+      #
+      # IT ALSO STARTS THE SERVER'S PER-USER WORK (2026-12-05), and that is now the ONLY thing
+      # that keeps match scores current after a scrape: /warm hands the refill to bgscore.py in
+      # the web worker and returns at once, so the per-user half no longer runs inside this
+      # request. The JSON it prints carries counts only -- never a username or an email -- and
+      # scripts/test_workflows_privacy.py holds the route to that.
       - name: Warm the app's caches (closes the post-scrape rebuild window)
         if: steps.gate.outputs.run == 'yes' && !cancelled()
         timeout-minutes: 6

@@ -36,7 +36,7 @@ import core
 import scraper
 from scraper.probe_everify_xlsx import read_xlsx, _size_lower, NONTARGET
 
-DEFAULT_CSV = r"C:\Users\k.signhhada\Downloads\Employer List_data.csv"
+DEFAULT_CSV = os.path.join(os.path.expanduser("~"), "Downloads", "Employer List_data.csv")
 REPORT_CSV = "everify_categorised.csv"
 REPORT_MD = "everify_insights.md"
 

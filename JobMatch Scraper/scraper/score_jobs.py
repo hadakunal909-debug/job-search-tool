@@ -1436,28 +1436,17 @@ def _persist_derived(row_loc, row_jd, current_rows=None, jdmeta=None, idf=None,
     payload, jd_payload = [], []
     # URLs whose ANALYSIS changed in this batch, which is not the same set as jd_payload: a row
     # is in that for any JD-derived column, and a moved exp_max_years does not change anybody's
-    # match score. The stored per-user scores in db.user_scores ARE derived from jd_terms, so
-    # exactly these rows are the ones whose stored number is now about an analysis that no
-    # longer exists. Deleting rather than recomputing is deliberate -- this process has no
-    # business loading every user's resume, and web.user_scores already treats a missing row as
-    # "compute it", so the reader degrades to the behaviour it had before the table existed.
+    # match score. Counted, and nothing more. This pass used to DELETE these rows' stored
+    # per-user scores (db.clear_scores_for_urls), which meant a process on GitHub Actions
+    # writing to user_scores. Since 2026-12-05 the proxy refuses every personal table, and the
+    # web app does the invalidation itself: bgscore.py fingerprints every job's jd_terms, so a
+    # rewritten analysis is a changed job there and its stored scores are cleared and redone.
     jd_dirty = []
     stats = {"state": 0, "remote": 0, "salary": 0, "exp": 0, "spon": 0, "terms": 0}
     jd_write = {"sent": 0, "lost": 0, "hint": True, "stale": 0}
 
     def _invalidate():
-        if not jd_dirty:
-            return
-        try:
-            cleared = db.clear_scores_for_urls(jd_dirty)
-            if strict and db.has_remote_db() and cleared < len(jd_dirty):
-                raise RuntimeError("user-score invalidation incomplete: %d of %d URLs"
-                                   % (cleared, len(jd_dirty)))
-            jd_write["stale"] += cleared
-        except Exception as e:
-            if strict:
-                raise
-            print("  (stored user scores not cleared: %s)" % str(e)[:80])
+        jd_write["stale"] += len(jd_dirty)
 
     def _flush_jd(force=False):
         """Bank the JD columns built so far, then forget them. A batch is what a kill costs.
@@ -1588,11 +1577,11 @@ def _persist_derived(row_loc, row_jd, current_rows=None, jdmeta=None, idf=None,
         print("JD fields: updated %d job(s) — %s." % (jd_write["sent"], jd_summary))
     else:
         print("JD fields already current (%s)." % jd_summary)
-    # Said out loud because it is the number that explains the next feed render: these users'
-    # cards fall back to "Not scored" until scripts/score_users.py fills them in again.
+    # Said out loud because it is the number that explains the next feed render: the web app
+    # rescores these jobs for every account (bgscore.py) after the /warm call that follows.
     if jd_write["stale"]:
-        print("Stored user scores dropped for %d re-analysed job(s) — run "
-              "scripts/score_users.py to refill." % jd_write["stale"])
+        print("Analysis rewritten for %d job(s); the web app rescores them for each account."
+              % jd_write["stale"])
 
 
 def _send_derived(payload, label, summary=None, keys=None, hint=True, strict=False):
@@ -2141,9 +2130,19 @@ def main():
     if full and new_only:                         # --full is the explicit "redo everything"
         new_only = False                          # so it wins over the cheap mode
     resume = open("resume.txt", encoding="utf-8").read() if os.path.exists("resume.txt") else ""
-    if not resume:
-        print("No resume.txt found — scores would all be 0. Aborting.")
-        return
+    # NO RÉSUMÉ MEANS ANALYSIS ONLY, NEVER A ZERO SCORE. This used to abort here, because
+    # scoring against an empty résumé writes match_score 0 onto every row it touches -- a
+    # silent, corpus-wide wipe that looks like a run that worked. The guard stays: without a
+    # résumé not one match_score is written. What changed is that the run no longer stops,
+    # because since 2026-12-05 GitHub Actions has no résumé at all (the RESUME_TXT secret is
+    # gone; see docs/PRIVACY_BOUNDARY_2026-12-05.md) and the job ANALYSIS -- jd_terms, the
+    # experience, pay and sponsorship readings -- is public-posting work that still has to run.
+    # Every per-user score is computed by the web app (bgscore.py). On the cPanel box, where a
+    # resume.txt can exist, this still writes the baseline exactly as before.
+    analysis_only = not resume.strip()
+    if analysis_only:
+        print("No resume.txt: analysis-only run. Every job is analysed; no match_score is "
+              "written (per-user scores are computed by the web app).")
 
     # Progress bar: mark the SCORING phase (the scraper already set 'scraping'/'saving').
     import datetime as _dtm
@@ -2557,6 +2556,19 @@ def main():
     # edits since last run); new-only does just what this run pulled.
     # A stored score of NULL means no run has ever scored this row -- see _new_only_targets.
     unscored = {r["url"] for r in rows if r.get("url") and r.get("match_score") is None}
+    # ANALYSIS-ONLY RUNS CANNOT USE THAT SIGNAL: they write no match_score, so every job scraped
+    # from now on would sit at NULL and be re-analysed on every run for ever. Their queue is
+    # résumé-independent instead -- the rows whose stored description is not the one their
+    # readings were taken from (jd_fp distinct from facts_fp). update_jds stamps jd_fp with
+    # every description it writes, so a new description, a repaired one and an extension fill
+    # all land here, which is everything requeue_analysis's cleared match_score stood for.
+    # The `stranded` rows below (a description, no terms) are added as before.
+    if analysis_only:
+        try:
+            unscored = db.urls_stale_analysis() & all_urls
+        except Exception as e:
+            print("  (stale-analysis queue unavailable: %s)" % str(e)[:90])
+            unscored = set()
     # ...PLUS the rows a past run scored BEFORE they had a description.
     #
     # "match_score is NULL" was the whole backlog, and it has a hole a row never comes back out
@@ -2765,7 +2777,8 @@ def main():
                 {u: row_jd[u] for u in batch},
                 current_rows=[rows_by_url[u] for u in batch if u in rows_by_url],
                 jdmeta={u: jdmeta[u] for u in batch}, idf=idf, strict=True)
-            db.update_scores(scores)
+            if not analysis_only:        # the guard: no résumé, no match_score, ever
+                db.update_scores(scores)
             banked.update(scores)
         except Exception as e:
             # Stop accumulating work on a failed database. Retry this bounded batch once
@@ -2806,7 +2819,11 @@ def main():
         # keys off the same `thin` flag) instead of a misleading number.
         # Only the percentage is stored here; score_pct preserves the exact number
         # without constructing and sorting keyword lists that this pipeline discards.
-        scores[u] = 0 if m["analyzed"].get("thin") else core.score_pct(resume_low, m["analyzed"])
+        if analysis_only:
+            scores[u] = None          # a progress marker; _bank never writes it
+        else:
+            scores[u] = (0 if m["analyzed"].get("thin")
+                         else core.score_pct(resume_low, m["analyzed"]))
         last_key = _skey(u)
         if len(scores) >= ANALYZE_CHUNK:
             if not _bank():
@@ -2881,7 +2898,7 @@ def main():
     # so a run that scored NOTHING died with UnboundLocalError on its own summary line — after
     # every JD and score it did produce had already been written. Reachable in production any
     # time a scrape adds no new jobs; found by test_new_only_does_no_thin_probing.
-    vals = list(scores.values()) if scores else []
+    vals = [v for v in scores.values() if v is not None] if scores else []
     where = db.backend_name()
 
     # ONE LINE that answers "how many jobs can actually be READ", which is not the same question
@@ -2903,6 +2920,9 @@ def main():
         print("Done. Scored %d jobs (avg %d%%, max %d%%), %d new JD(s), %d date(s) -> %s.%s"
               % (len(vals), sum(vals) // len(vals), max(vals),
                  len(fetched), len(dates), where, _partial))
+    elif analysis_only and scores:
+        print("Done. Analysed %d jobs (analysis only, no match_score written), %d new JD(s), "
+              "%d date(s) -> %s.%s" % (len(scores), len(fetched), len(dates), where, _partial))
     else:
         print("Done. Nothing to score, %d new JD(s), %d date(s) -> %s.%s"
               % (len(fetched), len(dates), where, _partial))

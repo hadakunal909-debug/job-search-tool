@@ -274,7 +274,10 @@ def test_resume_files_are_registered_everywhere_they_must_be():
     un-cleaned orphan on account deletion until it is listed in each of these."""
     import dbproxy
     import web
-    assert "resume_files" in dbproxy.ALLOWED_TABLES
+    # NOT on the proxy since 2026-12-05: a résumé file is personal data, and the proxy's only
+    # other client is GitHub Actions. The box reads it over PG_DSN.
+    assert "resume_files" not in dbproxy.ALLOWED_TABLES
+    assert "resume_files" in dbproxy.PERSONAL_TABLES
     assert "resume_files" in web._COUNTED_TABLES
     assert "resume_files" in web._USER_SCOPED_TABLES
     # Children before parents: resume_files has an FK to resumes, so it must be deleted first.
@@ -309,6 +312,74 @@ def test_resume_file_listings_never_carry_the_payload():
     every row on nearly every request. A blob that can ride along, will."""
     assert "b64" in db.RESUME_FILE_FIELDS
     assert "b64" not in db.RESUME_FILE_META
+
+
+class _Resp(object):
+    def __init__(self, rows=None, status=200):
+        self._rows, self.status_code = rows, status
+        self.text = ""
+
+    def json(self):
+        return self._rows
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError("HTTP %s" % self.status_code)
+
+
+class _RemoteTable(object):
+    """The two calls the remote save path makes, against one in-memory table keyed on id:
+    a GET filtered on id, and an upsert ON CONFLICT (id) that replaces every column sent --
+    username included, which is what made a foreign id an ownership transfer."""
+
+    def __init__(self, rows):
+        self.rows = {r["id"]: dict(r) for r in rows}
+
+    def get(self, _url, headers=None, params=None, timeout=None):
+        rid = (params or {}).get("id", "")[3:]
+        row = self.rows.get(rid)
+        return _Resp([{"username": row["username"]}] if row else [])
+
+    def post(self, _url, headers=None, params=None, data=None, timeout=None):
+        import json as _json
+        rec = _json.loads(data)
+        self.rows[rec["id"]] = dict(self.rows.get(rec["id"], {}), **rec)
+        return _Resp(None, 201)
+
+
+def _remote(rows):
+    table = _RemoteTable(rows)
+    saved = (db.has_remote_db, db._http)
+    db.has_remote_db, db._http = (lambda: True), table
+    return table, (lambda: setattr(db, "has_remote_db", saved[0]) or setattr(db, "_http", saved[1]))
+
+
+def test_a_foreign_id_cannot_overwrite_or_take_another_accounts_rows():
+    """save_resume / save_application take the id from a form field. With someone else's id,
+    the upsert used to overwrite their row AND reassign it to the caller."""
+    for save, rows in ((db.save_resume, [{"id": "vic1", "username": "victim",
+                                           "name": "Mine", "content": "VICTIM RESUME"}]),
+                       (db.save_application, [{"id": "vic1", "username": "victim",
+                                               "company": "Acme", "notes": "private"}])):
+        table, restore = _remote(rows)
+        try:
+            ok, new_id = save("mallory", {"id": "vic1", "content": "pwned", "company": "Evil",
+                                          "notes": "pwned", "name": "pwned"})
+            victim = table.rows["vic1"]
+            assert ok, (save.__name__, new_id)
+            assert victim["username"] == "victim", (save.__name__, victim)
+            assert "pwned" not in (victim.get("content"), victim.get("notes")), victim
+            assert new_id != "vic1" and table.rows[new_id]["username"] == "mallory", new_id
+            # ...while the owner still updates their own row in place
+            ok, same = save("victim", {"id": "vic1", "content": "v2", "notes": "v2",
+                                       "name": "Mine", "company": "Acme"})
+            assert ok and same == "vic1", (save.__name__, same)
+            assert table.rows["vic1"]["username"] == "victim"
+            # and an id nobody owns yet is a plain insert, kept as given
+            ok, fresh = save("mallory", {"id": "brandnew", "content": "x", "company": "x"})
+            assert ok and fresh == "brandnew" and table.rows["brandnew"]["username"] == "mallory"
+        finally:
+            restore()
 
 
 if __name__ == "__main__":

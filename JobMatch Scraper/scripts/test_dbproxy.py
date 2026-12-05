@@ -124,10 +124,47 @@ for tbl in ("pg_shadow", "pg_catalog.pg_user", "information_schema.tables", "oth
     st, body = call(envelope(table=tbl))
     check("table not on the allowlist: %s" % tbl, st == 403, (st, body))
 
-st, body = call(envelope(table="rpc/db_stats"))
-check("an allowlisted rpc is permitted", st == 200, (st, body))
 st, body = call(envelope(table="rpc/pg_sleep"))
 check("an rpc that is not allowlisted is refused", st == 403, (st, body))
+
+print()
+print("=" * 74)
+print("THE PRIVACY BOUNDARY: personal tables answer 403 (owner's decision, 2026-12-05)")
+print("=" * 74)
+# GitHub must not read users' personal data. The key this endpoint accepts lives in GitHub
+# Actions, whose logs are public, so every table that holds a person's data is refused here --
+# for EVERY method, because a write is as much a reach into an account as a read. Each refusal
+# is checked against a backend that records what reached it: an empty record is the proof.
+for tbl in ("users", "profiles", "resumes", "resume_files", "applications", "user_jobs",
+            "user_scores", "learned_answers", "auth_codes", "events", "events_daily",
+            "tailored_cache", "admin_audit", "wishlist", "brain_companies"):
+    for method, params in (("GET", {"select": "*"}), ("HEAD", {"select": "url"}),
+                           ("POST", {}), ("PATCH", {"username": "eq.x"}),
+                           ("DELETE", {"url": "eq.x"})):
+        be = FakeBackend()
+        st, body = call(envelope(table=tbl, method=method, params=params,
+                                 body=[{"x": 1}] if method in ("POST", "PATCH") else None),
+                        backend=be)
+        if not (st == 403 and not be.calls):
+            check("%s %s is refused and never reaches the database" % (method, tbl), False,
+                  (st, body, be.calls))
+            break
+    else:
+        check("%-16s refused for GET/HEAD/POST/PATCH/DELETE, nothing reached the db" % tbl, True)
+check("PERSONAL_TABLES and ALLOWED_TABLES do not overlap",
+      not (dbproxy.PERSONAL_TABLES & dbproxy.ALLOWED_TABLES))
+for tbl in ("users", "profiles", "resumes", "resume_files", "applications", "user_jobs",
+            "user_scores", "learned_answers", "auth_codes", "events_daily"):
+    check("%s is named in PERSONAL_TABLES" % tbl, tbl in dbproxy.PERSONAL_TABLES)
+for rpc in ("db_stats", "ev_usage"):
+    st, body = call(envelope(table="rpc/%s" % rpc))
+    check("rpc/%s (admin-panel usage data) is refused" % rpc, st == 403, (st, body))
+# ...and the boundary does not refuse the public half: every table a scrape step calls.
+for tbl in ("jobs", "boards", "blocked_companies", "scrape_status", "companies",
+            "data_versions", "job_descriptions", "job_facts", "job_terms", "job_categories",
+            "jobspy_findings"):
+    st, body = call(envelope(table=tbl))
+    check("public job table %s still answers" % tbl, st == 200, (st, body))
 
 st, body = call(envelope(method="TRACE"))
 check("an unsupported method is refused", st == 400, (st, body))

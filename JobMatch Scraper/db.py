@@ -1562,6 +1562,27 @@ def urls_missing_jd_terms():
     return {r["url"] for r in _read_csv() if not (r.get("jd_terms") or "").strip()}
 
 
+def urls_stale_analysis():
+    """Set of job URLs whose stored readings were taken from a DIFFERENT description than the
+    one the row holds now: jd_fp set and distinct from facts_fp (NULL facts_fp included).
+
+    score_jobs' queue when it runs without a résumé (GitHub Actions since 2026-12-05). The
+    résumé run queues on "match_score is NULL", which an analysis-only run never writes, so it
+    needs a signal that does not depend on a score. update_jds stamps jd_fp with every
+    description it writes, so this is every new, repaired or extension-filled description.
+
+    PostgREST cannot compare two columns, so the comparison happens here over a three-column
+    select (~5 MB at 50k rows, urls and two md5s). RAISES on a failed read: an empty set would
+    read as "nothing to analyse" and quietly stall the backlog, so the caller decides.
+    """
+    if has_remote_db():
+        rows = _fetch_all(TABLE, {"select": "url,jd_fp,facts_fp", "jd_fp": "not.is.null"})
+    else:
+        rows = _read_csv()
+    return {r["url"] for r in rows
+            if r.get("url") and r.get("jd_fp") and r.get("jd_fp") != r.get("facts_fp")}
+
+
 def urls_with_jd():
     """Set of job URLs that have a stored JD — for 'has a description?' checks without
     pulling the JD text. Cheap (urls only). Empty set on error.
@@ -1787,12 +1808,17 @@ def delete_all(confirm=""):
 
 def all_flagged_urls():
     """Every job URL any user has liked / applied / hidden — so a prune never deletes a job
-    someone is tracking. Empty set on error / local with no file."""
+    someone is tracking. Empty set when the local file is absent.
+
+    RAISES ON A FAILED READ, and that is the whole safety property. This used to answer an
+    empty set on ANY error, and every caller reads its answer as "nothing to protect" -- so a
+    read that failed was a prune that deleted every saved and applied job it was meant to keep.
+    It was latent until 2026-12-05, when dbproxy stopped serving user_jobs to GitHub Actions:
+    from that day the scrape's prune would have got a 403 here, read it as "nobody tracks
+    anything", and deleted them. A caller that cannot know what is protected must not delete.
+    """
     if has_remote_db():
-        try:
-            return {r["url"] for r in _fetch_all(USERJOBS_TABLE, {"select": "url"}) if r.get("url")}
-        except Exception:
-            return set()
+        return {r["url"] for r in _fetch_all(USERJOBS_TABLE, {"select": "url"}) if r.get("url")}
     out = set()
     for per_user in _load_json(USER_JOBS_FILE).values():
         out.update(u for u, st in (per_user or {}).items() if st)
@@ -1897,6 +1923,8 @@ def prune_old_jobs(days=60, dry_run=False, protect_flagged=True, progress=None, 
         old, _cut = stale_urls(days, long_days=long_days)
         to_delete = list(old)
         if protect_flagged:
+            # RAISES when it cannot read user_jobs (see all_flagged_urls), which lands in the
+            # except below as "prune skipped" -- never as a prune with nothing protected.
             flagged = all_flagged_urls()               # protect liked/applied/hidden
             to_delete = [u for u in to_delete if u not in flagged]
         if to_delete and not dry_run:
@@ -1951,7 +1979,32 @@ def _load_json(path):
     return {}
 
 
+def _personal_files():
+    """The local fallback files that hold a PERSON's data: accounts, sign-in codes, résumés,
+    applications, learned form answers. Resolved at call time because most are defined below."""
+    return frozenset(os.path.basename(f) for f in (
+        USERS_FILE, USER_JOBS_FILE, AUTH_CODES_FILE, AUDIT_FILE, USER_SCORES_FILE,
+        APPLICATIONS_FILE, RESUMES_FILE, RESUME_FILES_FILE, BRAIN_KB_FILE, PROFILES_FILE,
+        TAILORED_CACHE_FILE, LEARNED_FILE))
+
+
+_REFUSED_FILES = set()
+
+
 def _dump_json(path, obj):
+    # With a remote database configured, a person's data is never written to the app's disk.
+    # Several writers fall back to a file when the database errors (save_learned among them),
+    # and on the server that file is one nobody reads back (a remote read wins whenever the
+    # database answers) and nothing deletes: an account deletion or a cleanup run in the
+    # database would never reach it. The write is dropped instead; the database stays the only
+    # copy.
+    name = os.path.basename(path)
+    if has_remote_db() and name in _personal_files():
+        if name not in _REFUSED_FILES:
+            _REFUSED_FILES.add(name)
+            print("db: a database write failed and %s was NOT written to disk instead "
+                  "(personal data stays in the database only)" % name, file=sys.stderr)
+        return
     json.dump(obj, open(path, "w", encoding="utf-8"))
 
 
@@ -2044,10 +2097,13 @@ def get_user(username, cols=None):
 # columns, and drop back to the original pair on a database without the admin columns.
 # Rows from the short select simply lack the keys, so every consumer must use .get().
 #
-# The first rung carries the sign-in identities (MIGRATION_auth.sql). Before that migration it
-# 400s and every reader drops to the second rung, which is exactly what it read before -- so the
-# deploy and the migration can land in either order.
-_USER_COLS = ("username,created_at,disabled_at,token_epoch,email,google_sub",
+# The first rung carries session_epoch (MIGRATION_session_epoch.sql), the second the sign-in
+# identities (MIGRATION_auth.sql). Before either migration its rung 400s and every reader drops to
+# the next one, which is exactly what it read before -- so a deploy and a migration can land in
+# either order. A row from a lower rung simply has no session_epoch key, and web._session_dead
+# reads that as "not migrated: don't check", never as epoch 0.
+_USER_COLS = ("username,created_at,disabled_at,token_epoch,email,google_sub,session_epoch",
+              "username,created_at,disabled_at,token_epoch,email,google_sub",
               "username,created_at,disabled_at,token_epoch", "username,created_at")
 
 
@@ -2068,7 +2124,8 @@ def list_users():
     users = _load_json(USERS_FILE)
     return [{"username": k, "created_at": v.get("created_at", ""),
              "disabled_at": v.get("disabled_at"), "token_epoch": v.get("token_epoch", 0),
-             "email": v.get("email"), "google_sub": v.get("google_sub")}
+             "email": v.get("email"), "google_sub": v.get("google_sub"),
+             "session_epoch": v.get("session_epoch")}
             for k, v in users.items()]
 
 
@@ -2102,7 +2159,40 @@ def set_user_password(username, password_hash, revoke_tokens=True):
         row = get_user(username, "token_epoch")
         if row is not None:
             fields["token_epoch"] = int(row.get("token_epoch") or 0) + 1
+    # ...and EVERY BROWSER SESSION, in the same write. The session cookie is self-contained and
+    # lasts 30 days, so a cookie copied off a laptop kept working after the password it was
+    # issued under had been changed. The caller re-stamps the session it is answering, so the
+    # person who changed the password stays signed in on this device.
+    nxt = _next_session_epoch(username)
+    if nxt is not None:
+        fields["session_epoch"] = nxt
     _patch_user(username, fields)
+    return nxt          # the epoch written (None before the migration), for the re-stamp
+
+
+def _next_session_epoch(username):
+    """session_epoch + 1 for `username`, or None when the column has not been migrated yet (the
+    caller then writes without it: exactly the behaviour before this existed). A failed READ for
+    any other reason raises, for bump_token_epoch's reason: a revoke that silently does not
+    happen is worse than an error the caller shows."""
+    try:
+        row = get_user(username, "session_epoch")
+    except Exception as e:
+        if _column_missing(e, "session_epoch"):
+            return None
+        raise
+    if row is None:
+        raise RuntimeError("no such user %r: refusing to reset session_epoch" % username)
+    return int(row.get("session_epoch") or 0) + 1
+
+
+def bump_session_epoch(username):
+    """End every browser session `username` has, except the ones the caller re-stamps. Returns
+    the new epoch, or None when the column has not been migrated yet (nothing was changed)."""
+    nxt = _next_session_epoch(username)
+    if nxt is not None:
+        _patch_user(username, {"session_epoch": nxt})
+    return nxt
 
 
 def set_user_resume(username, resume):
@@ -2676,7 +2766,10 @@ def save_user_scores(username, fp, scores, chunk=500, progress=None):
     items = [(u, int(s)) for u, s in scores.items() if u]
     if not has_remote_db():
         store = _load_json(USER_SCORES_FILE)
-        store.setdefault(username, {})[fp] = {u: s for u, s in items}
+        # MERGED, like the remote upsert (merge-duplicates on username,url). This used to
+        # REPLACE the account's map, which only ever looked right because the one writer sent
+        # every job at once; bgscore writes just the rows that changed.
+        store.setdefault(username, {}).setdefault(fp, {}).update({u: s for u, s in items})
         _dump_json(USER_SCORES_FILE, store)
         return len(items)
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -2766,6 +2859,55 @@ def clear_scores_for_urls(urls, progress=None):
         if progress:
             progress(done, len(urls))
     return done
+
+
+def delete_user_scores(username, keep_fp=None, urls=None):
+    """Delete ONE account's stored scores. Returns how many urls were asked about (remote) or
+    rows removed (local). RAISES on a refused delete, unlike clear_scores_for_urls: the only
+    caller is bgscore.sync_db, which keeps the per-account bound (TOP_N) and must know when a
+    delete did not land so it can try again rather than believe the table is inside it.
+
+        urls=[...]      just these jobs
+        keep_fp="..."   every row scored against a DIFFERENT résumé
+        neither         every row the account has
+    """
+    if not username:
+        return 0
+    urls = [u for u in dict.fromkeys(urls or ()) if u]
+    if not has_remote_db():
+        store = _load_json(USER_SCORES_FILE)
+        by_fp = store.get(username) or {}
+        gone = 0
+        if urls:
+            for _fp, m in by_fp.items():
+                for u in urls:
+                    gone += 1 if m.pop(u, None) is not None else 0
+        elif keep_fp:
+            for fp in [f for f in by_fp if f != keep_fp]:
+                gone += len(by_fp.pop(fp) or {})
+        else:
+            gone = sum(len(m or {}) for m in by_fp.values())
+            by_fp = {}
+        if by_fp:
+            store[username] = by_fp
+        else:
+            store.pop(username, None)
+        _dump_json(USER_SCORES_FILE, store)
+        return gone
+    base = {"username": "eq.%s" % username}
+    if urls:
+        batches = [dict(base, url=_in_list(b)) for b in _url_batches(urls)]
+    elif keep_fp:
+        batches = [dict(base, resume_fp="neq.%s" % keep_fp)]
+    else:
+        batches = [base]
+    for params in batches:
+        resp = _http.delete(_rest(USER_SCORES_TABLE), headers=_headers({"Prefer": "return=minimal"}),
+                            params=params, timeout=60)
+        if resp.status_code >= 400:
+            raise RuntimeError("delete_user_scores %s: %s"
+                               % (resp.status_code, (resp.text or "")[:160]))
+    return len(urls)
 
 
 def user_scores_count():
@@ -3328,12 +3470,40 @@ def list_applications(username):
     return sorted(recs, key=lambda x: x.get("created_at", ""), reverse=True)
 
 
+def _own_or_new_id(table, rid, username):
+    """`rid` when the caller may write row `rid` of `table`, else a fresh id.
+
+    save_application and save_resume upsert ON CONFLICT (id), take the id from a form field,
+    and set username to the CALLER. Against a row another account owns, that conflict clause
+    is an UPDATE of their row with every column replaced, username included: it overwrote
+    their résumé or application and moved the row into the caller's account. The ids are
+    uuid4 hex, so this needed a leaked id, but nothing else stood in the way. A foreign id is
+    swapped for a new one, so the save becomes a new row of the caller's own; an id nobody
+    owns yet is kept (a plain insert), and the caller's own id updates in place as before.
+    Raises if the lookup fails, which the callers turn into a failed save.
+    """
+    import uuid
+    r = _http.get(_rest(table), headers=_headers(),
+                  params={"id": "eq.%s" % rid, "select": "username", "limit": 1}, timeout=30)
+    r.raise_for_status()
+    rows = r.json() or []
+    if rows and rows[0].get("username") != username:
+        return uuid.uuid4().hex
+    return rid
+
+
 def save_application(username, rec):
     """Insert or update one application (PK=id; id/created_at auto-filled). Columns not
-    provided are left unchanged on update. Returns (ok, id_or_error)."""
+    provided are left unchanged on update. Returns (ok, id_or_error). Only the caller's own
+    row can be updated: see _own_or_new_id."""
     import uuid
     rec = dict(rec)
     rec["username"] = username
+    if rec.get("id") and has_remote_db():
+        try:
+            rec["id"] = _own_or_new_id(APPLICATIONS_TABLE, rec["id"], username)
+        except Exception as e:
+            return False, "save_application ownership check: %s" % str(e)[:200]
     if not rec.get("id"):
         rec["id"] = uuid.uuid4().hex
     if not rec.get("created_at"):
@@ -3407,10 +3577,16 @@ def list_resumes(username):
 
 
 def save_resume(username, rec):
-    """Insert/update a named résumé version (PK=id). Returns (ok, id_or_error)."""
+    """Insert/update a named résumé version (PK=id). Returns (ok, id_or_error). Only the
+    caller's own row can be updated: see _own_or_new_id."""
     import uuid
     rec = dict(rec)
     rec["username"] = username
+    if rec.get("id") and has_remote_db():
+        try:
+            rec["id"] = _own_or_new_id(RESUMES_TABLE, rec["id"], username)
+        except Exception as e:
+            return False, "save_resume ownership check: %s" % str(e)[:200]
     if not rec.get("id"):
         rec["id"] = uuid.uuid4().hex
     if not rec.get("created_at"):
@@ -4068,17 +4244,61 @@ def get_learned(username):
     return (data.get(username) or {}) if isinstance(data, dict) else {}
 
 
+# Labels whose answers must never enter the learned bank, whatever the client sends. The
+# extension's autocapture.js has its own SENSITIVE regex, but this table is written by a public
+# POST route, by more than one extension version, and from a capture of an arbitrary page, so
+# the server keeps the last word. A superset of the client's list, plus the payment and
+# one-time-code fields it missed. Deliberately NOT bare "expir" or "license": "EAD expiration
+# date" and "Do you have a driver's license?" are exactly the answers this bank is for, and
+# "MM/YY" ends on a word boundary so a "Start date (MM/YYYY)" answer is kept: measured against
+# the live bank, the unbounded form refused three start-date answers.
+_SENSITIVE_LABEL_RE = re.compile(
+    r"password|passcode|pass code|social security|\bssn\b|\bitin\b|taxpayer|tax id|"
+    r"card number|credit card|debit card|card no\b|cvv|cvc|security code|card.{0,20}expir|"
+    r"\bmm\s*/\s*yy\b|routing|account number|bank account|\biban\b|sort code|"
+    r"date of birth|\bdob\b|birth ?date|verification code|one[- ]time|\botp\b|"
+    r"passport number|licen[cs]e number", re.I)
+_SSN_VALUE_RE = re.compile(r"^\d{3}-\d{2}-\d{4}$")
+
+
+def _luhn_card(value):
+    """True for a 13-19 digit number (spaces/dashes allowed) that passes the Luhn check: a
+    payment card, whatever its field was labelled."""
+    digits = re.sub(r"[\s-]", "", value or "")
+    if not digits.isdigit() or not 13 <= len(digits) <= 19:
+        return False
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        d = int(ch)
+        if i % 2:
+            d = d * 2 - 9 if d > 4 else d * 2
+        total += d
+    return total % 10 == 0
+
+
+def learned_is_sensitive(label, value):
+    """Never store this answer: a sensitive label, an SSN-shaped value, or a card number."""
+    v = str(value or "").strip()
+    return bool(_SENSITIVE_LABEL_RE.search(label or "") or _SSN_VALUE_RE.match(v)
+                or _luhn_card(v))
+
+
 def save_learned(username, items):
     """Upsert captured answers. items: [{label,type,value,options?,company?}]. Latest value wins;
-    count increments. Returns the number of answers stored. Best-effort (never raises)."""
+    count increments. Returns the number of answers stored. Best-effort (never raises).
+    Anything learned_is_sensitive() flags is dropped here, before it is stored."""
     if not username or not items:
         return 0
     existing = get_learned(username)
     rows, seen = [], set()
     for it in items:
+        if not isinstance(it, dict):
+            continue
         label = (it.get("label") or "").strip()
         value = it.get("value")
         if not label or value in (None, ""):
+            continue
+        if learned_is_sensitive(label, value):
             continue
         key = normalize_label(label)
         if not key or key in seen:
@@ -4100,6 +4320,7 @@ def save_learned(username, items):
                 return len(rows)
         except Exception:
             pass
+        return 0                 # NOT saved, and never parked in a file on a box with a database
     data = _load_json(LEARNED_FILE)
     if not isinstance(data, dict):
         data = {}
@@ -4278,12 +4499,12 @@ EVENTS_SQL_FILE = "schema.sql"
 
 
 def delete_user_events(username):
-    """Remove one person's usage events. Called when somebody deletes their OWN account, and
-    deliberately not from delete_user: an admin removing an account is housekeeping and keeps
-    the history /admin/usage is built from, while a person deleting themselves is asking for
-    what they did here to be gone. events_daily is keyed by username too, so its rolled-up
-    counts go with it. Raises on a transport error so the caller can say the deletion was
-    incomplete."""
+    """Remove one person's usage events. Called after delete_user by BOTH the self-delete and
+    the admin delete (since 2026-12-05: the admin delete used to keep them as /admin/usage
+    history, which broke the Privacy Policy's promise for anyone deleted on request). Kept out
+    of delete_user itself so a failure here cannot stop the account row going. events_daily is
+    keyed by username too, so its rolled-up counts go with it. Raises on a transport error so
+    the caller can say the deletion was incomplete."""
     if not username or not has_remote_db():
         return
     for table in (EVENTS_TABLE, EVENTS_DAILY_TABLE):

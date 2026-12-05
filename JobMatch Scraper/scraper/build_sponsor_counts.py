@@ -501,7 +501,7 @@ def main():
     meta = {
         "built": datetime.datetime.now().isoformat(timespec="seconds"),
         "source": "USCIS H-1B Employer Data Hub",
-        "dir": os.path.abspath(directory),
+        "dir": os.path.basename(os.path.abspath(directory)),   # a folder name, never a home path
         "files": sorted(f for f in os.listdir(directory) if f.lower().endswith(".csv")),
         "years": sorted(years) if years else sorted(seen),
         "history": sorted(seen),

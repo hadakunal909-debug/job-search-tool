@@ -44,8 +44,12 @@ real_list_users = db.list_users
 real_profile_text = db.profile_text
 
 
-def fake_users(users, profiles, texts):
-    db.list_users = lambda: [{"username": u} for u in users]
+def fake_users(users, profiles, texts, proved=None):
+    """`proved` is users.email, the address sign-up PROVED. By default each fixture's profile
+    email is also its proved one, so the older cases below read as they always did."""
+    if proved is None:
+        proved = {u: (profiles.get(u) or {}).get("email") for u in users}
+    db.list_users = lambda: [{"username": u, "email": proved.get(u)} for u in users]
     db.get_profile = lambda u: dict(profiles.get(u) or {})
     db.profile_text = lambda u: texts.get(u, "")
 
@@ -68,6 +72,24 @@ fake_users(
 people = notify.recipients()
 names = sorted(p[0] for p in people)
 check("only the opted-in user with an email", names == ["opted_in"], "got %r" % names)
+
+print()
+print("=" * 78)
+print("the digest goes to the account's PROVED email, never the profile's free-text one")
+print("=" * 78)
+# Anyone could type a stranger's address into the profile and sign them up for a daily email.
+fake_users(
+    ["typed_only", "both"],
+    {"typed_only": {"email": "stranger@example.test",
+                    "search_prefs": {"alerts": "daily", "min": 0}},
+     "both": {"email": "stranger@example.test", "search_prefs": {"alerts": "daily", "min": 0}}},
+    {"typed_only": PM_RESUME, "both": PM_RESUME},
+    proved={"typed_only": None, "both": "owner@example.test"})
+people = notify.recipients()
+check("an account with no proved email gets no digest",
+      "typed_only" not in [p[0] for p in people], repr(people))
+check("and the address used is the proved one",
+      [(p[0], p[1]) for p in people] == [("both", "owner@example.test")], repr(people))
 
 print()
 print("=" * 78)

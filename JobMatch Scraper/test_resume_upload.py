@@ -18,8 +18,8 @@ doc.paragraphs, and missing them drops half the history without any error at all
 """
 import core
 
-RESUME = """KUNAL SINGH
-Boston, MA | kunal@example.com
+RESUME = """ALEX RIVERA
+Boston, MA | alex@example.com
 
 EXPERIENCE
 Project Manager, Acme Corp
@@ -95,7 +95,7 @@ def test_docx_tables_are_read_too():
     from docx import Document
     from io import BytesIO
     doc = Document()
-    doc.add_paragraph("KUNAL SINGH")
+    doc.add_paragraph("ALEX RIVERA")
     t = doc.add_table(rows=2, cols=2)
     t.rows[0].cells[0].text = "2023-2026"
     t.rows[0].cells[1].text = "Program Manager, Globex"
@@ -117,7 +117,7 @@ def test_pdf_is_read():
     # A PDF with no extractable text must report the scanned-document message, never crash.
     assert err == "" or "no readable text" in err or "scanned" in err, (err, got[:80])
     if not err:
-        assert "Acme" in got or "KUNAL" in got.upper()
+        assert "Acme" in got or "ALEX" in got.upper()
 
 
 # --- the quiet failures ----------------------------------------------------------------

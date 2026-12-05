@@ -230,36 +230,11 @@ check("JM_LOG_NAMES=1 prints the real value for a local run",
       core.log_label("alice.smith") == "alice.smith")
 os.environ.pop("JM_LOG_NAMES")
 
-from scraper import score_users, notify       # noqa: E402
+from scraper import notify       # noqa: E402
 
-NAMES = ("alice.smith", "bob.jones")
-db.list_users = lambda: [{"username": n} for n in NAMES]
-db.profile_text = lambda n: "python sql tableau" if n == "alice.smith" else ""
-db.resume_fp = lambda t: "fp"
-db.load_jobs = lambda **k: []
-score_users.score_user = lambda *a, **k: (3, 0, 0)
-out = io.StringIO()
-argv = sys.argv
-sys.argv = ["score_users", "--dry-run"]
-with contextlib.redirect_stdout(out):
-    score_users.main()
-sys.argv = argv
-log = out.getvalue()
-check("score_users names nobody", not any(n in log for n in NAMES), log[-200:])
-check("...but still reports each account, by label",
-      core.log_label("alice.smith") in log and core.log_label("bob.jones") in log)
-
-
-def boom(n):
-    raise RuntimeError("GET /rest/v1/users?username=eq.%s failed" % n)
-
-
-db.profile_text = boom
-out = io.StringIO()
-with contextlib.redirect_stdout(out):
-    score_users._profiles()
-check("...even when a database error quotes the name in its URL",
-      not any(n in out.getvalue() for n in NAMES), out.getvalue().strip()[:160])
+# scraper/score_users.py (which logged a label per account here) is deleted: per-user scores
+# are computed by bgscore.py inside the web app, and Actions no longer reads any account.
+# scripts/test_workflows_privacy.py is the gate for that boundary.
 
 EMAIL = "dana.lee@example.com"
 new_file = os.path.join(TMP, "last_new_jobs.json")

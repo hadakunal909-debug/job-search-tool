@@ -63,7 +63,7 @@ COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 # Wikimedia's UA policy asks for a contact, and a generic UA is part of why the first threaded
 # attempt at this looked like a dead data source. See PACE below.
 UA = ("JobMatch-logo-harvest/1.0 "
-      "(https://stemjobs1.astrochakra.co; hada.k@northeastern.edu)")
+      "(https://owlhire.org; support@owlhire.org)")
 BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
 

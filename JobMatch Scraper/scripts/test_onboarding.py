@@ -111,7 +111,7 @@ print("who gets sent to the wizard")
 print("=" * 74)
 fresh_account()
 check("a brand-new account does", web._needs_onboarding(USER))
-fresh_account(first_name="Kunal")
+fresh_account(first_name="Alex")
 check("an account with contact details does NOT", not web._needs_onboarding(USER))
 # All three signals matter. An account can predate this wizard and have been used for months
 # without anyone typing a name — testing contact fields alone would ambush a long-standing
@@ -322,7 +322,7 @@ check("the last step finishes and lands on the feed",
       (STORE.get("extra") or {}).get("onboarded") is True
       and (r.headers.get("Location") or "").rstrip("/").endswith(""))
 c = client()
-post(c, 1, resume="Kunal Singh, project manager, 4 years, Boston.")
+post(c, 1, resume="Alex Rivera, project manager, 4 years, Boston.")
 check("the résumé saves on question 1", RESUMES and "project manager" in RESUMES[-1]["content"])
 
 STORE.clear()
@@ -355,12 +355,12 @@ import io
 try:
     import core
     doc = core.resume_to_docx_bytes(
-        "KUNAL SINGH\n\nEXPERIENCE\nProgram Manager, Globex\n- Ran six projects\n")
+        "ALEX RIVERA\n\nEXPERIENCE\nProgram Manager, Globex\n- Ran six projects\n")
     STORE.clear()
     RESUMES.clear()
     c = client()
     r = c.post("/welcome", data={"_csrf": token(c), "step": "1", "action": "next",
-                                 "resume_file": (io.BytesIO(doc), "kunal_cv.docx")},
+                                 "resume_file": (io.BytesIO(doc), "alex_cv.docx")},
                content_type="multipart/form-data")
     check("an uploaded .docx is parsed and saved",
           RESUMES and "Program Manager, Globex" in RESUMES[-1]["content"],

@@ -235,18 +235,18 @@ def test_points_lost_orders_the_fixes():
 # line, with nothing marking the continuations. Only the first carries a bullet glyph, so
 # _experience_items kept that one and DROPPED the rest — including the half with the number in it.
 # Every PDF-sourced résumé was scored on fragments and told its quantified bullets had no result.
-WRAPPED = """KUNAL SINGH HADA
-hada.k@example.com | (857) 555-0134 | Boston, MA
+WRAPPED = """ALEX RIVERA
+alex.rivera@example.com | (617) 555-0134 | Boston, MA
 
 EXPERIENCE
-Northeastern University, Boston MA            Jan 2025 - Present
--  Analyzed procurement and inventory workflows for Minoans.in, gathering requirements from 15+
-   suppliers to design daily-stock SLAs and a custom dashboard, cutting stockouts 32%
--  Built Power Automate workflows to automate monthly asset file updates and reconciliation,
-   eliminating hundreds of manual Excel entries and saving 12 hours per week
-Minoans.in, Remote                           Jun 2024 - Dec 2024
--  Deployed 30+ RFID-based vehicle tracking units integrating them with a centralized
-   dashboard to cut manual logging 45%
+Harbor Freight Lines, Boston MA               Jan 2025 - Present
+-  Mapped receiving and returns workflows for three regional warehouses, gathering input from 15+
+   carriers to set daily dock SLAs and a shared status board, cutting late orders 28%
+-  Built spreadsheet macros to automate weekly invoice matching and vendor reconciliation,
+   removing hundreds of manual lookups and saving 9 hours per week
+Northwind Couriers, Remote                    Jun 2024 - Dec 2024
+-  Rolled out 40+ barcode scanners across the dispatch floor, connecting them to a central
+   tracking sheet to cut manual entry 40%
 
 SKILLS
 PMO Operations, Project planning, project coordination
@@ -259,7 +259,7 @@ def test_wrapped_bullets_are_rejoined_not_dropped():
     assert len(items) == 3, "got %d bullets, want 3: %r" % (
         len(items), [i["text"][:40] for i in items])
     joined = " | ".join(i["text"] for i in items)
-    for tail in ("cutting stockouts 32%", "saving 12 hours per week", "cut manual logging 45%"):
+    for tail in ("cutting late orders 28%", "saving 9 hours per week", "cut manual entry 40%"):
         assert tail in joined, "the continuation carrying %r was lost" % tail
 
 

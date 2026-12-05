@@ -176,13 +176,14 @@ def test_the_two_dead_ends_now_record_a_wish():
            "the wish branch must come first or an add would file a wish")
 
 
-def test_the_table_is_reachable_from_off_the_box():
-    """dbproxy's allowlist is deployed CODE. Until the release lands, every laptop and Actions
-    call answers 403 -- which reads exactly like an auth failure, not an allowlist one. The
-    cPanel app talks to Postgres directly and works without it, so this fails nowhere else."""
+def test_the_table_is_NOT_reachable_from_off_the_box():
+    """REVERSED 2026-12-05. A wish carries `added_by`, the account that asked, and since that
+    day the proxy -- whose key GitHub Actions holds, in a public repository -- serves public job
+    data only (dbproxy.PERSONAL_TABLES). Nothing off the box reads this table; the cPanel app
+    talks to Postgres directly and is unaffected."""
     import dbproxy
-    _check("wishlist is allowlisted on the proxy",
-           "wishlist" in dbproxy.ALLOWED_TABLES)
+    _check("wishlist is NOT on the proxy (added_by names an account)",
+           "wishlist" not in dbproxy.ALLOWED_TABLES and "wishlist" in dbproxy.PERSONAL_TABLES)
 
 
 def test_the_migration_matches_what_the_code_writes():
@@ -210,7 +211,7 @@ def main():
                test_it_never_takes_down_the_route_it_hangs_off,
                test_status_is_validated_and_a_review_is_not_a_delete,
                test_the_two_dead_ends_now_record_a_wish,
-               test_the_table_is_reachable_from_off_the_box,
+               test_the_table_is_NOT_reachable_from_off_the_box,
                test_the_migration_matches_what_the_code_writes):
         fn()
     print("\n%s" % ("FAILED: " + ", ".join(FAILED) if FAILED else "all checks passed"))

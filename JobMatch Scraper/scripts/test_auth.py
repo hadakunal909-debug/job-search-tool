@@ -107,19 +107,19 @@ def reset_store():
 
 # =============================================================================================
 print("\nauthflow, the pure parts")
-check("email is lowercased", authflow.norm_email("  Kunal@Gmail.COM ") == "kunal@gmail.com")
-for bad in ("", "kunal", "kunal@", "@gmail.com", "kunal@gmail", "a b@c.com", "x@-bad-.com"):
+check("email is lowercased", authflow.norm_email("  Alex@Example.COM ") == "alex@example.com")
+for bad in ("", "alex", "alex@", "@example.com", "alex@example", "a b@c.com", "x@-bad-.com"):
     check("rejects %r" % bad, authflow.norm_email(bad) == "")
 check("plus-tags are kept (not Gmail-folded)",
       authflow.norm_email("a.b+jobs@x.org") == "a.b+jobs@x.org")
 
-taken = {"alex", "kunal08singh"}
+taken = {"alex", "sam08lee"}
 is_taken = lambda c: c.lower() in taken
 check("username from the local part", authflow.derive_username("Sam.Lee@x.com", is_taken) == "sam.lee")
 check("+tag dropped from the username", authflow.derive_username("sam+jobs@x.com", is_taken) == "sam")
 check("taken name gets a number", authflow.derive_username("alex@x.com", is_taken) == "alex2")
 check("case-insensitive collision with an existing name",
-      authflow.derive_username("Kunal08Singh@x.com", is_taken) == "kunal08singh2")
+      authflow.derive_username("Sam08Lee@x.com", is_taken) == "sam08lee2")
 check("never an admin's name, in any case",
       authflow.derive_username("BOSS@x.com", is_taken, {"Boss"}).lower() != "boss")
 check("never a reserved name", authflow.derive_username("admin@x.com", is_taken) == "admin2")
