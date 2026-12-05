@@ -741,11 +741,13 @@ details > summary:focus-visible{outline:none;box-shadow:var(--focus-ring);border
 @keyframes jw-bob{from{transform:rotate(var(--r,0deg))}
   to{transform:rotate(var(--r,0deg)) translate(var(--bx,0),var(--by,0))}}
 /* The panel's top and bottom edges fade to the blue, so cards arrive and leave rather than
-   being cut off, and the Sign In pill and the bar below sit on solid colour. */
+   being cut off, and the Sign In pill sits on solid colour. The bottom fade is shallow because
+   nothing sits there with real jobs; only the examples' bar needs the deep one (:has). */
 .split-art.is-wall::before,.split-art.is-wall::after{content:"";position:absolute;left:0;right:0;
   z-index:2;pointer-events:none}
 .split-art.is-wall::before{top:0;height:110px;background:linear-gradient(#1d4ed8 18%,rgba(29,78,216,0))}
-.split-art.is-wall::after{bottom:0;height:130px;background:linear-gradient(rgba(29,78,216,0),#1d4ed8 72%)}
+.split-art.is-wall::after{bottom:0;height:72px;background:linear-gradient(rgba(29,78,216,0),#1d4ed8)}
+.split-art.is-wall:has(.jw-bar)::after{height:130px;background:linear-gradient(rgba(29,78,216,0),#1d4ed8 72%)}
 .jw-bar{position:absolute;z-index:3;left:20px;right:20px;bottom:18px;display:flex;
   align-items:center;justify-content:space-between;gap:12px}
 .jw-note{margin:0;font-size:var(--text-xs);font-weight:600;color:#fff}
@@ -812,10 +814,12 @@ a.jcard:focus-visible{outline:3px solid #fff;outline-offset:3px}
   .is-home .split-head .brand-mark{border-radius:8px;box-shadow:0 0 0 1.5px rgba(255,255,255,.8)}
   .is-home .split-signin{background:#fff;color:#1d4ed8;border-color:#fff}
   .is-home .jw-bar{bottom:38px}
-  /* Solid under the header and under the bar, so neither sits on a card's text, and no
-     deeper than that: on a panel this short, every pixel of fade is a pixel of no jobs. */
+  /* Solid under the header so it never sits on a card's text, and no deeper than that: on a
+     panel this short, every pixel of fade is a pixel of no jobs. The sheet covers the bottom
+     26px, so the bottom fade only has to reach it -- or clear the examples' bar. */
   .is-home .split-art.is-wall::before{height:96px;background:linear-gradient(#1d4ed8 60%,rgba(29,78,216,0))}
-  .is-home .split-art.is-wall::after{height:112px;background:linear-gradient(rgba(29,78,216,0),#1d4ed8 60%)}
+  .is-home .split-art.is-wall::after{height:76px;background:linear-gradient(rgba(29,78,216,0),#1d4ed8 66%)}
+  .is-home .split-art.is-wall:has(.jw-bar)::after{height:112px;background:linear-gradient(rgba(29,78,216,0),#1d4ed8 60%)}
   .home-copy{padding:0}
   .home-copy h1{margin-bottom:14px}
   .home-copy .lede{margin-bottom:24px}

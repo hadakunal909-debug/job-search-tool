@@ -218,7 +218,8 @@ check("the second drawing is skipped by keyboard and screen reader",
 compact = sum(c["k"] == "c" for c in spots)
 check("a compact card leaves out the place and pay line, and only a compact one does",
       home.count('class="jc-facts"') == 2 * (len(spots) - compact), compact)
-check("the field says these are the latest jobs", 'jw-note">Latest jobs<' in home)
+check("real jobs carry no label under the field (owner: remove 'Latest jobs')",
+      'class="jw-bar"' not in home and "Latest jobs<" not in home)
 check("no Pause button (owner's call): hover, focus and reduced motion stop it instead",
       "jw-pause" not in home and "Pause" not in home)
 check("the sign-in page shows the field standing still: one drawing, no links",

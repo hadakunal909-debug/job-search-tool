@@ -6,7 +6,8 @@
    "Sponsorship likely", saved beside the feed's own row files, so these pages never load the
    corpus themselves. Until that file exists (a fresh deploy before its first /warm) the examples
    below stand in, the bar says "Example jobs", and they link to sign-up and nowhere else, so an
-   invented employer can never read as an opening.
+   invented employer can never read as an opening. Real jobs carry no label (owner, 2026-12-04:
+   remove "Latest jobs"); the examples keep theirs, because without it they would pass for real.
 
    EVERY REAL CARD IS A WAY IN. It links to /signup?next=/job?u=..., and next survives the email
    code, Google, and the switch to Sign In, so whoever clicked a job lands on that job first.
@@ -74,5 +75,5 @@
     {% endfor %}
   </div></div>
 </div>
-<div class="jw-bar"><p class="jw-note">{{ "Latest jobs" if real else "Example jobs" }}</p></div>
+{% if not real %}<div class="jw-bar"><p class="jw-note">Example jobs</p></div>{% endif %}
 {%- endmacro %}
