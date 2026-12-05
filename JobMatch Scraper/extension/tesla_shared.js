@@ -22,8 +22,12 @@ const JM_JD_LIMIT = 25;                        // max detail fetches per run (po
 // It moved AGAIN on 2026-12-04, to jobmatch.astrochakra.co. stemjobs1 is not dead -- it is the
 // same app, and it still answers /api/ in place -- but its pages now 301 to the new name, so an
 // install saved on it is repointed the same way rather than left one redirect behind.
-const JM_DEFAULT_APIBASE = "https://jobmatch.astrochakra.co";
-const JM_DEAD_APIBASE_RE = /^https?:\/\/(www\.)?stemjobs1?\.astrochakra\.co/i;
+//
+// And on 2026-12-05 to owlhire.org, its own domain; jobmatch.astrochakra.co is to be retired.
+// An install saved on jobmatch is repointed here too, so once this version is loaded nothing
+// depends on that name and it can be deleted.
+const JM_DEFAULT_APIBASE = "https://owlhire.org";
+const JM_DEAD_APIBASE_RE = /^https?:\/\/(www\.)?(stemjobs1?|jobmatch)\.astrochakra\.co/i;
 function jmApiBase(saved) {
   const b = String(saved || "").trim().replace(/\/+$/, "");
   if (!b || JM_DEAD_APIBASE_RE.test(b)) return JM_DEFAULT_APIBASE;

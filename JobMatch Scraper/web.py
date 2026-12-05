@@ -215,30 +215,46 @@ def _csp_nonce():
     g.sid = _sid() if session.get("user") else ""
 
 
-# THE ADDRESS IS jobmatch.astrochakra.co, since 2026-12-04. It was stemjobs1.astrochakra.co, and
-# both hostnames are the SAME app: the jobmatch subdomain shares stemjobs1's document root, so
-# its .htaccess points Passenger at the same app root. Nothing is copied or run twice.
+# THE ADDRESS IS owlhire.org, since 2026-12-05. Before that it was jobmatch.astrochakra.co
+# (2026-12-04) and stemjobs1.astrochakra.co, and every one of those names is the SAME app:
+# owlhire.org is a cPanel addon domain on stemjobs1's document root, so its .htaccess points
+# Passenger at the same app root. Nothing is copied or run twice.
 #
-# A person on the old address is sent to the new one, path and query kept. Machines are NOT:
-#   /api/      GitHub Actions writes the database through /api/db with DB_PROXY_URL naming the
-#              old host, and the installed extension calls /api/ext/* there. A 301 on a POST is
-#              not a redirect a client may repeat -- many turn it into a GET -- so these keep
-#              answering in place, on both hosts, for as long as anything is configured with
-#              the old name.
+# A person on an old address is sent to the new one, path and query kept. Machines are NOT:
+#   /api/      GitHub Actions writes the database through /api/db with DB_PROXY_URL naming
+#              stemjobs1, and the installed extension calls /api/ext/* on whatever App URL it
+#              was given (its default was jobmatch). A 301 on a POST is not a redirect a client
+#              may repeat -- many turn it into a GET -- so these keep answering in place, on
+#              every host, for as long as anything is configured with an old name.
 #   /warm, /healthz   curl'd by scripts and monitors that do not follow redirects.
-#   /auth/google/callback   a sign-in begun on the old host has its state in a cookie the new
+#   /auth/google/callback   a sign-in begun on an old host has its state in a cookie the new
 #              host cannot see; redirecting it mid-flight would fail it.
-# Only GET and HEAD move: a form posted from a page still open on the old host is answered there.
-_CANON_HOST = "jobmatch.astrochakra.co"
-_OLD_HOSTS = frozenset({"stemjobs1.astrochakra.co", "www.stemjobs1.astrochakra.co",
-                        "www.jobmatch.astrochakra.co"})
+# Only GET and HEAD move: a form posted from a page still open on an old host is answered there.
+#
+# Plain http on the live host moves to https by the same rules. The scheme test is the one the
+# HSTS header below already relies on (request.is_secure, or X-Forwarded-Proto) -- measured on
+# the box 2026-12-05: https answers carry HSTS and http ones do not, so it tells them apart.
+# Only hostnames listed here are ever redirected, so localhost and the test client never are.
+_CANON_HOST = "owlhire.org"
+_OLD_HOSTS = frozenset({"www.owlhire.org", "owlhire.astrochakra.co",
+                        "jobmatch.astrochakra.co", "www.jobmatch.astrochakra.co",
+                        "stemjobs1.astrochakra.co", "www.stemjobs1.astrochakra.co"})
 _OLD_HOST_KEEP = ("/api/", "/warm", "/healthz", "/auth/google/callback")
+
+
+def _is_https():
+    return request.is_secure or request.headers.get("X-Forwarded-Proto", "").lower() == "https"
 
 
 @app.before_request
 def _old_host_redirect():
+    if request.method not in ("GET", "HEAD"):
+        return None
     host = (request.host or "").split(":")[0].lower()
-    if host not in _OLD_HOSTS or request.method not in ("GET", "HEAD"):
+    if host == _CANON_HOST:
+        if _is_https():
+            return None
+    elif host not in _OLD_HOSTS:
         return None
     if request.path.startswith(_OLD_HOST_KEEP):
         return None
