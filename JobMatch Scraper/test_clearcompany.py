@@ -285,5 +285,47 @@ class ClearCompanyTests(unittest.TestCase):
                     cc.detail_job(ORIGIN + '/employment/job-opening.php?req=100', TITLE)
 
 
+    def _redirect(self, location):
+        return SimpleNamespace(status_code=302, headers={"Location": location},
+                               raise_for_status=lambda: None)
+
+    def test_catalog_moved_to_hosted_site_is_followed_only_for_its_own_slug(self):
+        from scraper import SESSION
+        own = self._redirect("https://apply.clearcompany.com/thermo/redirect")
+        with patch.object(SESSION, "get", return_value=own):
+            with self.assertRaises(cc.HostedMigration) as moved:
+                cc._get(BOARD)
+        self.assertEqual(moved.exception.slug, "thermo")
+        for other in ("https://apply.clearcompany.com/someoneelse/redirect",
+                      "https://apply.clearcompany.com.evil.test/thermo/redirect",
+                      "https://evil.test/thermo/redirect"):
+            with self.subTest(location=other), patch.object(SESSION, "get", return_value=self._redirect(other)):
+                with self.assertRaises(ValueError) as err:
+                    cc._get(BOARD)
+                self.assertNotIsInstance(err.exception, cc.HostedMigration)
+
+    def test_hosted_site_rows_carry_their_own_description_and_deduped_location(self):
+        shell = SimpleNamespace(text='<script data-site-id="34e472dd-a10b-29de-9290-908d1892b327"></script>',
+                                raise_for_status=lambda: None)
+        job = {"id": "ABC-1", "positionTitle": " Analyst ", "description": "<p>Do analysis.</p><p>More.</p>",
+               "location": "Plano TX, Plano TX, Remote (US)"}
+        api = {"totalCount": 1, "results": [job]}
+        from scraper import SESSION
+        with patch.object(SESSION, "get", return_value=shell), patch.object(cc, "_hosted_json", return_value=api):
+            rows = cc.scrape_hosted("thermo")
+        self.assertEqual(rows, [{"title": "Analyst", "url": "https://apply.clearcompany.com/thermo?jobId=abc-1",
+                                 "location": "Plano TX | Remote (US)", "source": "clearcompany",
+                                 "jd": "Do analysis.\nMore."}])
+        api["totalCount"] = 2
+        with patch.object(SESSION, "get", return_value=shell), patch.object(cc, "_hosted_json", return_value=api):
+            with self.assertRaises(ValueError):
+                cc.scrape_hosted("thermo")
+
+    def test_moved_board_reads_the_hosted_site_through_the_public_entry_point(self):
+        with patch.object(cc, "_scrape_native", side_effect=cc.HostedMigration("thermo")),                 patch.object(cc, "scrape_hosted", return_value=[{"title": "x"}]) as hosted:
+            self.assertEqual(cc.scrape_clearcompany(BOARD), [{"title": "x"}])
+        hosted.assert_called_once_with("thermo")
+
+
 if __name__ == '__main__':
     unittest.main()

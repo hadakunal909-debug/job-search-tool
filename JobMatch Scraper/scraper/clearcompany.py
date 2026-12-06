@@ -109,6 +109,15 @@ def _posting_url(url, origin=None):
     return actual_origin + p.path + "?" + urlencode(params)
 
 
+class HostedMigration(ValueError):
+    """The employer's hrmdirect catalog now redirects to ClearCompany's hosted career site
+    (apply.clearcompany.com/<slug>) -- same employer, new front end, public JSON API."""
+
+    def __init__(self, slug):
+        super().__init__("ClearCompany employer moved to the hosted career site")
+        self.slug = slug
+
+
 def _get(url):
     from scraper import SESSION
     original, current, visited = urlparse(url), url, set()
@@ -127,6 +136,14 @@ def _get(url):
             raise ValueError("ClearCompany returned HTTP %s" % response.status_code)
         candidate = urljoin(current, response.headers.get("Location", ""))
         redirected = urlparse(candidate)
+        slug = original.hostname.split(".")[0].lower() if original.hostname else ""
+        if (original.path in ("/employment/index.php", "/employment/job-openings.php") and slug
+                and redirected.scheme == "https" and redirected.netloc.lower() == "apply.clearcompany.com"
+                and redirected.path == "/%s/redirect" % slug
+                and not redirected.username and not redirected.password):
+            # The slug in the redirect must be THIS employer's own subdomain: a catalog
+            # that points at someone else's hosted site is still refused below.
+            raise HostedMigration(slug)
         if (original.path not in ("/employment/index.php", "/employment/job-openings.php")
                 or redirected.scheme != "https" or redirected.netloc.lower() != original.netloc.lower()
                 or redirected.username or redirected.password or redirected.path != original.path
@@ -253,54 +270,134 @@ def _parse_page(html, current_url, origin, company, total):
     return rows, pages, errors
 
 
+_HOSTED = "https://apply.clearcompany.com/"
+_API = "https://careers-api.clearcompany.com/v1/"
+_HOSTED_PAGE = 100
+
+
+def _hosted_json(url, params=None):
+    from scraper import SESSION
+    response = SESSION.get(url, params=params, timeout=25,
+                           headers={"User-Agent": "Mozilla/5.0 (compatible; JobMatchScraper/1.0)"})
+    response.raise_for_status()
+    return response.json()
+
+
+def _hosted_location(job):
+    parts = []
+    for part in str(job.get("location") or "").split(", "):
+        part = part.strip()
+        if part and part not in parts:
+            parts.append(part)
+    return " | ".join(parts)
+
+
+def scrape_hosted(slug):
+    """Read an employer's hosted career site (apply.clearcompany.com/<slug>).
+
+    The page is an empty shell whose script asks careers-api.clearcompany.com for the jobs;
+    the shell carries the site id. The API returns the whole description inline, so no detail
+    fetch is needed and every row ships its own jd. Company-wide: the old catalog's division
+    selector (cust_sort1) has no hosted equivalent.
+    """
+    from scraper import SESSION
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", slug):
+        raise ValueError("ClearCompany hosted slug is malformed")
+    page = SESSION.get(_HOSTED + slug, timeout=25,
+                       headers={"User-Agent": "Mozilla/5.0 (compatible; JobMatchScraper/1.0)"})
+    page.raise_for_status()
+    match = re.search(r'data-site-id="([0-9a-f-]{36})"', page.text, re.I)
+    if not match:
+        raise ValueError("ClearCompany hosted site id is missing")
+    site = match[1]
+    rows, seen, index, total = [], set(), 0, None
+    while total is None or len(seen) < total:
+        data = _hosted_json(_API + site, {"pageIndex": index, "pageSize": _HOSTED_PAGE})
+        if total is None:
+            total = int(data.get("totalCount") or 0)
+            if total > MAX_ROWS:
+                raise ValueError("ClearCompany exceeds the listing safety cap")
+        batch = data.get("results") or []
+        if not batch:
+            break
+        for job in batch:
+            jid, title = str(job.get("id") or "").lower(), _text(job.get("positionTitle"))
+            if not jid or not title:
+                raise ValueError("ClearCompany hosted posting has no id or title")
+            if jid in seen:
+                continue
+            seen.add(jid)
+            row = {"title": title, "url": "%s%s?jobId=%s" % (_HOSTED, slug, jid),
+                   "location": _hosted_location(job), "source": "clearcompany",
+                   "jd": BeautifulSoup(job.get("description") or "", "html.parser")
+                         .get_text(chr(10), strip=True)}
+            rows.append(row)
+        index += 1
+        if index > MAX_PAGES:
+            raise ValueError("ClearCompany exceeded its page safety cap")
+    if len(rows) != total:
+        raise ValueError("ClearCompany hosted site read %d of %d advertised postings"
+                         % (len(rows), total))
+    return rows
+
+
 def scrape_clearcompany(url):
     """Read every public posting/location in the native default division scope."""
     rows, seen, errors = [], set(), []
     try:
-        origin = board_parts(url)
-        index_url = board_url(url)
-        index_response = _get(index_url)
-        index_url = getattr(index_response, "url", None) or index_url
-        scopes = _scope_params(parse_qs(urlparse(index_url).query, keep_blank_values=True))
-        company, total = _index(_body(index_response))
-        pending = [origin + "/employment/job-openings.php?" + urlencode({"search": "true", **scopes})]
-        visited = set()
-        while pending:
-            if len(visited) >= MAX_PAGES:
-                raise ValueError("ClearCompany exceeded its page safety cap")
-            page = pending.pop(0)
-            if page in visited:
-                continue
-            visited.add(page)
-            page_response = _get(page)
-            resolved_page = getattr(page_response, "url", None) or page
-            if _scope_params(parse_qs(urlparse(resolved_page).query, keep_blank_values=True)) != scopes:
-                raise ValueError("ClearCompany listing changes the employer division selector")
-            batch, next_pages, page_errors = _parse_page(_body(page_response), resolved_page, origin, company, total)
-            errors.extend(page_errors)
-            for row in batch:
-                if row["url"] in seen:
-                    errors.append("ClearCompany repeated a posting/location while paging")
-                    continue
-                seen.add(row["url"])
-                rows.append(row)
-            if len(rows) > total:
-                errors.append("ClearCompany returned more rows than advertised")
-            pending.extend(p for p in next_pages if p not in visited and p not in pending)
-        final_index = _get(index_url)
-        if _scope_params(parse_qs(urlparse(getattr(final_index, "url", None) or index_url).query,
-                                 keep_blank_values=True)) != scopes:
-            errors.append("ClearCompany advertised employer division selector changed while paging")
-        current_company, current_total = _index(_body(final_index))
-        if current_company.casefold() != company.casefold() or current_total != total:
-            errors.append("ClearCompany advertised count or employer changed while paging")
-        if len(rows) != total:
-            errors.append("ClearCompany read %d of %d advertised posting locations" % (len(rows), total))
-        if errors:
-            raise ValueError("; ".join(dict.fromkeys(errors)))
-        return rows
+        return _scrape_native(url, rows, seen, errors)
+    except HostedMigration as moved:
+        try:
+            return scrape_hosted(moved.slug)
+        except Exception as exc:
+            raise PartialScrapeError("ClearCompany hosted site unreadable: " + str(exc)[:300], []) from exc
     except Exception as exc:
         raise PartialScrapeError("ClearCompany listing incomplete: " + str(exc)[:300], rows) from exc
+
+
+def _scrape_native(url, rows, seen, errors):
+    origin = board_parts(url)
+    index_url = board_url(url)
+    index_response = _get(index_url)
+    index_url = getattr(index_response, "url", None) or index_url
+    scopes = _scope_params(parse_qs(urlparse(index_url).query, keep_blank_values=True))
+    company, total = _index(_body(index_response))
+    pending = [origin + "/employment/job-openings.php?" + urlencode({"search": "true", **scopes})]
+    visited = set()
+    while pending:
+        if len(visited) >= MAX_PAGES:
+            raise ValueError("ClearCompany exceeded its page safety cap")
+        page = pending.pop(0)
+        if page in visited:
+            continue
+        visited.add(page)
+        page_response = _get(page)
+        resolved_page = getattr(page_response, "url", None) or page
+        if _scope_params(parse_qs(urlparse(resolved_page).query, keep_blank_values=True)) != scopes:
+            raise ValueError("ClearCompany listing changes the employer division selector")
+        batch, next_pages, page_errors = _parse_page(_body(page_response), resolved_page, origin, company, total)
+        errors.extend(page_errors)
+        for row in batch:
+            if row["url"] in seen:
+                errors.append("ClearCompany repeated a posting/location while paging")
+                continue
+            seen.add(row["url"])
+            rows.append(row)
+        if len(rows) > total:
+            errors.append("ClearCompany returned more rows than advertised")
+        pending.extend(p for p in next_pages if p not in visited and p not in pending)
+    final_index = _get(index_url)
+    if _scope_params(parse_qs(urlparse(getattr(final_index, "url", None) or index_url).query,
+                             keep_blank_values=True)) != scopes:
+        errors.append("ClearCompany advertised employer division selector changed while paging")
+    current_company, current_total = _index(_body(final_index))
+    if current_company.casefold() != company.casefold() or current_total != total:
+        errors.append("ClearCompany advertised count or employer changed while paging")
+    if len(rows) != total:
+        errors.append("ClearCompany read %d of %d advertised posting locations" % (len(rows), total))
+    if errors:
+        raise ValueError("; ".join(dict.fromkeys(errors)))
+    return rows
 
 
 def detail_job(url, expected_title=""):

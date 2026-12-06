@@ -94,6 +94,18 @@ def main():
             pass
         else:
             raise AssertionError('A failed Phenom listing became an empty JD lookup')
+    class SharedApply(Response):
+        def json(self):
+            data = super().json()
+            for job in data['refineSearch']['data']['jobs']:
+                job['applyUrl'] = 'https://www.ats.com?jobId=123'   # one placeholder for every job
+            data['refineSearch']['data']['jobs'][0]['applyUrl'] = 'https://apply.example.com/own'
+            return data
+    with patch('scraper.phenom._locale', return_value='us/en'):
+        shared_rows, _ = run([SharedApply(3, [1, 2, 3])])
+    urls = [r['url'] for r in shared_rows]
+    assert len(shared_rows) == 3 and len(set(urls)) == 3, urls
+    assert 'https://apply.example.com/own' in urls and not any('ats.com' in u for u in urls)
     print('Phenom completeness checks passed')
 
 
