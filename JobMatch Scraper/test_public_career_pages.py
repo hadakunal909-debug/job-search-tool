@@ -193,6 +193,17 @@ class CornerstoneTests(unittest.TestCase):
                     cs.scrape_cornerstone(self.URL)
                 self.assertEqual(len(ctx.exception.rows), 1)
 
+    def test_internal_numeric_ref_is_accepted_but_other_req_ref_is_not(self):
+        def answer(ref):
+            return self.response({'status': 0, 'data': {'displayTitle': 'T', 'ref': ref,
+                                                         'externalDescription': '<p>Real text</p>'}})
+        with patch.object(cs, 'context', return_value=(self.URL, self.CONTEXT, 'https://us.api.csod.com')):
+            with patch.object(scraper.SESSION, 'get', return_value=answer('1043659')):
+                self.assertEqual(cs.detail_jd(self.URL + '/requisition/7')[0], 'Real text')
+            with patch.object(scraper.SESSION, 'get', return_value=answer('req99')):
+                with self.assertRaises(ValueError):
+                    cs.detail_jd(self.URL + '/requisition/7')
+
     def test_detail_token_is_not_forwarded_by_redirect(self):
         r = self.response({})
         r.status_code = 302
