@@ -1282,7 +1282,8 @@ def _detail_jd(url):
         jd = sr_detail_jd(url)
     if not jd and ("myworkdayjobs.com" in url or "myworkdaysite.com" in url):
         jd, date = wd_detail_jd(url)      # the CXS response carries the posting date too
-    if not jd and scraper.host_is(host, "oraclecloud.com", "oraclegovcloud.com"):
+    if not jd and (scraper.host_is(host, "oraclecloud.com", "oraclegovcloud.com")
+                   or "/hcmUI/CandidateExperience/" in url):   # vanity Oracle HCM hosts too
         jd = oracle_detail_jd(url)
     if not jd and "apply.workable.com" in url and "/j/" in url:
         jd = workable_detail_jd(url)
