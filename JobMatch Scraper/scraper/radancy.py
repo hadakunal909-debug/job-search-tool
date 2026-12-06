@@ -109,10 +109,21 @@ def _rows(soup, base_url):
         # when it is a heading so auxiliary links cannot become job titles.
         if not title and anchor.find_parent(["h2", "h3"]) is not None:
             title = anchor.get_text(" ", strip=True)
+        # Barclays: the link itself is the title -- <a class="headline-3 job-title--link"><strong>
+        # Title</strong></a> -- with no heading inside or around it. The class name says so.
+        if not title and any(c.startswith("job-title") for c in (anchor.get("class") or [])):
+            title = anchor.get_text(" ", strip=True)
         if not title:
             continue
         card = anchor.find_parent("li") or anchor
         location = card.select_one('.job-location, .location, [itemprop="jobLocation"]')
+        if (location is None and card is anchor and anchor.parent is not None
+                and len(anchor.parent.select('a[href*="/job/"]')) == 1):
+            # The card is a <div> wrapping the link (Barclays). Only a parent that holds exactly
+            # this one posting may speak for it: a list of bare links would hand every row the
+            # first location on the page.
+            card = anchor.parent
+            location = card.select_one('.job-location, .location, [itemprop="jobLocation"]')
         row = {"title": title, "url": url.split("#", 1)[0],
                "location": location.get_text(" ", strip=True) if location else ""}
         company = card.select_one('.job-company, .company, [itemprop="hiringOrganization"]')

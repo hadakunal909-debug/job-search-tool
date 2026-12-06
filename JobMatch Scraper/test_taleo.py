@@ -196,6 +196,20 @@ class TaleoTests(unittest.TestCase):
         self.assertEqual(taleo.probe_taleo(BOARD), 50)
         self.assertIn("portal=999", post.call_args.args[0])
 
+    @patch("scraper._safe_post")
+    @patch("scraper._safe_get")
+    def test_probe_sends_the_same_request_the_scrape_does(self, get, post):
+        # A bare {pageNo, multilineEnabled} body drew HTTP 500 from Dallas ISD and Temple, which the
+        # scrape reads: the probe has to carry the title sort and the Referer/tz headers too.
+        get.return_value = response("portalNo:'999'<span id='JOB_TITLE-sortfield' sortid='5'></span>")
+        post.return_value = response(data=modern(total=50))
+        self.assertEqual(taleo.probe_taleo(BOARD), 50)
+        body, headers = post.call_args.args[1], post.call_args.kwargs["headers"]
+        self.assertEqual(body["pageNo"], 1)
+        self.assertEqual(body["sortingSelection"]["sortBySelectionParam"], "5")
+        self.assertEqual(headers["tz"], "GMT+00:00")
+        self.assertEqual(headers["Referer"], BOARD)
+
     def test_description_preserves_negative_visa_fact(self):
         result = taleo.description_html(detail())
         text = taleo.BeautifulSoup(result, "html.parser").get_text(" ", strip=True)

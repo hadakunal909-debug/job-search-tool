@@ -236,5 +236,21 @@ class LinkedAccountTests(TestCase):
         self.assertIsNone(resolve_linked_account(self.WORKABLE, response))
 
 
+class PartialReadIsStillAReadTests(TestCase):
+    def test_a_partial_scrape_keeps_the_rows_it_read(self):
+        from scraper.infosys import PartialScrapeError
+        rows = [{"title": "Data Scientist", "location": "Twin Cities"}] * 3
+
+        def partial(url):
+            raise PartialScrapeError("PeopleSoft returned 102 of 103 advertised postings", rows)
+
+        def dead(url):
+            raise RuntimeError("HTTP 500")
+
+        with patch.dict(scraper.SCRAPERS, {"_partial": partial, "_dead": dead}):
+            self.assertEqual(len(adoption._sample({"ats_type": "_partial", "board_url": "u"})), 3)
+            self.assertEqual(adoption._sample({"ats_type": "_dead", "board_url": "u"}), [])
+
+
 if __name__ == "__main__":
     main(verbosity=2)

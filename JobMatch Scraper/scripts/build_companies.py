@@ -1485,6 +1485,21 @@ _DECEMBER_06_SECTORS = {
 for _sector, _names in _DECEMBER_06_SECTORS.items():
     _CURATED_LISTS.setdefault(_sector, []).extend(_names)
 
+# 2026-12-06 H-1B hunt: the boards adopted by hand (added_by h1b-fy2026-hunt:2026-12) that --check
+# named prominent-and-Unsorted. Each follows the sector its nearest peer already sits in:
+# Equinix beside Digital Realty, Nokia beside Ericsson, Corteva beside FMC and Mosaic, CNH beside
+# Deere and Caterpillar, NREL beside the other national laboratories, Analysis Group beside Huron.
+_DECEMBER_06_HUNT_SECTORS = {
+    "IT Services & Consulting": ["Analysis Group", "Fujitsu"],
+    "Banking, Finance & Insurance": ["Jefferies"],
+    "Universities & Research": ["NREL"],
+    "Aerospace, Defense & Industrial": ["CNH", "Corteva"],
+    "Engineering, Construction & Real Estate": ["Equinix"],
+    "Media, Telecom & Gaming": ["Nokia"],
+}
+for _sector, _names in _DECEMBER_06_HUNT_SECTORS.items():
+    _CURATED_LISTS.setdefault(_sector, []).extend(_names)
+
 CURATED = {core.norm_company(n): s for s, names in _CURATED_LISTS.items() for n in names}
 # The tail loses to the corrections block on a collision: _CURATED_LISTS was written against
 # measured traffic, the sweep was written from a name.

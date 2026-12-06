@@ -80,6 +80,7 @@ SUITES = (
     Suite("test_applicantpro", "test_applicantpro.py", "root", "offline"),
     Suite("test_backlog_adoption_safety", "test_backlog_adoption_safety.py", "root", "offline"),
     Suite("test_taleo", "test_taleo.py", "root", "offline"),
+    Suite("test_home_state", "test_home_state.py", "root", "offline"),
     Suite("test_schooljobs", "test_schooljobs.py", "root", "offline"),
     Suite("test_university", "scripts/test_university.py", "scripts", "offline"),
     # ---- root -------------------------------------------------------------------------------

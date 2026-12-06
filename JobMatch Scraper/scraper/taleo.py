@@ -113,7 +113,11 @@ def _collect(rows, batch, seen, total):
     return len(rows) == total
 
 
-def _modern_scrape(board, response, portal):
+def _modern_request(board, response, portal):
+    """The REST endpoint, headers and search body a public board answers. ONE definition for the
+    scrape and the probe: the probe once posted a bare {pageNo, multilineEnabled} and got HTTP 500
+    ("An Error Occurred in TEE") from tenants the scrape reads fine -- Dallas ISD, Temple -- so a
+    board the sweep could read failed the adoption gate."""
     import scraper
     api = urljoin(board, "/careersection/rest/jobboard/searchjobs") + "?" + urlencode({"lang": "en", "portal": portal})
     headers = dict(scraper.HEADERS, Referer=response.url, tz="GMT+00:00", tzname="UTC")
@@ -124,6 +128,12 @@ def _modern_scrape(board, response, portal):
     if option is not None:
         body["sortingSelection"] = {"sortBySelectionParam": option["sortid"],
                                     "ascendingSortingOrder": "true"}
+    return api, headers, body
+
+
+def _modern_scrape(board, response, portal):
+    import scraper
+    api, headers, body = _modern_request(board, response, portal)
     rows, seen, expected = [], set(), None
     for page in range(1, MAX_PAGES + 1):
         try:
@@ -267,8 +277,8 @@ def probe_taleo(url):
         raise ValueError("Taleo board redirect left its public section")
     portal = re.search(r"\bportalNo\s*:\s*['\"](\d+)['\"]", r.text)
     if portal:
-        api = urljoin(board, "/careersection/rest/jobboard/searchjobs") + "?" + urlencode({"lang": "en", "portal": portal[1]})
-        response = scraper._safe_post(api, {"pageNo": 1, "multilineEnabled": True}, timeout=25)
+        api, headers, body = _modern_request(board, r, portal[1])
+        response = scraper._safe_post(api, dict(body, pageNo=1), headers=headers, timeout=25)
         response.raise_for_status()
         return _modern_page(response.json(), board, 1)[1]
     return _classic_setup(r.text, r.url)[3]

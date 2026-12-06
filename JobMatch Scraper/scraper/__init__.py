@@ -9778,6 +9778,7 @@ def scrape_all(sources, workers=None, progress=None, board_results=None, budget_
     budget = SCRAPE_BUDGET_MIN if budget_min is None else budget_min
     deadline = (time.monotonic() + budget * 60) if budget and budget > 0 else 0
     gates, gates_lock = {}, threading.Lock()
+    from scraper import home_state as _home_state       # bare campus names on single-state boards
 
     def _gate_for(key):
         with gates_lock:
@@ -9807,6 +9808,7 @@ def scrape_all(sources, workers=None, progress=None, board_results=None, budget_
             with _gate_for(_host_key(url, ats_type)):   # cap the load on any one host
                 time.sleep(random.uniform(0, 1.0))      # small stagger so we don't burst one API
                 rows = _run_with_timeout(fn, url, secs) if secs else fn(url)
+            _home_state.apply(url, rows)                # "Columbia" -> "Columbia, MO" on a one-state board
             for r in rows:
                 r.setdefault("company", company)        # keep a per-row company if the scraper set
                                                          # one (aggregator search spans many firms)
@@ -9817,6 +9819,7 @@ def scrape_all(sources, workers=None, progress=None, board_results=None, budget_
             # one most worth finding.
             partial = getattr(e, "rows", None)
             if isinstance(partial, list):
+                _home_state.apply(url, partial)
                 for row in partial:
                     row.setdefault("company", company)
             else:
