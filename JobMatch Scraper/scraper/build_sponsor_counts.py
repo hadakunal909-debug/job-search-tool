@@ -142,6 +142,16 @@ ALIASES = {
     "goodyear": ("the goodyear tire",),            # (84 over three spellings); goodyear.wd1
     "chamberlain": ("the chamberlain",),           # The Chamberlain Group (129); chamberlain.wd1
     "devereux": ("the devereux foundation",),      # (747)
+    # Single tokens that are deny-listed in GENERIC because the bare prefix pools unrelated
+    # filers, but whose BOARD names one business: greenhouse.io/sigmacomputing, empower.wd12.
+    "sigma": ("sigma computing",),                 # (113)
+    "empower": ("empower retirement",),            # (126)
+    "continental": ("continental automotive", "continental autonomous mobility",
+                    "continental tire"),           # smartrecruiters.com/Continental (231)
+    "circle": ("circle internet",),                # circle.wd1 -- not Circle K (180)
+    "mars": ("mars wrigley", "mars petcare", "mars food"),   # mars.wd3 (43)
+    "gemini": ("gemini trust", "gemini space station"),      # greenhouse.io/gemini (70)
+    "harvey": ("harvey ai",),                      # ashbyhq.com/harvey -- not Harvey Nash (31)
     # REJECTED while compiling the four above, and listed so nobody "helpfully" adds them: the
     # same scan proposed WM -> "w m rice university" (Waste Management onto RICE UNIVERSITY) and
     # BD -> "bdo" (Becton Dickinson onto the accounting firm). Two-letter names are the "US Bank
@@ -172,6 +182,41 @@ GENERIC = {
     # 679 approvals pooled from Horizon International Trade, Horizon Therapeutics, Horizon
     # Media, Horizon Softech and Horizon Science Academy -- five unrelated businesses.
     "horizon",
+    # 2026-12-06, the same class at scale. The roster had grown by ~2,700 names since the last
+    # build, and every single-token one was asked about for the first time -- so --check found
+    # 97 newly "prominent" employers, and reading what each one pooled showed most of them are
+    # not one business. Each line below was read, not guessed (top pooled spellings quoted):
+    #   applied  3,301 = APPLIED MATERIALS 2,428 + Applied Intuition 324 + ...  (for "Applied
+    #            Technologies Group, Inc." -- _norm_name strips "technologies group")
+    #   delta    1,513 = Delta Air Lines 614 + two Delta Dental plans 318 + ...  ("Delta
+    #            Technologies, LLC")
+    #   insight  1,145 = Insight Global (a staffing firm) 893 + Insight Direct 107 + ...
+    #   north    1,035 over 99 spellings, from North Dakota State to a school district
+    #   vertex   919 = Vertex Pharmaceuticals 605 + Vertex Analytics + Vertex Consulting
+    #   sage     674 = Sage IT 457 + Sage Intacct + Sage Therapeutics
+    #   epic     397 = Epic Systems 207 + Epic Games 103 + Epic Pharma
+    #   jones    293 = Jones Lang LaSalle 256 + Jones Day
+    #   detroit  236 = Detroit Diesel 115 + Detroit Engineered Products ("Detroit Labs")
+    # and the rest, each a spread of unrelated small filers under one opening word. Two that
+    # ARE one business behind a board keep their real number through ALIASES instead (Sigma ->
+    # Sigma Computing, Empower -> Empower Retirement). A name here keeps its exact-match filings.
+    "applied", "delta", "insight", "north", "vertex", "sage", "fusion", "alpha", "sigma",
+    "beacon", "millennium", "epic", "galaxy", "jones", "empower", "summit", "apollo", "ascend",
+    "vision", "detroit", "wise", "caliber", "constellation", "factory", "virtuoso", "level",
+    "excel", "eagle", "team", "planet", "otis", "brains", "aspen", "envision", "phillips",
+    "unify", "agile", "cook", "diversified", "optimal", "agility", "icon", "pike", "harbor",
+    "elevate", "gordon", "moore", "popular", "taylor", "idea", "harris", "monument",
+    # Second pass the same night, over EVERY single-token key that the rebuild created or
+    # changed (not only the --check names): "Boston Technology Corporation" was showing
+    # 2,458 = Boston Consulting 1,079 + Boston Scientific 494 + Boston Medical Center + ...;
+    # "Southern Company" 865 over 73 spellings with Southern Methodist on top; "Spectrum"
+    # (greenhouse.io/spectrum) wore Spectrum Health's number; "Express" Express Scripts'.
+    # Southern Company files as "Southern Company Services" -> key "southern services", so
+    # its bar goes to 0 rather than to someone else's -- the right failure.
+    "boston", "southern", "engineering", "compass", "swift", "express", "continental", "king",
+    "affinity", "flex", "human", "genesis", "hamilton", "beyond", "logic", "quantum",
+    "precision", "gemini", "mercury", "concord", "circle", "spectrum", "harvey", "indus",
+    "solstice", "mars",
 }
 
 
