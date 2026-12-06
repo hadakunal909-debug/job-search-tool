@@ -339,6 +339,12 @@ def our_universe():
     return names
 
 
+def _sans_and(key):
+    """A normalized key without its standalone "and" tokens: "at and t services" -> "at t
+    services", the form the same employer had while USCIS still wrote "&". See resolve()."""
+    return " ".join(t for t in (key or "").split(" ") if t and t != "and")
+
+
 def _article_ok(key):
     """May `key` also match USCIS spellings that carry a leading "the "? See resolve()."""
     return " " in key and not key.startswith("the ")
@@ -358,9 +364,19 @@ def resolve(names, totals, by_year=None):
     approval (some unrelated small filer), while Amazon's real 60k sit under the longer
     spellings. Taking the exact match alone would tier Amazon "low".
     """
+    # Every match below compares spellings with the word "and" taken out (_sans_and), because
+    # USCIS changed how it writes an ampersand mid-window: FY2022-23 file "AT&T SERVICES INC" and
+    # "ERNST & YOUNG US LLP", FY2024 onwards "AT AND T SERVICES INC" and "ERNST AND YOUNG U S
+    # LLP". _norm_name drops "&" and keeps "and", so EY's alias "ernst young" and AT&T's "at t"
+    # stopped reaching their own filings the year the spelling changed. The keys WRITTEN are
+    # unchanged; only the comparison ignores the word.
+    sans = {}
+    for key in set(totals) | set(by_year or ()):
+        sans[key] = _sans_and(key)
     prefix_index = collections.defaultdict(list)
     for key in totals:
-        prefix_index[key.split(" ", 1)[0]].append(key)
+        if sans[key]:
+            prefix_index[sans[key].split(" ", 1)[0]].append(key)
 
     # Spellings that filed ONLY outside the tier window. `totals` holds window sums, so a
     # spelling an employer stopped using before the window opened is not in it, and without
@@ -372,13 +388,18 @@ def resolve(names, totals, by_year=None):
     # so the in-window bars still reconcile with sponsor_counts.json exactly.
     hist_only_index = collections.defaultdict(list)
     for key in (by_year or {}):
-        if key not in totals:
-            hist_only_index[key.split(" ", 1)[0]].append(key)
+        if key not in totals and sans[key]:
+            hist_only_index[sans[key].split(" ", 1)[0]].append(key)
 
-    def expand(name, index=prefix_index):
-        """USCIS keys that are `name` or begin with `name` at a token boundary."""
+    def expand(name, index=prefix_index, exact=False):
+        """USCIS keys that are `name` or begin with `name` at a token boundary, comparing both
+        sides without the word "and". `exact` keeps only the equal ones."""
+        name = _sans_and(name)
+        if not name:
+            return []
         head = name.split(" ", 1)[0]
-        return [k for k in index.get(head, ()) if k == name or k.startswith(name + " ")]
+        return [k for k in index.get(head, ())
+                if sans[k] == name or (not exact and sans[k].startswith(name + " "))]
 
     extra, extra_years = {}, {}
     report = collections.Counter()
@@ -391,8 +412,9 @@ def resolve(names, totals, by_year=None):
             continue
 
         matches, how = set(), []
-        if key in totals:
-            matches.add(key)
+        same = expand(key, exact=True)          # key itself, or it with/without an "and"
+        if same:
+            matches.update(same)
             how.append("exact")
         for alias in ALIASES.get(key, ()):
             hits = expand(alias)
@@ -450,9 +472,7 @@ def resolve(names, totals, by_year=None):
             # filed before the window — see hist_only_index above. Only for a name that already
             # resolved in the window, so this never invents an employer, it only completes the
             # early bars of one we already show.
-            old = set()
-            if key in hist_only_index.get(key.split(" ", 1)[0], ()):
-                old.add(key)
+            old = set(expand(key, hist_only_index, exact=True))
             for alias in ALIASES.get(key, ()):
                 old.update(expand(alias, hist_only_index))
             if not generic:
