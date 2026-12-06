@@ -1084,7 +1084,8 @@ EXTRA_BOARDS = [
     ("https://job-boards.greenhouse.io/axle", "greenhouse", "Axle"),                         # ~42
     ("https://jobs.lever.co/protective", "lever", "Protective"),                             # ~42
     ("https://job-boards.greenhouse.io/wing", "greenhouse", "Wing"),                         # ~42
-    # 2026-12-06 overnight repair: retired MetLife (lever): Lever board 404s; no other board found.
+    # 2026-12-06 overnight repair: MetLife's Lever board 404s; metlifecareers.com is Avature (415 postings, 119 US) -- was https://jobs.lever.co/metlife (lever).
+    ("https://www.metlifecareers.com/en_US/ml/SearchJobs", "avature", "MetLife"),
     ("https://jobs.ashbyhq.com/aerovect", "ashby", "AeroVect"),                              # ~38
     ("https://jobs.lever.co/solarlandscape", "lever", "Solar Landscape"),                    # ~37
     ("https://gentex.wd5.myworkdayjobs.com/Gentex", "workday", "Gentex Corporation"),        # ~35
