@@ -5242,7 +5242,10 @@ def _jobdiva_session(token):
         aj = SESSION.get(JOBDIVA_API + "auth/a", headers=ah, timeout=25).json()
     except Exception:
         return None
-    if not aj.get("token") or not aj.get("portalID"):
+    # 2026-12-06: auth/a now answers 403 with the bare JSON STRING "Captcha verification failed"
+    # for every portal token; calling .get on it was the "'str' object has no attribute 'get'"
+    # that failed all seven boards. A captcha is bot detection -- we do not get past it.
+    if not isinstance(aj, dict) or not aj.get("token") or not aj.get("portalID"):
         return None
     jh = dict(HEADERS)
     jh.update({"portalID": str(aj["portalID"]), "token": aj["token"], "a": aj.get("a") or token})
@@ -5316,7 +5319,8 @@ def scrape_jobdiva(board_url):
         return []
     jh = _jobdiva_session(token)
     if not jh:
-        return []
+        # Not [] -- an empty list reads as a quiet, healthy board; this one is refused.
+        raise RuntimeError("JobDiva refused the portal handshake (captcha or revoked token)")
     rows, seen = [], set()
     for data in _jobdiva_pages(token, jh):
         for j in data:
