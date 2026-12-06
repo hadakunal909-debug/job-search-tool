@@ -141,7 +141,8 @@ ATS_BOARDS = [
     ("https://jobs.smartrecruiters.com/UniversityofNevadaReno", "smartrecruiters", "University of Nevada, Reno"),      # ~1
     ("https://job-boards.greenhouse.io/valaratomics",         "greenhouse", "Valar Atomics"),      # ~80
     ("https://jobs.lever.co/waremalcomb",                     "lever", "Ware Malcomb"),      # ~123
-    ("https://jobs.lever.co/zerohomes",                       "lever", "Zero Homes"),      # ~20
+    # 2026-12-06 overnight repair: silent Lever board; zerohomes.com/careers links ashby/zerohomes -- was https://jobs.lever.co/zerohomes (lever).
+    ("https://jobs.ashbyhq.com/zerohomes", "ashby", "Zero Homes"),
 ]
 
 # Amazon's own portal (amazon.jobs): its job search is allowed by robots.txt and has a
@@ -376,7 +377,8 @@ EXTRA_BOARDS = [
     # its own placeholder for a hostname it has no cert for. The tenant moved (2026-08-31, 249 rows).
     ("https://jobs.teradyne.com", "successfactors", "Teradyne"),                             # ~249
     ("https://hckd.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1", "oracle", "Molina Healthcare"), # ~442
-    ("https://jobs.lever.co/shieldai", "lever", "Shield AI"),                                # ~433
+    # 2026-12-06 overnight repair: silent Lever board; shield.ai/careers links ashby/shield (702 postings) -- was https://jobs.lever.co/shieldai (lever).
+    ("https://jobs.ashbyhq.com/shield", "ashby", "Shield AI"),
     ("https://jobs.ferrero.com", "successfactors", "Ferrero"),                               # ~431
     ("https://chenmed.wd1.myworkdayjobs.com/ChenMed", "workday", "ChenMed"),                 # ~417
     ("https://airliquidehr.wd3.myworkdayjobs.com/AirgasExternalCareer", "workday", "Airgas"), # ~412
@@ -557,7 +559,8 @@ EXTRA_BOARDS = [
     ("https://job-boards.greenhouse.io/tatari", "greenhouse", "Tatari"),                     # ~61
     ("https://eisai.wd5.myworkdayjobs.com/eisai", "workday", "Eisai"),                       # ~60
     ("https://jobs.lever.co/payjoy", "lever", "PayJoy"),                                     # ~59
-    ("https://jobs.lever.co/sambatv", "lever", "Samba TV"),                                  # ~59
+    # 2026-12-06 overnight repair: silent Lever board; samba.com/careers links jobs.gem.com/samba -- was https://jobs.lever.co/sambatv (lever).
+    ("https://jobs.gem.com/samba", "gem", "Samba TV"),
     ("https://job-boards.greenhouse.io/kaseya", "greenhouse", "Kaseya"),                     # ~59
     ("https://careers.aptean.com", "jibe", "Aptean"),                                        # ~58
     ("https://job-boards.greenhouse.io/torcrobotics", "greenhouse", "Torc Robotics"),        # ~58
@@ -637,7 +640,8 @@ EXTRA_BOARDS = [
     ("https://careers.gentherm.com", "successfactors", "Gentherm"),                          # ~37
     ("https://job-boards.greenhouse.io/phdata", "greenhouse", "phData"),                     # ~37
     ("https://jobs.ashbyhq.com/stepful", "ashby", "Stepful"),                                # ~37
-    ("https://job-boards.greenhouse.io/doubleverify", "greenhouse", "DoubleVerify"),         # ~36
+    # 2026-12-06 overnight repair: silent Greenhouse board; doubleverify.com/careers links Workday DV_Careers -- was https://job-boards.greenhouse.io/doubleverify (greenhouse).
+    ("https://doubleverify.wd5.myworkdayjobs.com/DV_Careers", "workday", "DoubleVerify"),
     ("https://job-boards.greenhouse.io/kikoff", "greenhouse", "Kikoff"),                     # ~36
     ('https://jobs.ashbyhq.com/amplitude', 'ashby', 'Amplitude'),               # ~35
     ("https://jobs.lever.co/cellares", "lever", "Cellares"),                                 # ~35
@@ -652,7 +656,8 @@ EXTRA_BOARDS = [
     ("https://archwellessentials.wd1.myworkdayjobs.com/Careers", "workday", "Freedom Mortgage"), # ~33
     ("https://job-boards.greenhouse.io/maxcessinternational", "greenhouse", "Maxcess International"), # ~33
     ("https://jobs.lever.co/outreach", "lever", "Outreach"),                                 # ~33
-    ("https://jobs.lever.co/tutorintelligence", "lever", "Tutor Intelligence"),              # ~33
+    # 2026-12-06 overnight repair: silent Lever board; tutorintelligence.com/careers links ashby/tutor-intelligence -- was https://jobs.lever.co/tutorintelligence (lever).
+    ("https://jobs.ashbyhq.com/tutor-intelligence", "ashby", "Tutor Intelligence"),
     ("https://jobs.smartrecruiters.com/Vitol", "smartrecruiters", "Vitol"),                  # ~33
     ("https://job-boards.greenhouse.io/arcesiumllc", "greenhouse", "Arcesium"),              # ~32
     ("https://recruiting.ultipro.com/INT1043EXCUR/JobBoard/ad5e5978-552f-4ef7-90c8-70ebb0a57994", "ultipro", "arrivia"), # ~32
@@ -894,7 +899,8 @@ EXTRA_BOARDS = [
     ("https://jobs.smartrecruiters.com/Nsight", "smartrecruiters", "Nsight"),                # ~1
     ("https://jobs.smartrecruiters.com/PrimeSourceBuildingProducts", "smartrecruiters", "PrimeSource Building Products"), # ~1
     ("https://jobs.smartrecruiters.com/ProcDNA", "smartrecruiters", "ProcDNA"),              # ~1
-    ("https://job-boards.greenhouse.io/resilience", "greenhouse", "Resilience"),             # ~1
+    # 2026-12-06 overnight repair: silent Greenhouse board; resilience.com/careers links Workday Resilience_Careers -- was https://job-boards.greenhouse.io/resilience (greenhouse).
+    ("https://resilience.wd1.myworkdayjobs.com/Resilience_Careers", "workday", "Resilience"),
     ("https://jobs.smartrecruiters.com/RentTheRunway", "smartrecruiters", "Rent The Runway"), # ~1
     ("https://jobs.smartrecruiters.com/SEGULATechnologies", "smartrecruiters", "SEGULA Technologies"), # ~1
     ("https://jobs.smartrecruiters.com/ShopLC", "smartrecruiters", "Shop LC"),               # ~1
