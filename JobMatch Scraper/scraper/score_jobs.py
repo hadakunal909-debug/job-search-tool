@@ -1249,6 +1249,14 @@ def _detail_jd(url):
                     return url, jd, date
             except Exception:
                 pass
+    if host == "jobs.apple.com":
+        from scraper.apple_jd import detail_jd as apple_detail_jd
+        try:
+            jd, date = apple_detail_jd(url)
+            if jd:
+                return url, jd, date
+        except Exception:
+            pass
     if host == "apply.deloitte.com":
         from scraper.deloitte import detail_jd as deloitte_detail_jd
         try:
