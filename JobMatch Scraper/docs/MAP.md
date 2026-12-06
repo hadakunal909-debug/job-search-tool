@@ -35,7 +35,7 @@ Tier 1 answers *which 300-line neighbourhood of a 7,000-line file do I want*. Ti
 - [`scraper/bounded_call.py`](#scraperbounded_callpy) — 59 lines, 2 symbols
 - [`scraper/box.py`](#scraperboxpy) — 53 lines, 3 symbols
 - [`scraper/build_everify.py`](#scraperbuild_everifypy) — 187 lines, 9 symbols
-- [`scraper/build_sponsor_counts.py`](#scraperbuild_sponsor_countspy) — 705 lines, 13 symbols
+- [`scraper/build_sponsor_counts.py`](#scraperbuild_sponsor_countspy) — 724 lines, 13 symbols
 - [`scraper/build_sponsors.py`](#scraperbuild_sponsorspy) — 109 lines, 6 symbols
 - [`scraper/build_visa_tags.py`](#scraperbuild_visa_tagspy) — 353 lines, 17 symbols
 - [`scraper/classify_everify.py`](#scraperclassify_everifypy) — 354 lines, 17 symbols
@@ -472,7 +472,7 @@ Tier 1 answers *which 300-line neighbourhood of a 7,000-line file do I want*. Ti
 
 ## `scraper/build_sponsor_counts.py`
 
-705 lines · 13 top-level symbols · 0 sections
+724 lines · 13 top-level symbols · 0 sections
 
 *No banner comments in this file.*
 
@@ -3393,15 +3393,15 @@ Tier 1 answers *which 300-line neighbourhood of a 7,000-line file do I want*. Ti
 | `OUT_YEARS` | const | [69](../scraper/build_sponsor_counts.py#L69) |  |
 | `DEFAULT_DIRS` | const | [79](../scraper/build_sponsor_counts.py#L79) |  |
 | `ALIASES` | const | [90](../scraper/build_sponsor_counts.py#L90) |  |
-| `GENERIC` | const | [181](../scraper/build_sponsor_counts.py#L181) |  |
-| `parse_years` | def | [243](../scraper/build_sponsor_counts.py#L243) | '2019-2023' or '2021,2022' -&gt; a set of ints. |
-| `_col` | def | [258](../scraper/build_sponsor_counts.py#L258) | First column whose lowercased name starts with `prefix` — the Hub renamed |
-| `read_hub_csvs` | def | [267](../scraper/build_sponsor_counts.py#L267) | Aggregate approvals per USCIS employer spelling. |
-| `our_universe` | def | [351](../scraper/build_sponsor_counts.py#L351) | Distinct company names the app actually shows: the jobs table + every configured |
-| `_sans_and` | def | [407](../scraper/build_sponsor_counts.py#L407) | A normalized key without its standalone "and" tokens: "at and t services" -&gt; "at t |
-| `_article_ok` | def | [413](../scraper/build_sponsor_counts.py#L413) | May `key` also match USCIS spellings that carry a leading "the "? See resolve(). |
-| `resolve` | def | [418](../scraper/build_sponsor_counts.py#L418) | Map our company spellings onto the USCIS aggregates. |
-| `main` | def | [564](../scraper/build_sponsor_counts.py#L564) |  |
+| `GENERIC` | const | [200](../scraper/build_sponsor_counts.py#L200) |  |
+| `parse_years` | def | [262](../scraper/build_sponsor_counts.py#L262) | '2019-2023' or '2021,2022' -&gt; a set of ints. |
+| `_col` | def | [277](../scraper/build_sponsor_counts.py#L277) | First column whose lowercased name starts with `prefix` — the Hub renamed |
+| `read_hub_csvs` | def | [286](../scraper/build_sponsor_counts.py#L286) | Aggregate approvals per USCIS employer spelling. |
+| `our_universe` | def | [370](../scraper/build_sponsor_counts.py#L370) | Distinct company names the app actually shows: the jobs table + every configured |
+| `_sans_and` | def | [426](../scraper/build_sponsor_counts.py#L426) | A normalized key without its standalone "and" tokens: "at and t services" -&gt; "at t |
+| `_article_ok` | def | [432](../scraper/build_sponsor_counts.py#L432) | May `key` also match USCIS spellings that carry a leading "the "? See resolve(). |
+| `resolve` | def | [437](../scraper/build_sponsor_counts.py#L437) | Map our company spellings onto the USCIS aggregates. |
+| `main` | def | [583](../scraper/build_sponsor_counts.py#L583) |  |
 
 ## `scraper/build_sponsors.py` — symbols
 
