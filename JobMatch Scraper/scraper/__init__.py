@@ -2559,6 +2559,195 @@ def _is_conn_reset(exc):
             or "recv failure" in s or "sslerror" in s and "reset" in s)
 
 
+# ============================================================
+# WORKDAY RATE LIMIT -- ONE ADAPTIVE GATE PER WORKDAY DATA CENTRE (added 2026-12-06)
+#
+# Workday started answering 429 to the GitHub runner in mid-November 2026 with no change on our
+# side (the same commit, 5c84b6a, ran from 2026-10-18 to 11-20). Workday boards failing per run
+# with "too many 429 error responses": 0 through 2026-11-09, 16 on 11-12, 54 on 11-15, 177 on
+# 11-20, and 300-500 of 664 EVERY run since 11-23 -- which is most of the largest sponsors in the
+# corpus going unread. The same boards answered 200 from a laptop at the same moment, so the
+# limit is on the CALLER, not the boards.
+#
+# THE LIMIT IS PER DATA CENTRE -- the wdN in <tenant>.wdN.myworkdayjobs.com -- not per tenant
+# and not global. Measured over the four runs of 2026-12-05/06 (failed / boards on that DC):
+#     wd1  108-215 / 290     wd5  74-144 / 201     wd3  20-41 / 49
+#     wd12      0 / 41     wd108      0 / 25        (every run)
+# scrape_all's per-host gate cannot see this, because every tenant is its own host, and the page
+# workers inside scrape_workday multiply against it: up to 64 requests in flight, most of them
+# landing on wd1 and wd5.
+#
+# So every request to a Workday host goes through this gate -- the sweep's CXS search pages and
+# score_jobs' detail fetches alike, since both go through SESSION. It is ADAPTIVE because the
+# allowed rate is Workday's to set and it has already moved once: a 429 halves that DC's
+# in-flight limit and pauses the whole DC for a growing cooldown; a long run of successes gives
+# one slot back. A 429 is therefore a WAIT, not a failed board. urllib3's own 429 retries are
+# off for these hosts: three retries in 3.5 s hammered the DC at exactly the moment it asked us
+# to stop, which is how a board died as "too many 429 error responses" within seconds.
+#
+# WORKDAY_BUDGET_MIN bounds the whole thing. CI runs the sweep as ONE pass under a 120-minute
+# step timeout, and a killed step saves nothing, so a DC that only allows a trickle must cost
+# us its boards (reported as failed, retried next run, never read as closed) rather than the
+# entire run. The run log gets a per-DC line from workday_throttle_report().
+# ============================================================
+def _wd_env(name, default, cast=int):
+    try:
+        return cast(float(os.environ.get(name) or default))
+    except (TypeError, ValueError):
+        return default
+
+
+WORKDAY_DC_START = _wd_env("WORKDAY_DC_START", 4)        # in-flight requests per DC at the start
+WORKDAY_DC_MAX = _wd_env("WORKDAY_DC_MAX", 8)            # ...never more than this
+WORKDAY_DC_MIN = 1
+WORKDAY_429_TRIES = _wd_env("WORKDAY_429_TRIES", 6)      # attempts per request across 429s
+WORKDAY_BUDGET_MIN = _wd_env("WORKDAY_BUDGET_MIN", 80, float)   # 0 = no budget
+
+_WD_DC_RE = re.compile(r"(?:^|\.)(wd\d+)\.myworkday(?:jobs|site)\.com$")
+
+
+def _workday_dc(host):
+    """'wd5' for abb.wd5.myworkdayjobs.com or wd5.myworkdaysite.com; '' for any other host."""
+    if not host.endswith((".myworkdayjobs.com", ".myworkdaysite.com")):
+        return ""
+    m = _WD_DC_RE.search(host)
+    return m.group(1) if m else "workday"
+
+
+class WorkdayBudgetSpent(RuntimeError):
+    """Raised instead of sending a Workday request once WORKDAY_BUDGET_MIN is spent."""
+
+
+class _WorkdayThrottle:
+    """Per-DC in-flight limit with additive increase / multiplicative decrease on 429."""
+
+    def __init__(self, start=None, lo=None, hi=None, budget_min=None):
+        self._cv = threading.Condition()
+        self.start = WORKDAY_DC_START if start is None else start
+        self.lo = WORKDAY_DC_MIN if lo is None else lo
+        self.hi = WORKDAY_DC_MAX if hi is None else hi
+        self.budget_s = 60.0 * (WORKDAY_BUDGET_MIN if budget_min is None else budget_min)
+        self.t0 = None                       # first use, so an idle import costs no budget
+        self.cool_base, self.cool_max = 5.0, 60.0   # seconds; tests shrink them
+        self.dcs = {}
+
+    def _state(self, dc):
+        s = self.dcs.get(dc)
+        if s is None:
+            s = self.dcs[dc] = {"limit": max(self.lo, min(self.hi, self.start)), "inflight": 0,
+                                "cool": 0.0, "strikes": 0, "streak": 0, "req": 0, "r429": 0,
+                                "wait": 0.0, "low": None, "refused": 0}
+        return s
+
+    def _over_budget(self, now):
+        return bool(self.budget_s) and self.t0 is not None and now - self.t0 > self.budget_s
+
+    def _acquire(self, dc):
+        t_in = time.monotonic()
+        with self._cv:
+            if self.t0 is None:
+                self.t0 = t_in
+            s = self._state(dc)
+            while True:
+                now = time.monotonic()
+                if self._over_budget(now):
+                    s["refused"] += 1
+                    raise WorkdayBudgetSpent("Workday budget spent (%g min) before this %s request"
+                                             % (self.budget_s / 60, dc))
+                if now < s["cool"]:
+                    self._cv.wait(s["cool"] - now)
+                elif s["inflight"] < s["limit"]:
+                    s["inflight"] += 1
+                    s["req"] += 1
+                    s["wait"] += now - t_in
+                    return
+                else:
+                    self._cv.wait(1.0)
+
+    def _release(self, dc, status):
+        with self._cv:
+            s = self._state(dc)
+            s["inflight"] -= 1
+            now = time.monotonic()
+            if status == 429:
+                s["r429"] += 1
+                s["streak"] = 0
+                # ONE step per cooldown window, not one per 429. Everything already in flight
+                # when the DC said stop comes back 429 together, and halving once for each of
+                # those would drop the limit to the floor on what is a single event.
+                if now >= s["cool"]:
+                    s["strikes"] = min(s["strikes"] + 1, 5)
+                    s["limit"] = max(self.lo, s["limit"] // 2)
+                    s["low"] = s["limit"] if s["low"] is None else min(s["low"], s["limit"])
+                    s["cool"] = now + (min(self.cool_max, self.cool_base * 2 ** (s["strikes"] - 1))
+                                       * random.uniform(0.8, 1.2))
+            elif status is not None and status < 500:
+                s["streak"] += 1
+                if s["streak"] >= 20 * s["limit"] and s["limit"] < self.hi:
+                    s["limit"] += 1
+                    s["streak"] = 0
+                    s["strikes"] = max(0, s["strikes"] - 1)
+            self._cv.notify_all()
+
+    def request(self, dc, session, method, url, **kw):
+        """session.request(method, url, **kw) through the gate. Returns the last response; a
+        request still answered 429 after WORKDAY_429_TRIES comes back as that 429 response, and
+        the caller's own handling (scrape_workday records "HTTP 429") takes it from there."""
+        r = None
+        for _ in range(max(1, WORKDAY_429_TRIES)):
+            self._acquire(dc)
+            status = None
+            try:
+                r = session.request(method, url, **kw)
+                status = r.status_code
+            finally:
+                self._release(dc, status)
+            if status != 429:
+                return r
+        return r
+
+    def report(self):
+        """One line per DC that was used, or '' if no Workday request was made."""
+        if not self.dcs:
+            return ""
+        out = ["Workday throttle (per data centre): requests / 429s / limit now (lowest) / "
+               "time queued / refused over budget"]
+        for dc, s in sorted(self.dcs.items(), key=lambda kv: -kv[1]["req"]):
+            out.append("  %-7s %6d req  %5d x429  limit %d (low %s)  queued %6.0fs  refused %d"
+                       % (dc, s["req"], s["r429"], s["limit"],
+                          "-" if s["low"] is None else s["low"], s["wait"], s["refused"]))
+        return "\n".join(out)
+
+
+_WD_THROTTLE = _WorkdayThrottle()
+_WD_SESSION = None
+_WD_SESSION_LOCK = threading.Lock()
+
+
+def _workday_session():
+    """A Session for Workday hosts: SESSION's retry policy MINUS 429, which the throttle owns."""
+    global _WD_SESSION
+    with _WD_SESSION_LOCK:
+        if _WD_SESSION is None:
+            from requests.adapters import HTTPAdapter
+            from urllib3.util.retry import Retry
+            retry = Retry(total=3, connect=3, read=2, backoff_factor=0.5,
+                          status_forcelist=(500, 502, 503, 504),
+                          allowed_methods=frozenset({"GET", "POST", "HEAD"}),
+                          respect_retry_after_header=True)
+            s = requests.Session()
+            ad = HTTPAdapter(max_retries=retry, pool_connections=64,
+                             pool_maxsize=max(8, WORKDAY_DC_MAX))
+            s.mount("https://", ad)
+            s.mount("http://", ad)
+            _WD_SESSION = s
+    return _WD_SESSION
+
+
+def workday_throttle_report():
+    return _WD_THROTTLE.report()
+
+
 class _ResilientSession(requests.Session):
     """SESSION, plus a one-shot TLS-1.2 retry when a peer resets the connection.
 
@@ -2576,6 +2765,9 @@ class _ResilientSession(requests.Session):
             host = (urlparse(url).netloc or "").lower()
         except Exception:
             pass
+        dc = _workday_dc(host) if host else ""
+        if dc:                       # see WORKDAY RATE LIMIT above
+            return _WD_THROTTLE.request(dc, _workday_session(), method, url, **kw)
         if host and host in _TLS12_HOSTS:
             return _tls12_session().request(method, url, **kw)
         try:
@@ -3489,6 +3681,11 @@ def scrape_workday(board_url):
     # Why the last attempt failed, so the raise below can say it. A list because _fetch
     # closes over it and only ever writes element 0.
     why = [""]
+    # The sweep stops WAITING on a board at SCRAPE_BOARD_TIMEOUT but cannot kill its threads, so
+    # an abandoned board used to keep paging to the end. Behind the Workday throttle that is
+    # worse than wasted work: those pages queue for the same per-DC slots the live boards need.
+    # Past this point _fetch sends nothing.
+    stop_at = time.monotonic() + SCRAPE_BOARD_TIMEOUT.get("workday", 300) + 5
 
     def _fetch(offset, facets=None):
         """One page of postings, or None if it could not be read. Fetch only -- the parse and
@@ -3498,6 +3695,9 @@ def scrape_workday(board_url):
         `facets` selects one slice of the board (see _workday_facet_plan); {} is the whole
         board, which is what every caller wanted before the 2000-clamp fix."""
         for attempt in (0, 1):
+            if time.monotonic() > stop_at:
+                why[0] = why[0] or "board timeout"
+                return None
             try:
                 r = SESSION.post(cxs, headers=hdr, timeout=25, data=json.dumps(
                     {"appliedFacets": facets or {}, "limit": WORKDAY_PAGE_LIMIT,
@@ -10965,6 +11165,9 @@ def main():
         save_board_health(board_results)
     except Exception as e:
         print("  (board health not saved, scrape unaffected: %s)" % str(e)[:120])
+    wd_report = workday_throttle_report()
+    if wd_report:
+        print(wd_report)
 
     # Any board that stopped at its paging cap rather than running out of results. Printed
     # BEFORE the new-jobs list so it can't scroll off the end of a long run's output.

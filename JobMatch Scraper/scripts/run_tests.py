@@ -85,6 +85,7 @@ SUITES = (
     # ---- root -------------------------------------------------------------------------------
     Suite("test_backend_intent",    "test_backend_intent.py",            "root",   "offline"),
     Suite("test_board_health",      "test_board_health.py",              "root",   "offline"),
+    Suite("test_workday_throttle",  "test_workday_throttle.py",          "root",   "offline"),
     Suite("test_canonical_url",     "test_canonical_url.py",             "root",   "offline"),
     Suite("test_job_categories", "test_job_categories.py", "root", "offline"),
     Suite("test_category_storage", "scripts/test_category_storage.py", "scripts", "offline"),

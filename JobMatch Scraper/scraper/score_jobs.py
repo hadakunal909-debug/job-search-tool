@@ -2910,6 +2910,9 @@ def main():
         print("JD health: %d usable, %d thin (a shell), %d with none — %.1f%% of %d rows readable."
               % (_usable, _thin_n, len(all_urls) - _usable - _thin_n,
                  100.0 * _usable / max(len(all_urls), 1), len(all_urls)))
+    _wd = scraper.workday_throttle_report()       # detail fetches pass the same per-DC gate
+    if _wd:
+        print(_wd)
 
     # "Done" has to stop meaning "finished" when the budget cut in, or the log reads as a
     # completed re-score while part of the corpus still holds scores from the previous scale —
