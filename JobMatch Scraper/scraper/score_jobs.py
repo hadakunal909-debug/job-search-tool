@@ -1240,6 +1240,14 @@ def _detail_jd(url):
                 return url, jd, date
         except Exception:
             pass
+    if host == "apply.deloitte.com":
+        from scraper.deloitte import detail_jd as deloitte_detail_jd
+        try:
+            jd, date = deloitte_detail_jd(url)
+            if jd:
+                return url, jd, date
+        except Exception:
+            pass
     if host == "lifeattiktok.com":
         from scraper.tiktok import detail_jd as tiktok_detail_jd
         try:
