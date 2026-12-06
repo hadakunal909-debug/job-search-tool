@@ -1240,6 +1240,15 @@ def _detail_jd(url):
                 return url, jd, date
         except Exception:
             pass
+    if "/careers/job/" in url:             # Eightfold, on its own or a vanity host
+        from scraper.eightfold_jd import detail_jd as eightfold_detail_jd, is_eightfold_url
+        if is_eightfold_url(url):
+            try:
+                jd, date = eightfold_detail_jd(url)
+                if jd:
+                    return url, jd, date
+            except Exception:
+                pass
     if host == "apply.deloitte.com":
         from scraper.deloitte import detail_jd as deloitte_detail_jd
         try:
