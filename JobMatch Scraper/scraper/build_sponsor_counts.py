@@ -174,6 +174,25 @@ ALIASES = {
     #   services, Penta and Autonomous Solutions. jobs.volvogroup.com.
     "volvo": ("volvo north america", "volvo construction equipment", "volvo financial services",
               "volvo penta", "volvo autonomous solutions"),
+    # --- 2026-12-06 H-1B hunt: brands whose board sits under a different USCIS filing name ---
+    #   The five University of Missouri campuses file as ONE employer, THE CURATORS OF THE
+    #   UNIVERSITY OF MISSOURI (929 over FY2022-26; one variant spells it "UN OF MISSOURI"), so
+    #   every campus brand is credited the pooled system count -- the filing does not say which
+    #   campus the job sits on. UM eRecruit boards (SiteId 2,6,7,8,10,11).
+    "university of missouri columbia": ("the curators of the university of missouri",
+                                        "the curators of the un of missouri"),
+    "university of missouri kansas city": ("the curators of the university of missouri",
+                                           "the curators of the un of missouri"),
+    "university of missouri saint louis": ("the curators of the university of missouri",
+                                           "the curators of the un of missouri"),
+    # Missouri S&T: _norm_name drops the trailing "technology", so the key stops at "and".
+    "missouri university of science and": ("the curators of the university of missouri",
+                                           "the curators of the un of missouri"),
+    "boston university": ("trustees of boston university", "trustees of boston univeristy"),  # (578); silkroad BU
+    "cnh": ("cnh industrial america",),            # CNH INDUSTRIAL AMERICA LLC (271); join.cnh.com
+    "kroger": ("the kroger",),                     # THE KROGER CO (289); eluq Oracle CX_2001
+    "nrel": ("alliance for sustainable energy",),  # ALLIANCE FOR SUSTAINABLE ENERGY LLC (423), the lab's
+                                                   # operator; renamed National Laboratory of the Rockies
 }
 
 # A company name that normalizes to one of these (or to fewer than 4 characters) is too
