@@ -1442,6 +1442,41 @@ _OCTOBER_12_BACKLOG_SECTORS = {
 for _sector, _names in _OCTOBER_12_BACKLOG_SECTORS.items():
     _CURATED_LISTS.setdefault(_sector, []).extend(_names)
 
+# 2026-12-06 FY2026 refresh: employers whose H-1B count crossed 100 (so _prominent() admits them)
+# once FY2026 entered the window, "the"-prefixed and "AND"-spelled filings started resolving, and
+# the ~2,700 roster names added since August were asked about for the first time. Single-token
+# names whose number turned out to be POOLED from unrelated filers were deny-listed in
+# build_sponsor_counts.GENERIC instead of being sectored here. Ambiguous names were resolved from
+# the board URL where there is one (NGA Group Inc is a staffing firm on its SmartRecruiters
+# board; Delta Dental is rhsc.wd5 "Delta_Dental_of_Michigan"; Empower is empower.wd12), else
+# from the business the filing number belongs to (Photon = PHOTON INFOTECH, Citizens =
+# CITIZENS FINANCIAL, Epsilon = EPSILON DATA MANAGEMENT). Four law firms (Latham & Watkins,
+# Simpson Thacher, Paul Weiss, Ropes & Gray) are left Unsorted, like Kirkland & Ellis before
+# them: there is no professional-services sector, and filing a law firm under "IT Services &
+# Consulting" would be a wrong label rather than an honest gap.
+_DECEMBER_06_SECTORS = {
+    "Software & Internet": ["AVEVA", "Paylocity", "Whatnot", "Harness", "Angi", "Bentley Systems",
+                            "DiDi", "Epsilon", "Aspen Technology", "Sigma"],
+    "IT Services & Consulting": ["Trianz", "Photon", "Apex IT", "NGA GROUP INC",
+                                 "Alvarez & Marsal"],
+    "Semiconductors & Hardware": ["Cerebras"],
+    "Banking, Finance & Insurance": ["MUFG", "Raymond James", "Delta Dental", "Mutual of Omaha",
+                                     "Mizuho", "AllianceBernstein", "Moelis & Company",
+                                     "Physicians Mutual", "American Credit Acceptance", "Newrez",
+                                     "Citizens", "Empower"],
+    "Healthcare, Pharma & Biotech": ["Boehringer Ingelheim", "Verily", "Parexel", "FujiFilm",
+                                     "Hologic"],
+    "Hospitals & Health Systems": ["Sentara", "Devereux"],
+    "Universities & Research": ["Simons Foundation"],
+    "Aerospace, Defense & Industrial": ["Mitsubishi Electric"],
+    "Engineering, Construction & Real Estate": ["Cumming Group", "Corgan"],
+    "Transport, Logistics & Automotive": ["GEODIS", "Latitude AI"],
+    "Retail, Consumer & Hospitality": ["Foot Locker", "PetSmart"],
+    "Media, Telecom & Gaming": ["Dolby"],
+}
+for _sector, _names in _DECEMBER_06_SECTORS.items():
+    _CURATED_LISTS.setdefault(_sector, []).extend(_names)
+
 CURATED = {core.norm_company(n): s for s, names in _CURATED_LISTS.items() for n in names}
 # The tail loses to the corrections block on a collision: _CURATED_LISTS was written against
 # measured traffic, the sweep was written from a name.
