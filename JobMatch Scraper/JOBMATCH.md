@@ -149,11 +149,12 @@ fill line one instead of sitting diagonally opposite.
 
 The single biggest time-saver for an international student, and the part no general job board has.
 
-- **H-1B filing strength** per employer, from the USCIS H-1B Employer Data Hub — **129,661 employer
-  keys** over a **five-year window (FY2021–FY2025)**, 2.04 million approvals. Tiered into a
+- **H-1B filing strength** per employer, from the USCIS H-1B Employer Data Hub — **132,121 employer
+  keys** over a **five-year window (FY2022–FY2026)**, 2.03 million approvals. Tiered into a
   confidence band (`core.sponsor_strength`), with a star for a top sponsor.
-- **Visa route tags** — H-1B, H-1B1, E-3, STEM OPT, green card (PERM) — **123,473 employer keys**,
-  from DOL LCA and PERM disclosure data (FY2026 Q3) plus the federal E-Verify employer list.
+- **Visa route tags** — H-1B, H-1B1, E-3, STEM OPT, green card (PERM) — **140,898 employer keys**,
+  from DOL LCA (FY2026 Q3 + Q4, the full year) and PERM (FY2026 Q4) disclosure data plus the
+  federal E-Verify employer list.
 - **Cap-exempt employers** identified separately (universities, nonprofit hospitals, research
   institutes) — not subject to the H-1B lottery, which changes the calculus entirely.
 - **Work-authorisation timeline** — given a graduation date and OPT status, what the runway
@@ -245,7 +246,7 @@ left, and *you* upload the résumé and click Submit.
 ### 3.7 Everything else
 
 - **Applications tracker** — status, dates, which résumé you sent, CSV export.
-- **Company directory** (`/companies`) — 5,337 employers hand-curated into **14 sectors**, with
+- **Company directory** (`/companies`) — 7,932 employers hand-curated into **14 sectors**, with
   self-hosted logos, filing counts and careers links.
 - **Email digest** — `scraper/notify.py` sends one email per user, driven by the same saved search
   as the feed.
@@ -503,10 +504,10 @@ is what production uses.
 |---|---|---|---|
 | `idf.json` | 29.4 MB | Term weights over every description — 1,015,658 terms | Written by the **full** scoring pass only |
 | `idf.json.idx` | 35.1 MB | The mmap'd open-addressed hash table the app actually reads. **Not committed** — built on the box, and larger than the JSON it indexes | Built by `/warm`, rebuilt when stale |
-| `sponsor_counts.json` | 3.3 MB | 129,661 employer keys, FY2021–2025 | USCIS H-1B Employer Data Hub |
-| `visa_tags.json` | 2.9 MB | 123,473 keys; a bitfield over h1b / h1b1 / e3 / stem_opt / green_card | DOL LCA + PERM (FY2026 Q3) + the E-Verify employer list |
+| `sponsor_counts.json` | 3.4 MB | 132,121 employer keys, FY2022–2026 | USCIS H-1B Employer Data Hub |
+| `visa_tags.json` | 3.3 MB | 140,898 keys; a bitfield over h1b / h1b1 / e3 / stem_opt / green_card | DOL LCA (FY2026 Q3 + Q4) + PERM (FY2026 Q4) + the E-Verify employer list |
 | `norms.json` | 0.8 MB | Role norms + per-employer tool leanings, over 48,339 postings | Built from `job_terms` after a scoring pass |
-| `companies.json` | 0.3 MB | 5,337 employers, 14 sectors — a **required** runtime asset | SOURCES + the `boards` table + `sponsors.txt` + corpus spellings |
+| `companies.json` | 0.4 MB | 7,932 employers, 14 sectors — a **required** runtime asset | SOURCES + the `boards` table + `sponsors.txt` + corpus spellings |
 | `static/logos/` | 2,030 logos | Self-hosted brand marks, 1,039 aliases | Wikidata P154 + each employer's own site icon |
 | `sponsors.txt` | 644 names | Hand-curated sponsor list | Hand-edited, deliberately |
 

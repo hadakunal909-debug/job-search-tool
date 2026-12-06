@@ -6020,7 +6020,7 @@ def sponsor_data_through():
 
 @app.template_global()
 def sponsor_window():
-    """The whole tier window as a label, e.g. "FY2021-2025".
+    """The whole tier window as a label, e.g. "FY2022-2026".
 
     The templates used to hardcode the START of this range ("FY2019&ndash;{{ ... }}") next to a
     number summed over whatever --years the last build happened to use. Sliding the window then

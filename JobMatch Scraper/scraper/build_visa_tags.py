@@ -162,6 +162,13 @@ def resolve(company, idx, report):
         report.append((company, n, n[4:], "the-stripped", idx.cases[n[4:]]))
         return idx.bits[n[4:]]
 
+    # The other direction: our board drops an article the filing keeps ("Ohio State University"
+    # files as THE OHIO STATE UNIVERSITY). Exact only, and multi-token only, for the reason
+    # build_sponsor_counts._article_ok gives: on one token "the X" is as often another business.
+    if " " in n and not n.startswith("the ") and ("the " + n) in idx.bits:
+        report.append((company, n, "the " + n, "the-added", idx.cases["the " + n]))
+        return idx.bits["the " + n]
+
     if n in GENERIC or len(n) < 4 or n in PREFIX_DENY:           # too risky to expand
         return 0
 
@@ -268,7 +275,20 @@ def main():
     except Exception as e:
         print("\n(no corpus available: %s)" % str(e)[:70])
 
-    names = sorted({norm(c) for c in corpus} | (set() if a.universe_only else universe))
+    # The REST of our universe, not just the corpus: every configured board, sponsors.txt and the
+    # companies.json roster. A name only gets a key here if it is asked about, and a roster
+    # employer with no live postings was never asked -- so build_companies read 0 for it. Measured
+    # 2026-12-06: 125 of the 1,242 roster employers with >=100 USCIS approvals carried no h1b bit,
+    # among them Alphabet (alias -> google), HCL Technologies, Citibank, Wells Fargo Bank,
+    # Verizon and Honeywell. build_sponsor_counts.our_universe() fixed the same bug on its side.
+    ours = set(corpus)
+    try:
+        from scraper.build_sponsor_counts import our_universe
+        ours |= our_universe()
+    except Exception as e:
+        print("(rest of our universe unavailable: %s)" % str(e)[:70])
+
+    names = sorted({norm(c) for c in ours} | (set() if a.universe_only else universe))
     names = [n for n in names if n]
 
     report = []

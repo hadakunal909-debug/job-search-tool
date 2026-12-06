@@ -2,7 +2,7 @@ import os, sys, collections
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-for ln in open(".env", encoding="utf-8"):
+for ln in (open(".env", encoding="utf-8") if os.path.exists(".env") else ()):   # a worktree has none
     ln = ln.strip()
     if ln and not ln.startswith("#") and "=" in ln:
         k, v = ln.split("=", 1); os.environ.setdefault(k.strip(), v.strip())

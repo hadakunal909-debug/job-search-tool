@@ -122,6 +122,36 @@ ALIASES = {
     "jpmorganchase": ("jpmorgan chase",),
     "supermicro": ("super micro computer",),    # board says "Supermicro", files as "Super Micro"
     "spacex": ("space exploration",),           # Space Exploration Technologies Corp
+    # Universities that file under their CORPORATE name, which shares no prefix with the name
+    # on the careers site. All three were in the companies.json roster reading 0 on 2026-12-06;
+    # FY2022-26 approvals in brackets. Cap-exempt employers, so a missing count hides exactly
+    # the sponsor a student most wants to see.
+    "stanford university": ("the leland stanford jr university",       # (2,703)
+                            "the leland stanford junior university"),
+    "princeton university": ("the trustees of princeton university",),  # (876)
+    "university of missouri": ("the curators of the university of missouri",),  # (752)
+    # Single-token brands whose filing name carries a leading "the". resolve() adds that article
+    # by itself only for MULTI-token names (on one token it reaches the wrong business as often
+    # as the right one), so each of these was checked against the employer's own board first.
+    "vanguard": ("the vanguard",),                 # The Vanguard Group (1,154); vanguard.com
+    "mathworks": ("the mathworks",),               # (1,591); mathworks.com
+    "boeing": ("the boeing",),                     # The Boeing Company (174); boeing.wd1
+    "blackstone": ("the blackstone",),             # The Blackstone Group (68); blackstone.wd1
+    "travelers": ("the travelers indemnity",),     # (211); travelers.wd5
+    "prudential": ("the prudential insurance of america",),   # (372); pru.wd5
+    "goodyear": ("the goodyear tire",),            # (84 over three spellings); goodyear.wd1
+    "chamberlain": ("the chamberlain",),           # The Chamberlain Group (129); chamberlain.wd1
+    "devereux": ("the devereux foundation",),      # (747)
+    # Single tokens that are deny-listed in GENERIC because the bare prefix pools unrelated
+    # filers, but whose BOARD names one business: greenhouse.io/sigmacomputing, empower.wd12.
+    "sigma": ("sigma computing",),                 # (113)
+    "empower": ("empower retirement",),            # (126)
+    "continental": ("continental automotive", "continental autonomous mobility",
+                    "continental tire"),           # smartrecruiters.com/Continental (231)
+    "circle": ("circle internet",),                # circle.wd1 -- not Circle K (180)
+    "mars": ("mars wrigley", "mars petcare", "mars food"),   # mars.wd3 (43)
+    "gemini": ("gemini trust", "gemini space station"),      # greenhouse.io/gemini (70)
+    "harvey": ("harvey ai",),                      # ashbyhq.com/harvey -- not Harvey Nash (31)
     # REJECTED while compiling the four above, and listed so nobody "helpfully" adds them: the
     # same scan proposed WM -> "w m rice university" (Waste Management onto RICE UNIVERSITY) and
     # BD -> "bdo" (Becton Dickinson onto the accounting firm). Two-letter names are the "US Bank
@@ -152,6 +182,41 @@ GENERIC = {
     # 679 approvals pooled from Horizon International Trade, Horizon Therapeutics, Horizon
     # Media, Horizon Softech and Horizon Science Academy -- five unrelated businesses.
     "horizon",
+    # 2026-12-06, the same class at scale. The roster had grown by ~2,700 names since the last
+    # build, and every single-token one was asked about for the first time -- so --check found
+    # 97 newly "prominent" employers, and reading what each one pooled showed most of them are
+    # not one business. Each line below was read, not guessed (top pooled spellings quoted):
+    #   applied  3,301 = APPLIED MATERIALS 2,428 + Applied Intuition 324 + ...  (for "Applied
+    #            Technologies Group, Inc." -- _norm_name strips "technologies group")
+    #   delta    1,513 = Delta Air Lines 614 + two Delta Dental plans 318 + ...  ("Delta
+    #            Technologies, LLC")
+    #   insight  1,145 = Insight Global (a staffing firm) 893 + Insight Direct 107 + ...
+    #   north    1,035 over 99 spellings, from North Dakota State to a school district
+    #   vertex   919 = Vertex Pharmaceuticals 605 + Vertex Analytics + Vertex Consulting
+    #   sage     674 = Sage IT 457 + Sage Intacct + Sage Therapeutics
+    #   epic     397 = Epic Systems 207 + Epic Games 103 + Epic Pharma
+    #   jones    293 = Jones Lang LaSalle 256 + Jones Day
+    #   detroit  236 = Detroit Diesel 115 + Detroit Engineered Products ("Detroit Labs")
+    # and the rest, each a spread of unrelated small filers under one opening word. Two that
+    # ARE one business behind a board keep their real number through ALIASES instead (Sigma ->
+    # Sigma Computing, Empower -> Empower Retirement). A name here keeps its exact-match filings.
+    "applied", "delta", "insight", "north", "vertex", "sage", "fusion", "alpha", "sigma",
+    "beacon", "millennium", "epic", "galaxy", "jones", "empower", "summit", "apollo", "ascend",
+    "vision", "detroit", "wise", "caliber", "constellation", "factory", "virtuoso", "level",
+    "excel", "eagle", "team", "planet", "otis", "brains", "aspen", "envision", "phillips",
+    "unify", "agile", "cook", "diversified", "optimal", "agility", "icon", "pike", "harbor",
+    "elevate", "gordon", "moore", "popular", "taylor", "idea", "harris", "monument",
+    # Second pass the same night, over EVERY single-token key that the rebuild created or
+    # changed (not only the --check names): "Boston Technology Corporation" was showing
+    # 2,458 = Boston Consulting 1,079 + Boston Scientific 494 + Boston Medical Center + ...;
+    # "Southern Company" 865 over 73 spellings with Southern Methodist on top; "Spectrum"
+    # (greenhouse.io/spectrum) wore Spectrum Health's number; "Express" Express Scripts'.
+    # Southern Company files as "Southern Company Services" -> key "southern services", so
+    # its bar goes to 0 rather than to someone else's -- the right failure.
+    "boston", "southern", "engineering", "compass", "swift", "express", "continental", "king",
+    "affinity", "flex", "human", "genesis", "hamilton", "beyond", "logic", "quantum",
+    "precision", "gemini", "mercury", "concord", "circle", "spectrum", "harvey", "indus",
+    "solstice", "mars",
 }
 
 
@@ -319,6 +384,17 @@ def our_universe():
     return names
 
 
+def _sans_and(key):
+    """A normalized key without its standalone "and" tokens: "at and t services" -> "at t
+    services", the form the same employer had while USCIS still wrote "&". See resolve()."""
+    return " ".join(t for t in (key or "").split(" ") if t and t != "and")
+
+
+def _article_ok(key):
+    """May `key` also match USCIS spellings that carry a leading "the "? See resolve()."""
+    return " " in key and not key.startswith("the ")
+
+
 def resolve(names, totals, by_year=None):
     """Map our company spellings onto the USCIS aggregates.
 
@@ -333,14 +409,42 @@ def resolve(names, totals, by_year=None):
     approval (some unrelated small filer), while Amazon's real 60k sit under the longer
     spellings. Taking the exact match alone would tier Amazon "low".
     """
+    # Every match below compares spellings with the word "and" taken out (_sans_and), because
+    # USCIS changed how it writes an ampersand mid-window: FY2022-23 file "AT&T SERVICES INC" and
+    # "ERNST & YOUNG US LLP", FY2024 onwards "AT AND T SERVICES INC" and "ERNST AND YOUNG U S
+    # LLP". _norm_name drops "&" and keeps "and", so EY's alias "ernst young" and AT&T's "at t"
+    # stopped reaching their own filings the year the spelling changed. The keys WRITTEN are
+    # unchanged; only the comparison ignores the word.
+    sans = {}
+    for key in set(totals) | set(by_year or ()):
+        sans[key] = _sans_and(key)
     prefix_index = collections.defaultdict(list)
     for key in totals:
-        prefix_index[key.split(" ", 1)[0]].append(key)
+        if sans[key]:
+            prefix_index[sans[key].split(" ", 1)[0]].append(key)
 
-    def expand(name):
-        """USCIS keys that are `name` or begin with `name` at a token boundary."""
+    # Spellings that filed ONLY outside the tier window. `totals` holds window sums, so a
+    # spelling an employer stopped using before the window opened is not in it, and without
+    # this index its filings vanish from the out-of-window bars of the HISTORY. Measured on the
+    # 2026-12-06 refresh (window FY2022-26, history FY2020-26): FY2021 read LendingClub 85 -> 0,
+    # Samsara 39 -> 1, Mount Sinai 83 -> 36, and FY2020 read Cognizant 14,759 -> 9,450, all
+    # because the employer had changed filing name by FY2022. These are used for the history
+    # only and add nothing to the window total: by construction they have no in-window filings,
+    # so the in-window bars still reconcile with sponsor_counts.json exactly.
+    hist_only_index = collections.defaultdict(list)
+    for key in (by_year or {}):
+        if key not in totals and sans[key]:
+            hist_only_index[sans[key].split(" ", 1)[0]].append(key)
+
+    def expand(name, index=prefix_index, exact=False):
+        """USCIS keys that are `name` or begin with `name` at a token boundary, comparing both
+        sides without the word "and". `exact` keeps only the equal ones."""
+        name = _sans_and(name)
+        if not name:
+            return []
         head = name.split(" ", 1)[0]
-        return [k for k in prefix_index.get(head, ()) if k == name or k.startswith(name + " ")]
+        return [k for k in index.get(head, ())
+                if sans[k] == name or (not exact and sans[k].startswith(name + " "))]
 
     extra, extra_years = {}, {}
     report = collections.Counter()
@@ -353,8 +457,9 @@ def resolve(names, totals, by_year=None):
             continue
 
         matches, how = set(), []
-        if key in totals:
-            matches.add(key)
+        same = expand(key, exact=True)          # key itself, or it with/without an "and"
+        if same:
+            matches.update(same)
             how.append("exact")
         for alias in ALIASES.get(key, ()):
             hits = expand(alias)
@@ -364,8 +469,20 @@ def resolve(names, totals, by_year=None):
         # Prefix expansion needs a distinctive stem — "bank" or "amd" would drag in
         # unrelated filers, so those rely on an exact match or an alias instead.
         generic = len(key) < 4 or key in GENERIC
+        floor = 2
         if not generic:
-            hits = expand(key)
+            # USCIS keeps a leading article that a careers board drops, and _norm_name keeps it
+            # too, so "Ohio State University" never reached "the ohio state university". Found
+            # 2026-12-06 among roster employers reading 0: Ohio State (1,001 in FY2022-26),
+            # UT Austin (773), UTMB (274), Children's Hospital of Philadelphia (210), Ohio
+            # University (168) -- cap-exempt employers, the most valuable kind to get right.
+            # MULTI-TOKEN NAMES ONLY. On a single token the article reaches a different business
+            # as often as the right one: "the sphere institute" for the Ashby startup Sphere,
+            # "the unity hospital of rochester" for Unity Technologies, "the fountain" (a
+            # staffing group) for fountain.com, "the siegfried" (an accounting firm) for the
+            # pharma maker. The single-token brands it gets RIGHT (Vanguard, MathWorks, Boeing...)
+            # are in ALIASES, each checked against its board.
+            hits = expand(key) + (expand("the " + key) if _article_ok(key) else [])
             # Drop the long tail of unrelated filers that merely share the brand's first
             # token. Measured on the live index: "ge" prefix-reaches 30 keys of which 26 are
             # one-off firms (GE Capital, GE Aviation Systems...), "hp" reaches 11 of which 10
@@ -396,8 +513,20 @@ def resolve(names, totals, by_year=None):
         # our universe: the full per-year map over all ~118k USCIS spellings would be tens of
         # megabytes, and the panel can only ever ask about an employer that is in our corpus.
         if by_year is not None:
+            # The same three routes (exact, alias, guarded prefix) over the spellings that only
+            # filed before the window — see hist_only_index above. Only for a name that already
+            # resolved in the window, so this never invents an employer, it only completes the
+            # early bars of one we already show.
+            old = set(expand(key, hist_only_index, exact=True))
+            for alias in ALIASES.get(key, ()):
+                old.update(expand(alias, hist_only_index))
+            if not generic:
+                cand = expand(key, hist_only_index)
+                if _article_ok(key):
+                    cand += expand("the " + key, hist_only_index)
+                old.update(k for k in cand if sum(by_year[k].values()) >= floor)
             hist = collections.Counter()
-            for k in matches:
+            for k in matches | old:
                 hist.update(by_year.get(k) or {})
             if hist:
                 prev = extra_years.get(key)
@@ -415,8 +544,8 @@ def resolve(names, totals, by_year=None):
 def main():
     ap = argparse.ArgumentParser(description="Build sponsor_counts.json from the USCIS H-1B Data Hub CSVs.")
     ap.add_argument("directory", nargs="?", default=None, help="folder of h1b_YYYY.csv files")
-    ap.add_argument("--years", default="2021-2025",
-                    help="fiscal years to count (default 2021-2025 — recent filings predict "
+    ap.add_argument("--years", default="2022-2026",
+                    help="fiscal years to count (default 2022-2026 — recent filings predict "
                          "current sponsoring far better than a 15-year sum)")
     # WHY FIVE YEARS, AND WHY THESE FIVE. core.sponsor_strength tiers on ABSOLUTE counts
     # (>=1000 high, >=100 medium), so the tier is a direct function of how WIDE this window is,
@@ -424,15 +553,18 @@ def main():
     # three-year window cuts the "high" tier from 169 employers to 95. So the invariant to hold
     # across a refresh is the WIDTH, not the specific years — keep it at five.
     #
-    # FY2021-2025 rather than a later end: FY2026 is only published through Q3 and a partial
-    # year in a SUM depresses each employer by a different fraction (the old FY2023 file was 38%
-    # of a normal year nationally but 26% for Amazon). Excluded from the history too, or it
-    # draws a false cliff as the last bar of every company chart — which is the exact artifact
-    # this refresh existed to remove.
+    # The window ends at the last COMPLETE fiscal year. Until 2026-12-06 that was FY2025, because
+    # FY2026 was only published through Q3, and a partial year in a SUM depresses each employer
+    # by a different fraction (the old FY2023 file was 38% of a normal year nationally but 26%
+    # for Amazon). Excluded from the history too, or it draws a false cliff as the last bar of
+    # every company chart. FY2026 closed and the Hub export taken 2026-12-06 carries it whole
+    # (395,176 approvals against FY2025's 406,347), so the window slid one year to FY2022-2026.
+    # Slide it again only when FY2027 is complete; convert_hub_crosstab.py refuses a short year.
     #
-    # FY2021 rather than FY2020 as the start: the pre-FY2020 Hub exports carry no CONSOLIDATED
-    # employer row, only small per-TaxID ones, so Microsoft reads 13 in FY2019 and ~7,000 in
-    # FY2020. Any window straddling that boundary mixes two different things.
+    # Never start before FY2020: the pre-FY2020 Hub exports carry no CONSOLIDATED employer row,
+    # only small per-TaxID ones, so Microsoft reads 13 in FY2019 and ~7,000 in FY2020. Any window
+    # straddling that boundary mixes two different things. FY2020-2021 ride along in the folder
+    # as HISTORY (the company chart's early bars) — read_hub_csvs sums only --years.
     args = ap.parse_args()
 
     directory = args.directory
@@ -448,6 +580,15 @@ def main():
     totals, by_year, seen = read_hub_csvs(directory, years)
     if not totals:
         sys.exit("  No approvals parsed — check the folder and column names.")
+    # A window year with no file is a four-year window wearing a five-year label: every count
+    # drops by a fifth, the tiers shift, and web.py::sponsor_data_through still quotes the
+    # window's last year. The default --years moves with each refresh while DEFAULT_DIRS may
+    # still hold the previous export, so this is the likely failure, not a hypothetical one.
+    missing = sorted(set(years) - seen) if years else []
+    if missing:
+        sys.exit("  ! the tier window asks for FY%s but %s has no data for it. Convert a "
+                 "current Hub export into a folder that holds every window year (or pass "
+                 "--years explicitly)." % (", FY".join(str(y) for y in missing), directory))
     print("  %d USCIS employer spellings, %s approvals in the window, years seen: %s"
           % (len(totals), format(sum(totals.values()), ","),
              ", ".join(str(y) for y in sorted(seen)) or "n/a"))
