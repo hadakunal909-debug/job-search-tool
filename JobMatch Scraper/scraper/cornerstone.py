@@ -126,10 +126,15 @@ def detail_jd(url):
     detail = result.get('data')
     status = result.get('status')
     numeric_success = type(status) is int and status == 0
+    # Some tenants (UIC, Illinois) answer with the INTERNAL requisition number as `ref`
+    # (1043659 for URL id 21313) instead of 'req<URL id>'. The request is keyed by the URL id,
+    # so a bare numeric ref is accepted; a 'req<N>' ref for a different N is still refused.
+    ref = detail.get('ref') if isinstance(detail, dict) else None
+    ref_ok = ref is None or ref == 'req' + match[1] or (numeric_success and re.fullmatch(r'\d+', str(ref)))
     if (not isinstance(detail, dict) or not (status == 'Success' or numeric_success)
-            or numeric_success and (detail.get('ref') != 'req' + match[1]
+            or numeric_success and (ref is None
                                     or not isinstance(detail.get('displayTitle'), str)
                                     or not detail['displayTitle'].strip())
-            or detail.get('ref') is not None and detail['ref'] != 'req' + match[1]):
+            or not ref_ok):
         raise ValueError('Cornerstone description identity or schema is missing')
     return BeautifulSoup(detail.get('externalDescription') or '', 'html.parser').get_text('\n', strip=True), ''

@@ -1240,6 +1240,31 @@ def _detail_jd(url):
                 return url, jd, date
         except Exception:
             pass
+    if "/careers/job/" in url:             # Eightfold, on its own or a vanity host
+        from scraper.eightfold_jd import detail_jd as eightfold_detail_jd, is_eightfold_url
+        if is_eightfold_url(url):
+            try:
+                jd, date = eightfold_detail_jd(url)
+                if jd:
+                    return url, jd, date
+            except Exception:
+                pass
+    if host == "jobs.apple.com":
+        from scraper.apple_jd import detail_jd as apple_detail_jd
+        try:
+            jd, date = apple_detail_jd(url)
+            if jd:
+                return url, jd, date
+        except Exception:
+            pass
+    if host == "apply.deloitte.com":
+        from scraper.deloitte import detail_jd as deloitte_detail_jd
+        try:
+            jd, date = deloitte_detail_jd(url)
+            if jd:
+                return url, jd, date
+        except Exception:
+            pass
     if host == "lifeattiktok.com":
         from scraper.tiktok import detail_jd as tiktok_detail_jd
         try:
@@ -1265,7 +1290,8 @@ def _detail_jd(url):
         jd = sr_detail_jd(url)
     if not jd and ("myworkdayjobs.com" in url or "myworkdaysite.com" in url):
         jd, date = wd_detail_jd(url)      # the CXS response carries the posting date too
-    if not jd and scraper.host_is(host, "oraclecloud.com", "oraclegovcloud.com"):
+    if not jd and (scraper.host_is(host, "oraclecloud.com", "oraclegovcloud.com")
+                   or "/hcmUI/CandidateExperience/" in url):   # vanity Oracle HCM hosts too
         jd = oracle_detail_jd(url)
     if not jd and "apply.workable.com" in url and "/j/" in url:
         jd = workable_detail_jd(url)
