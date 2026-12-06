@@ -2185,7 +2185,7 @@ def sponsor_meta(path="sponsor_years.json"):
 
 
 def sponsor_window():
-    """The tier window as a label, e.g. "FY2021-2025". "" when the data predates #meta."""
+    """The tier window as a label, e.g. "FY2022-2026". "" when the data predates #meta."""
     yrs = [int(y) for y in (sponsor_meta().get("years") or []) if str(y).isdigit()]
     if not yrs:
         return ""
