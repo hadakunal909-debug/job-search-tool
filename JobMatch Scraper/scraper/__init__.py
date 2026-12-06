@@ -73,7 +73,8 @@ ATS_BOARDS = [
     # list, so it is kept on the employer's merits rather than on measured yield: a real sponsor
     # with US operations whose board may carry matching roles later, at ~0.5s a run to find out.
     # Drop it if a later sweep still shows zero.
-    ("https://job-boards.greenhouse.io/thoughtworks", "greenhouse", "ThoughtWorks"),  # 0 US
+    # 2026-12-06 overnight repair: moved GH->Ashby; 39 postings name Thoughtworks -- was https://job-boards.greenhouse.io/thoughtworks (greenhouse).
+    ("https://jobs.ashbyhq.com/thoughtworks", "ashby", "ThoughtWorks"),
     ("https://job-boards.greenhouse.io/samsara",     "greenhouse", "Samsara"),      # ~29
     ("https://job-boards.greenhouse.io/stripe",      "greenhouse", "Stripe"),       # ~20
     ("https://job-boards.greenhouse.io/verkada",     "greenhouse", "Verkada"),      # ~17
@@ -99,7 +100,7 @@ ATS_BOARDS = [
     ("https://jobs.ashbyhq.com/notion",              "ashby", "Notion"),            # ~8
     ("https://jobs.ashbyhq.com/vanta",               "ashby", "Vanta"),             # ~4
     ("https://jobs.ashbyhq.com/replit",              "ashby", "Replit"),            # ~4
-    ("https://jobs.ashbyhq.com/cursor",              "ashby", "Cursor"),            # ~3
+    # 2026-12-06 overnight repair: retired Cursor (ashby): Ashby board 404s; cursor.com now posts roles on its own /careers pages (no ATS to read).
     # ---- SmartRecruiters ----
     ("https://jobs.smartrecruiters.com/AveryDennison", "smartrecruiters", "Avery Dennison"),  # ~8
     ("https://jobs.smartrecruiters.com/Experian",      "smartrecruiters", "Experian"),        # ~6
@@ -224,11 +225,12 @@ EXTRA_BOARDS = [
     ("https://job-boards.greenhouse.io/zetaglobal",             "greenhouse", "Zeta Global"),        # ~152
     ("https://jobs.ashbyhq.com/benchling",                      "ashby", "Benchling"),               # ~48
     ("https://job-boards.greenhouse.io/zuora",                  "greenhouse", "Zuora"),              # ~38
-    ("https://job-boards.greenhouse.io/buildops",               "greenhouse", "BuildOps"),           # ~28
+    # 2026-12-06 overnight repair: moved GH->Ashby; careers page embeds ashby/buildops -- was https://job-boards.greenhouse.io/buildops (greenhouse).
+    ("https://jobs.ashbyhq.com/buildops", "ashby", "BuildOps"),
     ("https://job-boards.greenhouse.io/twistbioscience",        "greenhouse", "Twist Bioscience"),   # ~25
     ("https://jobs.smartrecruiters.com/CDKGlobal",              "smartrecruiters", "CDK Global"),    # ~10
     ("https://jobs.smartrecruiters.com/Kenvue",                 "smartrecruiters", "Kenvue"),        # ~7
-    ("https://job-boards.greenhouse.io/slideinsurance",         "greenhouse", "Slide Insurance"),    # ~20
+    # 2026-12-06 overnight repair: retired Slide Insurance (greenhouse): Greenhouse board 404s; no other board found on the company's careers page.
     ("https://job-boards.greenhouse.io/rocketems",              "greenhouse", "Rocket EMS"),         # ~27
     ("https://job-boards.greenhouse.io/metroveincenters",       "greenhouse", "Metro Vein Centers"), # ~52
     # --- Added 2026-06-17 (user request): LG Electronics. lge-careers.com is a WordPress
@@ -299,10 +301,10 @@ EXTRA_BOARDS = [
     ("https://job-boards.greenhouse.io/altoslabs",              "greenhouse", "Altos Labs"),         # ~25
     ("https://job-boards.greenhouse.io/waymark",                "greenhouse", "Waymark"),            # ~19
     ("https://jobs.smartrecruiters.com/saintgobain",            "smartrecruiters", "Saint-Gobain"),  # ~18
-    ("https://job-boards.greenhouse.io/innovid",                "greenhouse", "Innovid"),            # ~18
+    # 2026-12-06 overnight repair: retired Innovid (greenhouse): Greenhouse board 404s; no other board found on the company's careers page.
     ("https://job-boards.greenhouse.io/collectivehealth",       "greenhouse", "Collective Health"),  # ~15
     ("https://aramark.recruitee.com/",                          "recruitee", "Aramark"),             # ~15
-    ("https://job-boards.greenhouse.io/udemy",                  "greenhouse", "Udemy"),              # ~12
+    # 2026-12-06 overnight repair: retired Udemy (greenhouse): Greenhouse board 404s; no other board found on the company's careers page.
     ("https://job-boards.greenhouse.io/siliconranch",           "greenhouse", "Silicon Ranch"),      # ~12
     ("https://job-boards.greenhouse.io/motive",                 "greenhouse", "Motive"),             # ~11
     ("https://job-boards.greenhouse.io/generatebiomedicines",   "greenhouse", "Generate Biomedicines"), # ~11
@@ -509,7 +511,8 @@ EXTRA_BOARDS = [
     ("https://job-boards.greenhouse.io/knowbe4", "greenhouse", "KnowBe4"),                   # ~80
     ("https://jobs.ashbyhq.com/mercor", "ashby", "MERCOR"),                                  # ~80
     ("https://job-boards.greenhouse.io/standishmanagement", "greenhouse", "Standish Management"), # ~79
-    ("https://jobs.lever.co/aircall", "lever", "Aircall"),                                   # ~77
+    # 2026-12-06 overnight repair: aircall.io/careers links greenhouse/aircallioinc -- was https://jobs.lever.co/aircall (lever).
+    ("https://job-boards.greenhouse.io/aircallioinc", "greenhouse", "Aircall"),
     ("https://blackbaud.wd1.myworkdayjobs.com/ExternalCareers", "workday", "Blackbaud"),     # ~77
     ("https://job-boards.greenhouse.io/crunchyroll", "greenhouse", "Crunchyroll"),           # ~76
     ("https://darktrace.wd3.myworkdayjobs.com/DarktaceExternal", "workday", "Darktrace"),    # ~76
@@ -541,7 +544,7 @@ EXTRA_BOARDS = [
     ("https://jobs.ashbyhq.com/industrious", "ashby", "Industrious"),                        # ~68
     ("https://jobs.lever.co/lendbuzz", "lever", "Lendbuzz"),                                 # ~68
     ("https://jobs.ashbyhq.com/lambda", "ashby", "Lambda"),                                  # ~67
-    ("https://job-boards.greenhouse.io/vaco", "greenhouse", "Vaco"),                         # ~67
+    # 2026-12-06 overnight repair: retired Vaco (greenhouse): Greenhouse board 404s; no other board found on the company's careers page.
     ("https://job-boards.greenhouse.io/nexhealth", "greenhouse", "NexHealth"),               # ~65
     ("https://job-boards.greenhouse.io/convera", "greenhouse", "Convera"),                   # ~63
     ("https://jobs.ashbyhq.com/mapbox", "ashby", "Mapbox"),                                  # ~63
@@ -559,7 +562,8 @@ EXTRA_BOARDS = [
     ("https://careers.aptean.com", "jibe", "Aptean"),                                        # ~58
     ("https://job-boards.greenhouse.io/torcrobotics", "greenhouse", "Torc Robotics"),        # ~58
     ("https://job-boards.greenhouse.io/agilityrobotics", "greenhouse", "Agility Robotics"),  # ~57
-    ("https://job-boards.greenhouse.io/gigaenergy", "greenhouse", "Giga Energy"),            # ~56
+    # 2026-12-06 overnight repair: moved GH->Ashby; gigaenergy.com/careers embeds ashby/giga-energy -- was https://job-boards.greenhouse.io/gigaenergy (greenhouse).
+    ("https://jobs.ashbyhq.com/giga-energy", "ashby", "Giga Energy"),
     ("https://job-boards.greenhouse.io/zocdoc", "greenhouse", "Zocdoc"),                     # ~56
     ("https://jobs.ashbyhq.com/drata", "ashby", "Drata"),                                    # ~55
     ("https://job-boards.greenhouse.io/gallup", "greenhouse", "Gallup"),                     # ~55
@@ -685,7 +689,8 @@ EXTRA_BOARDS = [
     ("https://jobs.ashbyhq.com/traba", "ashby", "Traba"),                                    # ~27
     ("https://job-boards.greenhouse.io/cockroachlabs", "greenhouse", "Cockroach Labs"),      # ~26
     ("https://job-boards.greenhouse.io/gruve", "greenhouse", "Gruve"),                       # ~26
-    ("https://job-boards.greenhouse.io/iterable", "greenhouse", "Iterable"),                 # ~26
+    # 2026-12-06 overnight repair: moved GH->Ashby; careers page embeds ashby/iterable -- was https://job-boards.greenhouse.io/iterable (greenhouse).
+    ("https://jobs.ashbyhq.com/iterable", "ashby", "Iterable"),
     ("https://job-boards.greenhouse.io/perryellisinternational", "greenhouse", "Perry Ellis International"), # ~26
     ("https://job-boards.greenhouse.io/bayasystems", "greenhouse", "Baya Systems"),          # ~25
     ("https://job-boards.greenhouse.io/beamtherapeutics", "greenhouse", "Beam Therapeutics"), # ~25
@@ -718,7 +723,8 @@ EXTRA_BOARDS = [
     ("https://jobs.ashbyhq.com/strava", "ashby", "Strava"),                                  # ~21
     ("https://jobs.ashbyhq.com/ambiencehealthcare", "ashby", "Ambience Healthcare"),         # ~20
     ("https://jobs.ashbyhq.com/articul8", "ashby", "Articul8"),                              # ~20
-    ("https://job-boards.greenhouse.io/mindbody", "greenhouse", "Mindbody"),                 # ~20
+    # 2026-12-06 overnight repair: moved GH->Ashby; 18 postings name Mindbody -- was https://job-boards.greenhouse.io/mindbody (greenhouse).
+    ("https://jobs.ashbyhq.com/mindbody", "ashby", "Mindbody"),
     ("https://job-boards.greenhouse.io/newsela", "greenhouse", "Newsela"),                   # ~20
     ("https://job-boards.greenhouse.io/redcellpartners", "greenhouse", "Red Cell Partners"), # ~20
     ("https://job-boards.greenhouse.io/grouppmx", "greenhouse", "Group PMX"),                # ~19
@@ -844,8 +850,8 @@ EXTRA_BOARDS = [
     ("https://careers.kula.ai/10xgenomics", "kula", "10x Genomics"),                         # ~31
     ("https://jobs.smartrecruiters.com/ChathamFinancial", "smartrecruiters", "Chatham Financial"), # ~5
     ("https://jobs.ashbyhq.com/eventual", "ashby", "Eventual"),                              # ~5
-    ("https://job-boards.greenhouse.io/instabase", "greenhouse", "Instabase"),               # ~5
-    ("https://jobs.lever.co/payactiv", "lever", "Payactiv"),                                 # ~5
+    # 2026-12-06 overnight repair: retired Instabase (greenhouse): Greenhouse board 404s; no other board found on the company's careers page.
+    # 2026-12-06 overnight repair: retired Payactiv (lever): Lever board 404s; no other board found.
     ("https://jobs.smartrecruiters.com/PresbyterianHealthcareServices", "smartrecruiters", "Presbyterian Healthcare Services"), # ~5
     ("https://job-boards.greenhouse.io/quanata", "greenhouse", "Quanata"),                   # ~5
     ("https://jobs.ashbyhq.com/quora", "ashby", "Quora"),                                    # ~5
@@ -867,7 +873,7 @@ EXTRA_BOARDS = [
     ("https://jobs.smartrecruiters.com/VITASHealthcare", "smartrecruiters", "VITAS Healthcare"), # ~3
     ("https://jobs.smartrecruiters.com/Zeeco", "smartrecruiters", "Zeeco"),                  # ~3
     ("https://jobs.smartrecruiters.com/armis", "smartrecruiters", "armis"),                  # ~2
-    ("https://jobs.ashbyhq.com/cranston", "ashby", "CRANSTON"),                              # ~2
+    # 2026-12-06 overnight repair: retired CRANSTON (ashby): Ashby board 404s; no other board found.
     ("https://jobs.smartrecruiters.com/FamilyHealthCentersofSanDiego", "smartrecruiters", "Family Health Centers of San Diego"), # ~2
     ("https://job-boards.greenhouse.io/imbue", "greenhouse", "Imbue"),                       # ~2
     ("https://jobs.smartrecruiters.com/KentStateUniversity", "smartrecruiters", "Kent State University"), # ~2
@@ -875,7 +881,8 @@ EXTRA_BOARDS = [
     ("https://jobs.smartrecruiters.com/UniversityofMinnesotaPhysicians", "smartrecruiters", "University of Minnesota Physicians"), # ~2
     ("https://jobs.smartrecruiters.com/AdvancedPhysicalTherapy", "smartrecruiters", "Advanced Physical Therapy"), # ~1
     ("https://jobs.smartrecruiters.com/AlabamaStateUniversity", "smartrecruiters", "Alabama State University"), # ~1
-    ("https://jobs.lever.co/anyscale", "lever", "Anyscale"),                                 # ~1
+    # 2026-12-06 overnight repair: moved Lever->Ashby; anyscale.com/careers links ashby/anyscale -- was https://jobs.lever.co/anyscale (lever).
+    ("https://jobs.ashbyhq.com/anyscale", "ashby", "Anyscale"),
     ("https://jobs.smartrecruiters.com/CEDSystems", "smartrecruiters", "CED Systems"),       # ~1
     ("https://jobs.smartrecruiters.com/ComfortKeepers", "smartrecruiters", "Comfort Keepers"), # ~1
     ("https://jobs.smartrecruiters.com/DGNTechnologies", "smartrecruiters", "DGN Technologies"), # ~1
@@ -1056,7 +1063,8 @@ EXTRA_BOARDS = [
     ("https://job-boards.greenhouse.io/geniussports", "greenhouse", "Genius Sports"),        # ~58
     ("https://job-boards.greenhouse.io/mercury", "greenhouse", "Mercury"),                   # ~57
     ("https://careers.cambrex.com", "jibe", "Cambrex"),                                      # ~56
-    ("https://job-boards.greenhouse.io/getyourguide", "greenhouse", "GetYourGuide"),         # ~53
+    # 2026-12-06 overnight repair: moved GH->Ashby; 73 postings name GetYourGuide -- was https://job-boards.greenhouse.io/getyourguide (greenhouse).
+    ("https://jobs.ashbyhq.com/getyourguide", "ashby", "GetYourGuide"),
     ("https://job-boards.greenhouse.io/nintendo", "greenhouse", "Nintendo"),                 # ~52
     ("https://jobs.ashbyhq.com/serverobotics", "ashby", "Serve Robotics"),                   # ~52
     ("https://jobs.lever.co/provectus", "lever", "Provectus"),                               # ~50
@@ -1070,7 +1078,7 @@ EXTRA_BOARDS = [
     ("https://job-boards.greenhouse.io/axle", "greenhouse", "Axle"),                         # ~42
     ("https://jobs.lever.co/protective", "lever", "Protective"),                             # ~42
     ("https://job-boards.greenhouse.io/wing", "greenhouse", "Wing"),                         # ~42
-    ("https://jobs.lever.co/metlife", "lever", "MetLife"),                                   # ~39
+    # 2026-12-06 overnight repair: retired MetLife (lever): Lever board 404s; no other board found.
     ("https://jobs.ashbyhq.com/aerovect", "ashby", "AeroVect"),                              # ~38
     ("https://jobs.lever.co/solarlandscape", "lever", "Solar Landscape"),                    # ~37
     ("https://gentex.wd5.myworkdayjobs.com/Gentex", "workday", "Gentex Corporation"),        # ~35
@@ -1108,7 +1116,7 @@ EXTRA_BOARDS = [
     ("https://jobs.xfab.com", "successfactors", "X-FAB"),                                    # ~17
     ("https://jobs.ashbyhq.com/brightwheel", "ashby", "brightwheel"),                        # ~16
     ("https://careers.americanintegrityinsurance.com", "jibe", "American Integrity Insurance Company"), # ~15
-    ("https://job-boards.greenhouse.io/auctane", "greenhouse", "Auctane"),                   # ~15
+    # 2026-12-06 overnight repair: retired Auctane (greenhouse): Greenhouse board 404s; no other board found on the company's careers page.
     ("https://job-boards.greenhouse.io/landdesign", "greenhouse", "LandDesign, Inc"),        # ~15
     ("https://job-boards.greenhouse.io/make", "greenhouse", "MAKE"),                         # ~15
     ("https://job-boards.greenhouse.io/mochihealth", "greenhouse", "Mochi Health"),          # ~15
@@ -1152,7 +1160,7 @@ EXTRA_BOARDS = [
     ("https://job-boards.greenhouse.io/ernestpackagingsolutions", "greenhouse", "Ernest"),   # ~38
     ("https://jobs.smartrecruiters.com/MGMResortsInternational", "smartrecruiters", "MGM Resorts International"), # ~5
     ("https://jobs.ashbyhq.com/tapblaze", "ashby", "TapBlaze"),                              # ~5
-    ("https://job-boards.greenhouse.io/akoya", "greenhouse", "Akoya"),                       # ~4
+    # 2026-12-06 overnight repair: retired Akoya (greenhouse): Greenhouse board 404s; no other board found on the company's careers page.
     ("https://jobs.lever.co/gatorbio", "lever", "Gator Bio"),                                # ~4
     ("https://jobs.smartrecruiters.com/iHeartMedia", "smartrecruiters", "iHeartMedia"),      # ~4
     ("https://jobs.lever.co/influ2", "lever", "Influ2"),                                     # ~3
@@ -1176,7 +1184,8 @@ EXTRA_BOARDS = [
     ("https://jobs.smartrecruiters.com/KPIPartners", "smartrecruiters", "KPI Partners"),     # ~1
     ("https://jobs.smartrecruiters.com/MooreVanAllen", "smartrecruiters", "Moore & Van Allen"), # ~1
     ("https://jobs.ashbyhq.com/optimum", "ashby", "Optimum"),                                # ~1
-    ("https://job-boards.greenhouse.io/paradigm", "greenhouse", "Paradigm"),                 # ~1
+    # 2026-12-06 overnight repair: moved GH->Ashby; titles read 'Paradigm Portfolio' as on paradigm.xyz/careers -- was https://job-boards.greenhouse.io/paradigm (greenhouse).
+    ("https://jobs.ashbyhq.com/paradigm", "ashby", "Paradigm"),
     ("https://job-boards.greenhouse.io/phantomai", "greenhouse", "Phantom AI"),              # ~1
     ("https://jobs.smartrecruiters.com/Qurrent", "smartrecruiters", "Qurrent"),              # ~1
     ("https://jobs.smartrecruiters.com/SaintAlphonsusHealthSystem", "smartrecruiters", "Saint Alphonsus Health System"), # ~1
@@ -2031,7 +2040,7 @@ DISCOVERED_BOARDS = [
 
 # Live-verified public HTML/API adapters; evidence in docs/data/supported_public_boards_2026-09-15.csv.
 SUPPORTED_PUBLIC_BOARDS = [
-    ('https://bowheadcareers-uicalaska.icims.com/jobs/search?ss=1&in_iframe=1', 'icims', 'UIC Alaska'),
+    # 2026-12-06 overnight repair: retired UIC Alaska (icims): iCIMS portal forwards to custom domain talentconnect.uicalaska.com/bowhead/jobs, not accepted by the iCIMS adapter.
     ('https://uscareers-fujifilm.icims.com/jobs/search?ss=1&in_iframe=1', 'icims', 'FujiFilm'),
     ('https://careers-fhcrc.icims.com/jobs/search?ss=1&in_iframe=1', 'icims', 'Fred Hutchinson Cancer Center'),
     ('https://uscareers-kellerna.icims.com/jobs/search?ss=1&in_iframe=1', 'icims', 'Keller North America, Inc.'),
