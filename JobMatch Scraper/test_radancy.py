@@ -76,6 +76,34 @@ class RadancyTests(unittest.TestCase):
         self.assertEqual(len(partial), 1)
         self.assertIn("page 2", partial.reason)
 
+    def test_link_is_the_title_inside_a_card_div_that_holds_the_location(self):
+        # Barclays: <div class="list-item"><a class="job-title--link"><strong>Title</strong></a>
+        # <div class="job-location">..</div></div> -- no heading, no <li>. This shape returned 0 rows.
+        def card(i, place):
+            return ('<div class="list-item"><a class="headline-3 job-title--link" data-job-id="%d" '
+                    'href="/job/city/engineer/13015/%d"><strong>Engineer %d</strong></a>'
+                    '<div class="job-location"> %s</div></div>' % (i, i, i, place))
+        page = ('<section id="search-results" data-total-pages="1" data-current-page="1" '
+                'data-total-job-results="2" data-search-results-module-name="Search Results" '
+                'data-ajax-url="/search-jobs/results"><div id="search-results-list">%s%s</div>'
+                '</section>' % (card(1, "Whippany, New Jersey, United States"),
+                                card(2, "Pune, India")))
+        rows = radancy._rows(radancy.BeautifulSoup(page, "html.parser"), URL)
+        self.assertEqual([(r["title"], r["location"]) for r in rows],
+                         [("Engineer 1", "Whippany, New Jersey, United States"),
+                          ("Engineer 2", "Pune, India")])
+
+    def test_a_bare_link_list_never_borrows_the_first_location(self):
+        # Two job links share one parent: that parent cannot speak for either of them.
+        page = ('<section id="search-results" data-total-pages="1" data-current-page="1" '
+                'data-total-job-results="2" data-search-results-module-name="Search Results" '
+                'data-ajax-url="/search-jobs/results"><div id="search-results-list">'
+                '<a class="job-title--link" href="/job/a/x/1/1">Engineer 1</a>'
+                '<a class="job-title--link" href="/job/a/x/1/2">Engineer 2</a>'
+                '<div class="job-location">Austin, Texas</div></div></section>')
+        rows = radancy._rows(radancy.BeautifulSoup(page, "html.parser"), URL)
+        self.assertEqual([r["location"] for r in rows], ["", ""])
+
     def test_wrong_page_cannot_claim_completeness(self):
         with patch.object(radancy, "_get", side_effect=[Response(html(1, [1])), Response(payload={"results": html(1, [1])}), Response(payload={"results": html(1, [2])})]), patch("scraper.note_truncation"):
             rows = radancy.scrape_radancy(URL)
