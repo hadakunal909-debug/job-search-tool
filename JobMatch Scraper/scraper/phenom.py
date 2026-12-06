@@ -10,11 +10,26 @@ RESULT_WINDOW = 9500
 MAX_REQUESTS = 250
 
 
+def _locale(base):
+    """The tenant's public '<country>/<lang>' path ('us/en', 'global/en'), read from where its
+    home page lands; 'us/en' when it cannot be read."""
+    import scraper
+    try:
+        parts = urlparse(scraper.SESSION.get(base, timeout=20).url).path.strip("/").split("/")
+        if len(parts) >= 2 and len(parts[0]) <= 8 and len(parts[1]) <= 3:
+            return parts[0] + "/" + parts[1]
+    except Exception:
+        pass
+    return "us/en"
+
+
 def scrape_phenom(board_url):
     import scraper
     p = urlparse(board_url)
     base = "%s://%s" % (p.scheme or "https", p.netloc)
     rows, seen, requests = [], set(), [0]
+
+    found = {}  # identity -> raw job; rows are built once the whole catalog is known
 
     def consume(jobs, local):
         for job in jobs:
@@ -25,12 +40,33 @@ def scrape_phenom(board_url):
                 target = "%s/us/en/job/%s" % (base, jid) if jid else ""
             if not title or not target:
                 raise ValueError("Phenom posting is missing its title or public identity")
-            if target in local:
+            # A posting is identified by its jobId. Its applyUrl is NOT an identity: franchise
+            # tenants point hundreds of jobs at one generic page (Panera: 470 at a single
+            # paradox.ai listing, TEKsystems/Actalent: 180-261 at the placeholder
+            # www.ats.com?jobId=123), which this check once read as "repeated a posting".
+            key = jid or target
+            if key in local:
                 raise ValueError("Phenom repeated a posting during pagination")
-            local.add(target)
-            if target in seen:
+            local.add(key)
+            if key in seen:
                 continue  # A preview or multi-category posting can occur in several facets.
-            seen.add(target)
+            seen.add(key)
+            found[key] = job
+
+    def build_rows():
+        shared = {}
+        for job in found.values():
+            apply_url = job.get("applyUrl") or ""
+            shared[apply_url] = shared.get(apply_url, 0) + 1
+        locale = None
+        for key, job in found.items():
+            jid = job.get("jobId") or ""
+            target = job.get("applyUrl") or ""
+            if not scraper.is_http_url(target) or (shared.get(target, 0) > 1 and jid):
+                if locale is None:
+                    locale = _locale(base)
+                target = "%s/%s/job/%s" % (base, locale, jid)
+            title = (job.get("title") or "").strip()
             loc = ", ".join(str(x) for x in (job.get("city"), job.get("state"), job.get("country")) if x)
             row = {"title": title, "url": target, "location": loc or (job.get("cityState") or "")}
             date = str(job.get("postedDate") or job.get("dateCreated") or "")[:10]
@@ -107,6 +143,9 @@ def scrape_phenom(board_url):
         catalog = collect({})
         if catalog != seen:
             raise ValueError("Phenom preview and complete facet catalog disagree")
+        build_rows()
         return rows
     except Exception as exc:
+        if found and not rows:
+            build_rows()      # keep the readable part as the partial result
         raise PartialScrapeError(str(exc), rows) from exc
