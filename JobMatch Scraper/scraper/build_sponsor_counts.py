@@ -156,6 +156,24 @@ ALIASES = {
     # same scan proposed WM -> "w m rice university" (Waste Management onto RICE UNIVERSITY) and
     # BD -> "bdo" (Becton Dickinson onto the accounting firm). Two-letter names are the "US Bank
     # -> bank" trap; resolve() already refuses them as too generic, and it is right to.
+    # Boards adopted 2026-12-06 from the FY2026 new-sponsor list, each found through its USCIS
+    # filing name, so the filing below IS the employer behind the board. Without these the
+    # brand on the board reached nothing and the cards carried no sponsorship signal.
+    "walgreens": ("walgreen",),                    # WALGREEN CO (242); jobs.walgreens.com
+    "dtcc": ("depository trust clearing",           # DEPOSITORY TRUST & CLEARING CORP (80)
+             "the depository trust clearing"),     # THE DEPOSITORY TRUST AND ... (225); ebxr Oracle
+    "asm": ("asm america",),                       # ASM AMERICA INC (350); greenhouse.io/asm
+    "squarepoint capital": ("squarepoint services", "squarepoint ops"),   # (151 + 43); greenhouse
+    "progressive insurance": ("progressive casualty insurance",),  # (339); smartrecruiters
+    "solidigm": ("sk hynix nand product solutions dba solidigm",),  # (302); smartrecruiters
+    "bill com": ("bill operations",),              # BILL COM filed to FY2023, then BILL OPERATIONS
+                                                  # LLC (San Jose, 2023-26); greenhouse.io/billcom
+    #   "Volvo Group" normalizes to "volvo", and a bare prefix would also credit VOLVO CAR (88),
+    #   which is Volvo Cars -- a separate, Geely-owned company. Pooled below, so only Volvo
+    #   Group's own entities count: trucks (North America), construction equipment, financial
+    #   services, Penta and Autonomous Solutions. jobs.volvogroup.com.
+    "volvo": ("volvo north america", "volvo construction equipment", "volvo financial services",
+              "volvo penta", "volvo autonomous solutions"),
 }
 
 # A company name that normalizes to one of these (or to fewer than 4 characters) is too
@@ -217,6 +235,8 @@ GENERIC = {
     "affinity", "flex", "human", "genesis", "hamilton", "beyond", "logic", "quantum",
     "precision", "gemini", "mercury", "concord", "circle", "spectrum", "harvey", "indus",
     "solstice", "mars",
+    # 2026-12-06: Volvo Group's board vs Volvo Cars' filings -- see its ALIASES entry.
+    "volvo",
 }
 
 

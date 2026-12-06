@@ -501,6 +501,8 @@ _CURATED_LISTS = {
     "Software & Internet": [
         # --check named these prominent-and-Unsorted on 2026-09-08; the rebuild is gated on it.
         "C3 AI", "Tyler Technologies",
+        # Adopted from the FY2026 sponsor list on 2026-12-06 (finance software, not a bank).
+        "Bill.com",
         # --check named these prominent-and-Unsorted after the 2026-09-02 adoption
         # run put 269 new employers into the universe.
         "84.51", "Box",
@@ -559,9 +561,13 @@ _CURATED_LISTS = {
         "Arm", "Te Connectivity", "Agilent Technologies", "Samsung Research America",
         "Samsung Electronics America", "Nokia of America", "Mercury", "LG Electronics",
         "Cricut", "Titan",
+        # Adopted from the FY2026 sponsor list on 2026-12-06.
+        "ASM", "Cirrus Logic",
     ],
     "Banking, Finance & Insurance": [
         "PayPal", "Capital One Services", "Barclays", "Barclays Services", "Barclays Capital",
+        # Adopted from the FY2026 sponsor list on 2026-12-06.
+        "Nomura", "Squarepoint Capital",
         "New York Life", "State Farm", "Invesco", "Unum", "Susquehanna International Group",
         "Aflac", "Assurant", "USAA", "Transamerica", "Raymond James & Associates",
         "Freddie Mac", "H&R Block", "Western Union", "Akuna Capital", "Oportun", "RBC",
@@ -619,6 +625,8 @@ _CURATED_LISTS = {
     ],
     "Transport, Logistics & Automotive": [
         "Tesla", "Ford Motor", "Uber", "Lyft", "Rivian Automotive", "Zoox",
+        # Adopted from the FY2026 sponsor list on 2026-12-06.
+        "J.B. Hunt",
         "ZF", "Lear Corporation", "Dana", "Nikola", "Faraday Future", "Delta Air Lines",
         "Kuehne+Nagel", "Ingram Micro", "Bunge", "Archer Daniels Midland", "Maplebear",
         "Coupang", "Chewy", "Wayfair",
