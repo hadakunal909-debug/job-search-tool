@@ -147,6 +147,7 @@ SUITES = (
     Suite("test_resume_upload",     "test_resume_upload.py",             "root",   "offline"),
     Suite("test_scoring",           "test_scoring.py",                   "root",   "offline"),
     Suite("test_scrape_slice",      "test_scrape_slice.py",              "root",   "offline"),
+    Suite("test_scrape_only_hosts", "test_scrape_only_hosts.py",         "root",   "offline"),
     # Offline by its own docstring ("No database and no network -- the indexes are built
     # inline") and yet it appeared in NEITHER loop in python-tests.yml. It has never run in CI.
     Suite("test_sponsorship", "test_sponsorship.py", "root", "offline"),

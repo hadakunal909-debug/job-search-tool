@@ -1267,7 +1267,8 @@ WORKDAY_BOARDS = [
     ("https://amgen.wd1.myworkdayjobs.com/Careers",                     "workday", "Amgen"),
     ("https://rsm.wd1.myworkdayjobs.com/RSMCareers",                    "workday", "RSM US"),
     ("https://asurion.wd5.myworkdayjobs.com/AsurionCareers_US",         "workday", "Asurion"),
-    ("https://lendingclub.wd1.myworkdayjobs.com/External",              "workday", "LendingClub"),
+    # 2026-12-06: the "lendingclub" tenant answers 422; careers.lendingclub.com now links the "happen" tenant.
+    ("https://happen.wd1.myworkdayjobs.com/External",                   "workday", "LendingClub"),
     ("https://directv.wd1.myworkdayjobs.com/Careers",                   "workday", "DirecTV"),
     ("https://santander.wd3.myworkdayjobs.com/SantanderCareers",        "workday", "Santander"),
     ("https://sabre.wd1.myworkdayjobs.com/SabreJobs",                   "workday", "Sabre"),
@@ -1348,7 +1349,8 @@ WORKDAY_BOARDS = [
     ("https://ccf.wd1.myworkdayjobs.com/ClevelandClinicCareers",        "workday", "Cleveland Clinic"),    # ~1,984 (cap-exempt)
     ("https://yale.wd1.myworkdayjobs.com/external_career_site",         "workday", "Yale University"),      # ~292 (cap-exempt)
     ("https://cornell.wd1.myworkdayjobs.com/CornellCareerPage",         "workday", "Cornell University"),   # ~143 (cap-exempt)
-    ("https://nxp.wd3.myworkdayjobs.com/careers",                       "workday", "NXP Semiconductors"),   # ~664
+    # 2026-12-06: same tenant and site, moved off wd3 to the host with no data-centre number (wd3 answers 422).
+    ("https://nxp.myworkdayjobs.com/careers",                           "workday", "NXP Semiconductors"),   # ~850
     ("https://mckesson.wd3.myworkdayjobs.com/External_Careers",         "workday", "McKesson"),             # ~387
     ("https://vrtx.wd501.myworkdayjobs.com/Vertex_Careers",             "workday", "Vertex Pharmaceuticals"), # ~279
     ("https://illumina.wd1.myworkdayjobs.com/illumina-careers",         "workday", "Illumina"),             # ~140
@@ -9612,6 +9614,40 @@ SCRAPE_ROTATE = _env_num("SCRAPE_ROTATE", 1)
 # land on near-identical starting points; the exact value does not matter much, only that it is
 # large enough that one day's skipped slice is fully inside the next day's swept region.
 SCRAPE_ROTATE_STRIDE = _env_num("SCRAPE_ROTATE_STRIDE", 137)
+
+
+def select_hosts(sources, spec):
+    """The boards whose URL host is one of `spec`'s comma-separated hosts or a subdomain of one.
+
+    SCRAPE_ONLY_HOSTS feeds this, and it exists for ONE reason: Workday sits behind Cloudflare,
+    which since 2026-11-12 refuses GitHub's runners on wd1/wd5/wd3 -- 226 to 538 of the 666
+    Workday boards per run, a different set each time, every one of them failing on page 0. The
+    cPanel box and a residential laptop read the same boards cleanly (measured 2026-12-06: 541
+    of 544, zero 429s), so `bin/cron_scrape.sh --workday` sweeps just those hosts from the box
+    while CI keeps sweeping everything as the fallback. A rate gate was tried first and made it
+    worse; the binding limit is the egress IP, not the pace.
+
+    A match on the host's own dotted labels, never a substring of the URL: "wd1.myworkdayjobs.com"
+    takes acme.wd1.myworkdayjobs.com, and must take neither acme.wd12.myworkdayjobs.com (reads fine
+    from GitHub, so the box would sweep it twice) nor a host that merely CONTAINS the name, such
+    as wd1.myworkdayjobs.com.example.test.
+
+    Empty spec = every board, unchanged. A spec that matches NOTHING raises instead of sweeping
+    an empty list: a typo in a cron line would otherwise run "successfully" forever and read
+    no board at all, which is the silent kind of broken this file keeps paying for.
+    """
+    hosts = [h.strip().lower().lstrip(".") for h in (spec or "").split(",") if h.strip()]
+    if not hosts:
+        return list(sources)
+    picked = []
+    for entry in sources:
+        host = (urlparse(entry[0] or "").netloc or "").lower().split(":")[0]
+        if any(host == h or host.endswith("." + h) for h in hosts):
+            picked.append(entry)
+    if not picked:
+        raise SystemExit("SCRAPE_ONLY_HOSTS=%r matches none of the %d board(s); refusing to"
+                         " run an empty sweep." % (spec, len(sources)))
+    return picked
 # Concurrent fetches allowed against any ONE host. Worker count alone is the wrong control
 # here because boards are not evenly spread across hosts: 408 of them are on
 # job-boards.greenhouse.io, 128 on jobs.smartrecruiters.com and 113 on jobs.ashbyhq.com.
@@ -10551,6 +10587,12 @@ def main():
     sources = SOURCES + custom_sources()
     if len(sources) > len(SOURCES):
         print("+ %d board(s) added via the app." % (len(sources) - len(SOURCES)))
+    # Read at call time, not import time, so one process (or a test) can run it both ways.
+    _only = (os.environ.get("SCRAPE_ONLY_HOSTS") or "").strip()
+    if _only:
+        _all = len(sources)
+        sources = select_hosts(sources, _only)
+        print("SCRAPE_ONLY_HOSTS: sweeping %d of %d board(s) (%s)." % (len(sources), _all, _only))
 
     # ROTATE THE START. scrape_all consumes this list in order and stops STARTING boards once
     # SCRAPE_BUDGET_MIN is spent, so when the budget binds it is always the SAME tail that goes
