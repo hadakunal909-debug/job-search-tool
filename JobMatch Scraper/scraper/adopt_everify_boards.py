@@ -84,8 +84,11 @@ def _sample(rec):
     if fn:
         try:
             rows = fn(rec["board_url"]) or []
-        except Exception:
-            rows = []
+        except Exception as exc:
+            # A PartialScrapeError carries what it did read, and the sweep KEEPS those rows
+            # (scrape_all._one). Throwing them away here called University of Minnesota unreadable
+            # ("probe claimed 689 postings, scraper reads 0") while the sweep reads 689 of 690.
+            rows = list(getattr(exc, "rows", None) or [])
     rec["_rows"] = rows
     return rows
 
