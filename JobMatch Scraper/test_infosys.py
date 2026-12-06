@@ -138,6 +138,32 @@ class InfosysTests(unittest.TestCase):
             self.assertEqual(scraper.probe_board(BOARD, "infosys"), 677)
         probe.assert_called_once_with(BOARD)
 
+    def test_typesense_search_config_and_rows_are_read_from_the_pages_own_script(self):
+        shell = ('<script src="https://d37szssm2oooap.cloudfront.net/assets/infosys/merged/js/x.js"></script>')
+        script = ("indexName:'production_Infosys_jobs',x();new TypesenseInstantSearchAdapter({server:"
+                  "{apiKey:'NWg8OnzBAL9tKphbA4j6NbaZRZDH65l9',nodes:[{host:'search.smartdreamers.com',port:443}]}})")
+
+        class Resp:
+            def __init__(self, text="", data=None):
+                self.text, self._data = text, data
+
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return self._data
+        doc = {"country": ["USA"], "reqid": ["156686BR"], "title": "Enterprise Architect",
+               "work_location": ["Charlotte, NC"]}
+        page = {"found": 1, "page": 1, "hits": [{"document": doc}]}
+        with patch.object(scraper, "_safe_get", return_value=Resp(script)):
+            config = infosys._search_config(shell, BOARD)
+        self.assertEqual(config, ("typesense", "search.smartdreamers.com",
+                                  "NWg8OnzBAL9tKphbA4j6NbaZRZDH65l9", "production_Infosys_jobs"))
+        with patch.object(scraper, "_safe_get", return_value=Resp(data=page)):
+            rows = infosys._scrape_search(config)
+        self.assertEqual([r["url"].rsplit("/", 1)[1] for r in rows], ["156686BR"])
+        self.assertEqual(rows[0]["location"], "Charlotte, NC, USA")
+
     def test_unrelated_script_cannot_be_used_as_the_search_tenant(self):
         shell = SHELL.replace("example.cloudfront.net", "unrelated.example")
         with patch.object(scraper, "_safe_get") as get:

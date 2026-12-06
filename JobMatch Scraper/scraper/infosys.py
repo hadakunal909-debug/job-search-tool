@@ -66,11 +66,37 @@ def _search_config(html, url):
                           response.text)
         if config and index:
             return config[1], config[2], index[1]
+        # 2026-12: the page moved from Algolia to a Typesense cluster. Same arrangement: the
+        # search-only key and collection are in the page's own merged script, for every visitor.
+        ts = re.search(r"TypesenseInstantSearchAdapter\(\{server:\{apiKey:\s*['\"]([A-Za-z0-9]{20,128})['\"]"
+                       r"\s*,\s*nodes:\s*\[\{host:\s*['\"]([a-z0-9.-]+\.smartdreamers\.com)['\"]", response.text)
+        if ts and index:
+            return "typesense", ts[2], ts[1], index[1]
     raise ValueError("Infosys page has no readable listings or public search configuration")
+
+
+def _typesense_page(config, page):
+    import scraper
+    _kind, host, key, index = config
+    response = scraper._safe_get(
+        "https://%s/collections/%s/documents/search" % (host, index),
+        params={"q": "*", "query_by": "title,reqid", "filter_by": "country:=USA", "per_page": 100,
+                "page": page + 1, "include_fields": "title,reqid,work_location,country"},
+        headers={"X-TYPESENSE-API-KEY": key}, timeout=25)
+    response.raise_for_status()
+    data = response.json()
+    hits, total = data.get("hits"), data.get("found")
+    if (not isinstance(data, dict) or not isinstance(hits, list) or isinstance(total, bool)
+            or not isinstance(total, int) or total < 0 or data.get("page") != page + 1
+            or data.get("search_cutoff")):
+        raise ValueError("Infosys search schema, count or page is missing")
+    return [h.get("document") for h in hits], total
 
 
 def _search_page(config, page=0):
     import scraper
+    if len(config) == 4:
+        return _typesense_page(config, page)
     app, key, index = config
     response = scraper._safe_post(
         "https://%s-dsn.algolia.net/1/indexes/%s/query" % (app.lower(), index),
