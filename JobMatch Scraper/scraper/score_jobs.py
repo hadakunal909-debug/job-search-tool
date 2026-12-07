@@ -1912,6 +1912,15 @@ def _score_rev(resume):
             core._SPONSOR_OPEN.pattern, core._SPONSOR_OPEN.flags,
             core._SPONSOR_ROLE_ANSWER, core._SPONSOR_ANSWER_END,
         )).encode("utf-8")
+        # The sentences masked BEFORE those rules run ("Does this role require a clearance?:
+        # No", "citizenship status", "citizen or authorized to work") decide the verdict just
+        # as much, and they are module-level data, so getsource above cannot see them either.
+        src += repr(tuple((tuple(gates), rx.pattern, rx.flags)
+                          for gates, rx in getattr(core, "_NOT_A_RESTRICTION", ()))).encode("utf-8")
+        try:
+            src += inspect.getsource(core._mask_non_restrictions).encode("utf-8", "replace")
+        except Exception:
+            pass
         src += (resume or "").encode("utf-8", "replace")
         return hashlib.sha1(src).hexdigest()[:12]
     except Exception:

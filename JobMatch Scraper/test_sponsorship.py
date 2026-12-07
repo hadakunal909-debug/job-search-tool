@@ -81,6 +81,71 @@ def test_existing_plain_offers_and_restrictions_still_read():
         assert core.sponsorship_from_jd(text)[0] == "open"
 
 
+def test_sentences_that_only_look_like_restrictions_are_not_read_as_one():
+    # Each is a live posting's wording (2026-12-07) that was stored "blocked". The first is
+    # Oracle's, on 247 postings; the reader used to read the question and ignore the answer.
+    for text in (
+        "Does this position require a security clearance?: No",
+        "Security Clearance Required: None",
+        "This role does not require a security clearance.",
+        "We hire without regard to race, color, citizenship status (unless required by the "
+        "applicable law or government contract), disability or protected veteran status.",
+        "Must be a U.S. citizen or have authorization to work in the United States as defined by "
+        "the Immigration Reform Act of 1986",
+        "Must be a Citizen or National of the United States, a lawful, permanent resident, or have "
+        "authorization to work in the United States",
+        "Applicants must be eligible to access export-controlled technology under applicable "
+        "export laws without sponsorship for an export license.",
+        "Candidates authorized to work for any employer in the United States without "
+        "employer-based visa sponsorship are welcome to apply.",
+        # Motorola's careers boilerplate, on postings that are not themselves restricted.
+        "Stricter U.S. Citizen ONLY requirements (needed for some Engineering or R&D roles) will "
+        "be included in the Required Qualifications section of the posted position.",
+    ):
+        assert core.sponsorship_from_jd(text)[0] == "", text
+    # Anthropic's: an offer with a hedge. The hedge no longer outranks the offer.
+    assert core.sponsorship_from_jd("Visa sponsorship: We do sponsor visas! However, we aren't "
+                                    "able to successfully sponsor visas for every role and every "
+                                    "candidate.")[0] == "open"
+
+
+def test_real_restrictions_survive_the_masks():
+    for text in (
+        "Must be a U.S. citizen or permanent resident and authorized to work.",
+        "Applicants must be a U.S. citizen, lawful permanent resident, protected individual, or "
+        "eligible to obtain the required authorizations from the U.S. Department of State.",
+        "No security clearance is required. We will not sponsor visas for this role.",
+        "Infosys is unable to provide immigration sponsorship for this role at this time.",
+        "Active Secret clearance required.",
+        "Must be a U.S. citizen.",
+        # The citizenship-status mask is for the equal-opportunity list, not for this (BAE).
+        "Please note that pursuant to a government contract, this specific position requires "
+        "US citizenship status.",
+        # Southwest: once the "citizen or authorized" line is masked, the bare "sponsorship
+        # available" offer pattern was the only match left and read this refusal as YES.
+        "Must be a U.S. citizen or have authorization to work in the United States as defined by "
+        "the Immigration Reform Act of 1986.\nUnrestricted work authorization required and no "
+        "current or future work authorization sponsorship available.",
+    ):
+        assert core.sponsorship_from_jd(text)[0] == "blocked", text
+    assert core.sponsorship_from_jd("• US Citizen required to perform the task")[0] == "blocked"
+    # Capital One's two per-role sentences: the yes was read as silence until 2026-12-07.
+    assert core.sponsorship_from_jd(
+        "Capital One will consider sponsoring a new qualified applicant for employment "
+        "authorization for this position.")[0] == "open"
+    assert core.sponsorship_from_jd(
+        "Capital One will not sponsor a new applicant for employment authorization for this "
+        "position.")[0] == "blocked"
+    assert core.sponsorship_from_jd("We will not consider sponsoring visas for this role.")[0] == "blocked"
+    # The EEO list form, with and without the parenthetical, still reads as no restriction.
+    assert core.sponsorship_from_jd(
+        "We do not discriminate on the basis of race, national origin, citizenship status "
+        "(unless required by law), or disability.") == ("", "")
+    # the quote beside Apply still comes from the employer's own words, at the right offsets
+    text = "Does this position require a security clearance?: No. Must be a U.S. citizen."
+    assert core.sponsorship_evidence(text)["excerpt"] == "Must be a U.S. citizen."
+
+
 def test_silent_missing_and_unanswered_descriptions_stay_unknown():
     for text in (None, "", "Python and SQL skills required.", QUESTION,
                  QUESTION + "Unknown", QUESTION + "Not yet decided", QUESTION + "No decision yet",

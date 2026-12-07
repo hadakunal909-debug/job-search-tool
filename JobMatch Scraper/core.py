@@ -2016,6 +2016,10 @@ _SPONSOR_BLOCK = [
         _SPONSOR_ROLE_ANSWER + r"no" + _SPONSOR_ANSWER_END
         + r"|(?:will|are|is|can|do(?:es)?)?\s*(?:not|n't|unable|never)\b[^.]{0,40}\bsponsor"
         r"|\bno\b[^.]{0,15}\bsponsorship"
+        # "no current or future work authorization sponsorship available" (Southwest): the
+        # 15-character window above cannot span the qualifier, and _SPONSOR_OPEN's bare
+        # "sponsorship available" then read the refusal as an offer.
+        r"|\bno\s+(?:current\s+(?:or|and|/)\s+future|future)\b[^.]{0,40}\bsponsorship"
         r"|\bwithout[^.]{0,30}\bsponsorship"
         r"|\bsponsorship[^.]{0,20}\bnot\b[^.]{0,20}(?:available|offered|provided|considered)"
         r"|\bnot[^.]{0,15}(?:offer|provide|consider)[^.]{0,15}sponsorship"
@@ -2023,6 +2027,12 @@ _SPONSOR_BLOCK = [
         r"|authoriz(?:ed|ation) to work[^.]{0,70}without[^.]{0,25}sponsor", re.I)),
     ("citizen", "JD requires U.S. citizenship", ("citizen",), re.compile(
         r"\bmust be (?:a |an )?(?:u\.?s\.?\s*)?citizen"
+        # "US Citizen required to perform the task" (Lockheed): the noun, not "citizenship". The
+        # lookahead refuses Motorola's careers boilerplate, "Stricter U.S. Citizen ONLY
+        # requirements (needed for some ... roles) will be included in the Required
+        # Qualifications" -- which says SOME roles are restricted, on every posting.
+        r"|\b(?:u\.?s\.?|united states)\s+citizens?\s+(?:is\s+|are\s+)?(?:required|only)\b"
+        r"(?!\s+requirements?\b)"
         r"|\b(?:u\.?s\.?\s*)?citizenship\b[^.]{0,20}\b(?:is required|required|requirement|mandatory|only)"
         r"|\b(?:require[sd]?|requiring)\b.{0,25}?\bcitizenship", re.I)),
     ("clearance", "JD requires a security clearance",
@@ -2041,6 +2051,10 @@ _SPONSOR_OPEN = re.compile(
     + r"|(?:visa|h-?1b|employment|work)?\s*sponsorship (?:is |may be |are |can be )?"
     r"(?:available|offered|provided|possible|considered|supported)"
     r"|(?:will|can|do|happy to|open to|able to|willing to|we)\s+(?:gladly |certainly )?sponsor\b"
+    # "Capital One will consider sponsoring a new qualified applicant": a per-role YES that
+    # neither alternative above reaches. "will not consider sponsoring" is a block, and blocks
+    # are read first.
+    r"|\b(?:will|may|can|would)\s+consider\s+sponsor(?:ing|ship)?\b"
     r"|(?:offer|provide|support)[^.]{0,20}(?:visa |h-?1b )?sponsorship"
     r"|\bh-?1b[^.]{0,15}sponsorship"
     r"|\bsponsor[^.]{0,15}(?:visa|h-?1b|work authorization)", re.I)
@@ -2055,8 +2069,77 @@ def _sponsorship_text(jd_text):
     return re.sub(r"[^\S\n]+", " ", jd).strip()
 
 
+# SENTENCES THAT CONTAIN A RESTRICTION'S WORDS BUT ARE NOT A RESTRICTION. Each was measured in
+# the live corpus on 2026-12-07 as a posting read "blocked" that says nothing of the kind, and
+# together they put "Sponsorship unlikely" on employers that sponsor. Oracle is the expensive
+# one: 247 of its postings answer "Does this position require a security clearance?: No", and the
+# clearance pattern read the question. The others: equal-opportunity text listing "citizenship
+# status (unless required by law)" among protected traits; "must be a U.S. citizen OR have
+# authorization to work" (which an F-1 student on OPT has); Cloudflare's "without sponsorship for
+# an export license"; Anthropic's "We do sponsor visas! However, we aren't able to ... sponsor
+# visas for every role"; Infosys's "Candidates authorized to work ... without sponsorship are
+# welcome to apply", an invitation, not a refusal.
+#
+# They are MASKED (replaced by spaces of the same length) before the restriction patterns run,
+# not deleted, so a match's offsets still point into the original text and the quoted evidence
+# beside Apply is the employer's own words. The "or" alternative refuses to fire when what follows
+# "or" is a permanent resident / green card / national: "citizen or permanent resident and
+# authorized to work" IS a restriction.
+_NOT_A_RESTRICTION = [(gates, re.compile(p, re.I)) for gates, p in (
+    # clearance asked and answered "no"
+    (("clearance",),
+     r"\b(?:does|do|will|would)\s+(?:this\s+(?:position|role|job)\s+)?require\s+(?:a\s+|an\s+|any\s+)?"
+     r"(?:active\s+)?(?:security\s+|government\s+)?clearance\s*\??\s*:?\s*(?:no|none|n/?a)\b"),
+    (("clearance",),
+     r"\b(?:security\s+|government\s+)?clearance(?:\s+(?:level|type|requirements?))?(?:\s+required)?"
+     r"\s*\??\s*:\s*(?:no|none|n/?a|not\s+(?:required|applicable|needed))\b"),
+    (("clearance",),
+     r"\bno\s+(?:active\s+)?(?:security\s+|government\s+)?clearance\s+(?:is\s+)?(?:required|needed|necessary)\b"),
+    (("clearance",),
+     r"\b(?:does\s+not|doesn't|will\s+not|won't|do\s+not|don't)\s+require\s+(?:a\s+|an\s+|any\s+)?"
+     r"(?:active\s+)?(?:security\s+|government\s+)?clearance\b"),
+    (("clearance",), r"\bclearance\s+(?:is\s+)?not\s+(?:required|needed|necessary)\b"),
+    # a protected trait in an equal-opportunity sentence
+    # Not after a country: "this specific position requires US citizenship status" (BAE
+    # Systems) is the restriction itself, where the equal-opportunity list says bare
+    # "citizenship status". Fixed-width lookbehinds, one per spelling, because re has no other.
+    (("citizenship",), r"(?<!us )(?<!u\.s\. )(?<!u\.s )(?<!united states )(?<!american )"
+                       r"\bcitizenship(?:\s+or\s+immigration)?\s+status(?:\s*\([^)]{0,120}\))?"),
+    # "citizen, or authorized to work" -- an alternative, not a requirement
+    (("citizen",),
+     r"\b(?:must\s+)?be\s+(?:a\s+|an\s+)?(?:u\.?s\.?\s*)?citizen\b[^.;]{0,100}?\bor\s+"
+     r"(?!(?:a\s+)?(?:lawful\s+)?(?:u\.?s\.?\s+)?(?:legal\s+)?(?:permanent|green|national|lpr)\b)"
+     r"[^.;]{0,50}?(?:(?:authoriz|authoris)\w*\s+(?:to\s+)?work|eligible\s+to\s+work"
+     r"|(?:work|employment)\s+authori[sz]\w*|valid\s+work(?:ing)?\s+(?:visa|permit))"),
+    # export licences are not visas
+    (("export",),
+     r"\bsponsorship\s+for\s+(?:an?\s+)?export\s+licen[cs]e|\bexport\s+licen[cs]e\s+sponsorship"),
+    # "we can't sponsor for EVERY role" hedges an offer that sits beside it. "n't" has no \b in
+    # front of it ("aren't"), so it is matched bare.
+    (("every",),
+     r"(?:\bnot\b|n't\b|\bunable\b)[^.!]{0,40}\bsponsor[^.!]{0,40}\bfor\s+every\s+(?:role|position|candidate|job)"),
+    # an invitation to people who need no sponsorship, not a bar on people who do
+    (("welcome", "encouraged"),
+     r"\bwithout\b[^.]{0,60}\bsponsorship\b[^.]{0,30}\b(?:are|is)\s+(?:also\s+)?(?:welcome|encouraged)\s+to\s+apply"),
+)]
+
+
+def _mask_non_restrictions(jd):
+    """`jd` with every _NOT_A_RESTRICTION span blanked to spaces, so offsets are unchanged.
+    Each pattern is gated on a literal it cannot match without, as _SPONSOR_BLOCK's are."""
+    low = jd.lower()
+    for gates, rx in _NOT_A_RESTRICTION:
+        if any(g in low for g in gates):
+            jd = rx.sub(lambda m: " " * len(m.group(0)), jd)
+    return jd
+
+
 def _sponsorship_signal(jd):
-    """One matcher for both the pipeline verdict and its source evidence."""
+    """One matcher for both the pipeline verdict and its source evidence.
+
+    Reads a MASKED copy (see _NOT_A_RESTRICTION) of the same length, so the returned match's
+    offsets index the caller's original text."""
+    jd = _mask_non_restrictions(jd)
     low = jd.lower()
     for _cat, reason, gates, rx in _SPONSOR_BLOCK:
         if any(g in low for g in gates):
