@@ -1746,6 +1746,23 @@ def build(carry=True):
             print("carried forward %d company/companies with no live postings and no board"
                   % carried)
 
+    # A BLOCKED EMPLOYER LEAVES THE DIRECTORY TOO, added 2026-12-07. The block list is what
+    # both ingestion paths refuse, and until now nothing here read it: every one of
+    # sponsors.txt, the boards table and the carry-forward above put a blocked name straight
+    # back on /companies, where it read "0 open roles" -- an advert for an employer the
+    # operator had removed for refusing sponsorship. Two matches, both conservative: the
+    # ingestion rule (db.is_blocked, exact core plus one legal suffix) on this spelling, and
+    # the directory's own identity, core.norm_company, of each blocked label.
+    blocked_rows = db.list_blocked() if db.has_remote_db() else []
+    if blocked_rows:
+        keys = {r.get("name_key") or "" for r in blocked_rows} - {""}
+        norms = {core.norm_company(r.get("name") or "") for r in blocked_rows} - {""}
+        gone = sorted(n for k, n in uni.items() if k in norms or db.is_blocked(n, keys))
+        for k in [k for k, n in uni.items() if n in gone]:
+            del uni[k]
+        print("left out %d blocked employer(s) of %d blocked labels%s"
+              % (len(gone), len(blocked_rows), (": " + ", ".join(gone[:12])) if gone else ""))
+
     native_by_key = {core.norm_company(n): u for n, u in NATIVE.items()}
     md_by_key = {core.norm_company(n): u for n, u in _read_careers_md().items()}
     domains = {}
