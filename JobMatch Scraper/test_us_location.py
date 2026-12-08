@@ -196,6 +196,28 @@ def test_the_looser_state_test_is_still_behind_the_foreign_veto():
     _check([("Ontario CA", True)])
 
 
+
+def test_usa_is_a_whole_word():
+    """As a substring "usa" is inside Lausanne, Jerusalem and Busan, and "usa" outranks the
+    foreign veto, so each passed as American. Measured 2026-12-08: 46 open rows, all abroad."""
+    _check([("Lausanne, Switzerland", False), ("Jerusalem, Jerusalem, Israel", False),
+            ("Busan, Busan, Korea, Republic of", False), ("Lombok Utara, Nusa Tenggara Barat, Indonesia", False),
+            ("9-10 TAUNUSANLAGE:FRANKFURT AM MAIN", False),
+            ("Tulsa, OK, USA", True), ("Remote - USA", True), ("(USA) TX DALLAS 11571 HOME OFFICE", True),
+            ("USA.VA.Reston", True), ("Cambridge (USA)", True)])
+
+
+def test_usa_glued_to_a_state_code_is_us():
+    """AT&T writes the country and the state as one token. Case tells it from a foreign word."""
+    _check([("USAVAReston", True), ("USATXDallas Two ATT Plaza 211 S Akard St", True),
+            ("USACAHome Office Bay Area", True), ("Usakos, Namibia", False)])
+
+
+def test_gulf_names_settle_the_state_code():
+    """"Saudi Arabia, AL" read as Alabama. None of these has a US homonym."""
+    _check([("Saudi Arabia, AL", False), ("Corniche, Al Khobar, Eastern Region, Saudi Arabia", False),
+            ("Kuwait City, Al Kuwayt, Kuwait", False), ("Doha, QA", False), ("Riyadh, Saudi Arabia", False)])
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:

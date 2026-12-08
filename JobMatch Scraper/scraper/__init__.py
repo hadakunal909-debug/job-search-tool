@@ -9282,7 +9282,10 @@ NON_US = {"india", "united kingdom", "uk", "canada", "ireland", "germany", "fran
     # State names, which settle the code without needing every city in them.
     "odisha", "tamil nadu", "karnataka", "maharashtra", "telangana", "kerala", "gujarat",
     "haryana", "west bengal", "andhra pradesh", "uttar pradesh", "madhya pradesh",
-    "rajasthan", "goa"}
+    "rajasthan", "goa",
+    # --- Added 2026-12-08: "Saudi Arabia, AL" (Flowserve) read as Alabama on the sign-in
+    # page's sample cards. The Gulf names have no US homonym, so naming one settles the code.
+    "saudi arabia", "riyadh", "dhahran", "jeddah", "qatar", "doha", "kuwait", "bahrain"}
 
 _STATE_ABBR_RE = re.compile(r",\s*([A-Za-z]{2})\b")
 # A COMMA IS NOT REQUIRED, and assuming one is the most expensive line in this file: the
@@ -9399,6 +9402,14 @@ def _us_namesake_only(low, loc):
     return bool(m and m.group(1).upper() in US_STATE_ABBR)
 
 
+def _usa_glued(loc):
+    """AT&T writes "USAVAReston" and "USATXDallas Two ATT Plaza": the country and a state code
+    glued together, which a whole-word "usa" no longer sees. Case is what makes it safe --
+    "Lausanne" is lowercase after the L, "USAVA" is not -- so this reads the raw string."""
+    m = re.match(r"\s*USA([A-Z]{2})", loc or "")
+    return bool(m and m.group(1) in US_STATE_ABBR)
+
+
 def is_us_location(loc):
     """Heuristic: True if the location looks US-based. Unknown/blank -> kept."""
     if not loc or not loc.strip():
@@ -9411,8 +9422,12 @@ def is_us_location(loc):
         return True
     if re.search(r"\b\d+\s+locations?\b|multiple locations?", low):
         return True                                 # bare 'N Locations' count -> unknown, keep
-    if "united states" in low or "usa" in low or "u.s." in low:
+    if ("united states" in low or re.search(r"\busa\b", low) or "u.s." in low
+            or _usa_glued(loc)):
         return True                                 # named the country -> outranks the veto
+                                                    # WHOLE WORD: as a substring "usa" is inside
+                                                    # Lausanne, Jerusalem and Busan, and each of
+                                                    # those passed as American (2026-12-08).
     if _NON_US_RE.search(low) and not _us_namesake_only(low, loc):
         return False                                # explicit non-US signal -> drop
     if re.search(r"\bus\b", low):                   # bare "US": "Quincy MA US", "City, US, 90221"
