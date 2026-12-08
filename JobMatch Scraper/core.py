@@ -3148,6 +3148,7 @@ _DEV_TITLE_RE = re.compile(r"""\b(?:
   | quality\s+assurance\s+engineer\w* | test\s+automation | application\s+security
   | systems?\s+(?:analyst|development)
   | computer\s+science | embedded\s+software | engineering\s+manager
+  | member\s+of\s+technical\s+staff
 )\b""", re.I | re.X)
 
 
@@ -3178,9 +3179,19 @@ _DEV_TITLE_RE = re.compile(r"""\b(?:
 # hyphen is left alone for a similar reason -- "co-op", "full-stack", "part-time" and "roll-out"
 # are each a single INCLUDE / EXCLUDE / hint entry and splitting them would lose all four.
 #
-# WHAT IS DELIBERATELY ABSENT: discipline words. mech->mechanical, elec->electrical and
-# chem->chemical would each make EXCLUDE fire MORE, since all three are bare EXCLUDE entries.
-# That is a different change with the opposite risk, and this one is about jobs we are missing.
+# DISCIPLINE SHORTHAND, re-measured 2026-12-07 once the STEM widening took the discipline words
+# out of EXCLUDE (until then mech/elec/chem would only have made the veto fire MORE). Over the
+# 255,711 US titles of that day's full read-only sweep, each candidate had to EARN a match:
+#   sw -> software        +35 rows, every one a software engineer ("Staff SW Engineer")
+#   infra -> infrastructure  +10, Amazon's "DC Infra Eng II" data-centre engineers
+#   hw -> hardware         +6, four real ("Senior Staff HW Engineer"); an FP&A director and a
+#                          CAD librarian are the measured cost
+#   mfg -> manufacturing   +2 ("Supplier Mfg Engineer")
+# REFUSED, and each is a trap worth naming:
+#   sci   +46 rows, ALL junk -- every one is the "TS/SCI" clearance in a defence title
+#   fw    +7 rows, mostly FOOTWEAR (Nike/Converse "Senior FW Product Developer"), not firmware
+#   mech, chem, elec  +0 -- employers spell these out in titles
+#   analyst shorthand beyond anlyst/anlst: "aynst"/"aynt" occur 0 times, "analy"/"anlys" 10
 _TITLE_ABBR = {
     "proj": "project", "prj": "project", "projs": "projects",
     "prg": "program", "prgm": "program", "prog": "program", "pgm": "program",
@@ -3192,6 +3203,7 @@ _TITLE_ABBR = {
     "eng": "engineer", "engr": "engineer", "dev": "developer", "devs": "developers",
     "anlyst": "analyst", "anlst": "analyst", "bus": "business", "sys": "systems",
     "ops": "operations", "prod": "product",
+    "sw": "software", "hw": "hardware", "infra": "infrastructure", "mfg": "manufacturing",
 }
 # tech->technical WAS HERE AND WAS MEASURED OUT. On the 34,895 US postings of the 2026-09-10
 # sweep it admitted nothing at all -- "Tech Proj/Prg Mgmt" matches on "program management", not
@@ -3258,7 +3270,9 @@ def normalize_title(title):
 ROLE_GROUPS = [("deliver", "Product, Program & Delivery"),
                ("eng", "Engineering"),
                ("data", "Data & AI"),
-               ("biz", "Business & Operations")]
+               ("biz", "Business & Operations"),
+               ("hw", "Hardware & Physical Engineering"),
+               ("sci", "Science, Math & Health")]
 ROLE_FAMILIES = [
     # 2026-09-08: the 109 INCLUDE phrases below were admitted by the scraper and claimed by
     # no family, so a title matching only one of them came back from roles_for_title as ()
@@ -3345,7 +3359,7 @@ ROLE_FAMILIES = [
       "java developer", "python developer", "net developer", "dotnet developer", "c# developer",
       "salesforce developer", "sql developer", "rpa developer", "api engineer",
       "integration engineer", "system development", "application development",
-      "systems development", "systems development engineer")),
+      "systems development", "systems development engineer", "member of technical staff")),
     ("devops",     "DevOps / SRE",          "eng",       # 114 + 129 + 41 + 41
      ("devops engineer", "site reliability engineer", "sre", "platform engineer",
       "infrastructure engineer", "cloud engineer", "devsecops engineer",
@@ -3357,13 +3371,20 @@ ROLE_FAMILIES = [
       "test automation", "qa analyst", "software test", "software quality")),
     ("security",   "Security Engineer",     "eng",       # 78
      ("security engineer", "application security", "information security analyst",
-      "cybersecurity analyst", "security analyst")),
+      "cybersecurity analyst", "security analyst",
+      "information security", "cybersecurity", "cyber security", "soc analyst",
+      "penetration tester", "penetration testing", "pen tester", "incident response",
+      "threat intelligence", "threat hunter", "vulnerability", "digital forensics",
+      "iam engineer", "identity and access", "appsec", "cloud security", "network security",
+      "security researcher", "security architect", "cyber")),
     ("systems",    "Systems Engineer",      "eng",       # 373
      ("systems engineer", "system engineer", "systems analyst", "solutions engineer")),
     ("network",    "Network Engineer",      "eng",       # 76
      ("network engineer", "network administrator", "systems administrator")),
     ("apps",       "Applications Engineer", "eng",       # 44
-     ("applications engineer", "application engineer", "field applications engineer")),
+     ("applications engineer", "application engineer", "field applications engineer",
+      "solutions engineer", "solution engineer", "sales engineer", "presales engineer",
+      "pre-sales engineer", "customer engineer")),
     ("engmgr",     "Engineering Manager",   "eng",       # 50
      ("engineering manager", "software engineering manager", "development manager",
       "technical lead", "tech lead")),
@@ -3371,14 +3392,15 @@ ROLE_FAMILIES = [
     ("dataeng",    "Data Engineer",         "data",      # 282
      ("data engineer", "analytics engineer", "etl developer", "data platform engineer",
       "data engineering", "big data", "etl engineer", "database administrator", "dba",
-      "database engineer", "database developer")),
+      "database engineer", "database developer", "data warehouse", "data architect",
+      "database architect")),
     ("datasci",    "Data Scientist",        "data",      # 238 + 101
      ("data scientist", "applied scientist", "research scientist", "data science",
       "machine learning scientist")),
     ("dataanalyst", "Data Analyst",         "data",      # 86
      ("data analyst", "analytics analyst", "reporting analyst", "bi analyst",
       "business intelligence analyst",
-      "bi developer", "business intelligence")),
+      "bi developer", "business intelligence", "business intelligence engineer", "bi engineer")),
     ("ml",         "Machine Learning / AI", "data",      # 169 + 73 + 60
      ("machine learning engineer", "ml engineer", "ai engineer", "deep learning engineer",
       "computer vision engineer", "nlp engineer", "mlops engineer",
@@ -3399,6 +3421,98 @@ ROLE_FAMILIES = [
      ("supply chain manager", "supply chain analyst", "logistics manager",
       "procurement analyst", "supply chain",
       "logistics analyst")),
+
+    # ---- STEM WIDENING, 2026-12-07 -------------------------------------------------------------
+    # One family per field of research/stem-roles/stem-roles-us.md, built from the SAME phrase
+    # sections scraper.INCLUDE gained that day, so test_every_include_phrase_is_claimed_by_a_family
+    # holds by construction. Two new groups, hw and sci, so the picker stays four short lists
+    # plus two rather than one long one.
+    # Software, cloud, data and building architects. Vetoed outright until 2026-12-07: the
+    # biggest single veto in the LCA measurement (4,836 software + 4,682 IT filings).
+    ("architect", "Architect", "eng",
+     ("architect", "architects", "solutions architect", "cloud architect", "data architect",
+      "database architect", "security architect", "enterprise architect", "software architect")),
+    ("itsupport", "IT Support / Administration", "eng",
+     ("systems administrator", "system administrator", "network administrator",
+      "linux administrator", "windows administrator", "sysadmin", "cloud administrator",
+      "support engineer", "technical support engineer", "it analyst", "it support", "help desk",
+      "helpdesk", "service desk", "desktop support", "it engineer", "infrastructure analyst",
+      "storage engineer", "telecommunications engineer", "noc engineer", "noc analyst",
+      "data center engineer")),
+    ("electrical", "Electrical / Hardware Engineer", "hw",
+     ("electrical engineer", "electrical engineering", "electronics engineer",
+      "electronics engineering", "electrical design", "power engineer", "power systems engineer",
+      "power electronics", "hardware engineer", "hardware engineering", "hardware development",
+      "hardware design", "asic", "fpga", "vlsi", "soc design", "rf engineer", "rf design",
+      "analog design", "analog engineer", "mixed signal", "mixed-signal", "design verification",
+      "physical design", "silicon design", "silicon engineer", "silicon validation",
+      "post-silicon", "pre-silicon", "semiconductor engineer", "semiconductor process",
+      "semiconductor device", "circuit design", "signal integrity",
+      "power integrity", "component design", "firmware", "embedded engineer", "embedded systems",
+      "embedded developer", "photonics", "optical engineer", "optics engineer", "laser engineer",
+      "antenna", "yield engineer", "device engineer", "product engineer", "packaging engineer",
+      "wireless engineer", "wireless systems", "rf systems")),
+    ("mechanical", "Mechanical / Aerospace Engineer", "hw",
+     ("mechanical engineer", "mechanical engineering", "mechanical design", "design engineer",
+      "aerospace engineer", "aerospace engineering", "aeronautical engineer",
+      "astronautical engineer", "propulsion engineer", "avionics engineer", "flight test",
+      "flight controls", "guidance navigation", "gnc engineer", "stress engineer",
+      "structures engineer", "thermal engineer", "cfd engineer", "robotics engineer",
+      "robotics software", "mechatronics engineer", "controls engineer",
+      "control systems engineer", "control engineer", "automotive engineer", "vehicle engineer",
+      "powertrain", "battery engineer", "calibration engineer", "equipment engineer",
+      "tooling engineer", "hvac engineer", "piping engineer", "mep engineer",
+      "fire protection engineer", "acoustics engineer", "acoustic engineer")),
+    ("civil", "Civil / Structural Engineer", "hw",
+     ("civil engineer", "civil engineering", "structural engineer", "structural engineering",
+      "geotechnical engineer", "geotechnical engineering", "transportation engineer",
+      "traffic engineer", "water resources", "wastewater engineer", "water engineer",
+      "environmental engineer", "environmental engineering", "engineer in training",
+      "project engineer", "construction engineer", "bridge engineer", "highway engineer",
+      "roadway engineer", "drainage engineer", "stormwater", "hydraulic engineer",
+      "land surveyor")),
+    ("chemical", "Chemical / Materials Engineer", "hw",
+     ("chemical engineer", "chemical engineering", "process engineer", "process engineering",
+      "process development", "process integration", "materials engineer", "materials engineering",
+      "materials scientist", "materials science", "metallurgical engineer", "metallurgist",
+      "polymer", "corrosion engineer")),
+    ("industrial", "Industrial / Manufacturing / Quality", "hw",
+     ("industrial engineer", "industrial engineering", "manufacturing engineer",
+      "manufacturing engineering", "quality engineer", "quality engineering", "supplier quality",
+      "validation engineer", "cqv", "commissioning engineer", "production engineer",
+      "plant engineer", "npi engineer", "logistics engineer", "supply chain engineer",
+      "continuous improvement engineer", "safety engineer", "ehs engineer")),
+    ("energy", "Energy / Petroleum / Mining Engineer", "hw",
+     ("energy engineer", "solar engineer", "nuclear engineer", "reservoir engineer",
+      "petroleum engineer", "drilling engineer", "completions engineer", "mining engineer",
+      "geological engineer", "agricultural engineer")),
+    # Bare "scientist" is here, so a Data Scientist ALSO carries this chip. Accepted: pharma posts
+    # "Scientist II" with no other word, and leaving those unclaimed hides them from every chip.
+    ("research", "Research Scientist / Life Sciences", "sci",
+     ("scientist", "scientists", "research scientist", "research associate", "research engineer",
+      "research fellow", "postdoctoral", "postdoc", "post-doctoral", "post doctoral", "biologist",
+      "microbiologist", "biochemist", "bioinformatics", "bioinformatician",
+      "computational biology", "geneticist", "toxicologist", "pharmacologist", "immunologist",
+      "virologist", "epidemiologist", "bioprocess", "biomedical engineer",
+      "biomedical engineering", "bioengineer", "bioengineering", "assay development",
+      "analytical development", "qc analyst", "qc chemist", "qc microbiologist",
+      "quality control analyst", "food science")),
+    ("physsci", "Chemist / Physical & Earth Science", "sci",
+     ("chemist", "chemists", "physicist", "geologist", "geophysicist", "geoscientist",
+      "hydrologist", "hydrogeologist", "meteorologist", "astronomer", "astrophysicist",
+      "oceanographer", "agronomist")),
+    ("stats", "Statistics / Actuarial / Quant", "sci",
+     ("statistician", "statisticians", "biostatistician", "biostatistics", "statistical analyst",
+      "statistical programmer", "statistical programming", "sas programmer", "actuarial",
+      "actuary", "operations research", "quantitative researcher", "quantitative analyst",
+      "quantitative developer", "quantitative engineer", "quantitative strategist",
+      "quant researcher", "quant analyst", "quant developer", "mathematician", "econometrician")),
+    ("healthtech", "Clinical Lab / Health Informatics", "sci",
+     ("medical technologist", "medical laboratory scientist", "clinical laboratory scientist",
+      "laboratory scientist", "histotechnologist", "cytotechnologist", "pharmacist",
+      "medical physicist", "dosimetrist", "genetic counselor", "health informatics",
+      "clinical informatics", "informaticist", "clinical data manager",
+      "clinical data management")),
 ]
 ROLE_KEYS = tuple(k for k, _l, _g, _p in ROLE_FAMILIES)
 ROLE_LABELS = {k: lab for k, lab, _g, _p in ROLE_FAMILIES}
@@ -3426,6 +3540,10 @@ ROLE_PRIORITY = (
     "ba", "ops", "dataanalyst", "supply", "finance",
     "datasci", "dataeng", "ml",
     "swe", "engmgr", "devops", "qa", "systems", "apps", "network", "security",
+    # 2026-12-07 STEM widening: after everything the feed already ranked, in report order.
+    "architect", "itsupport",
+    "electrical", "mechanical", "civil", "chemical", "industrial", "energy",
+    "stats", "research", "physsci", "healthtech",
 )
 # A family added to ROLE_FAMILIES and forgotten here would silently sort last for everyone,
 # which looks like a ranking opinion rather than an omission. Same standard norms.py holds
@@ -3537,9 +3655,21 @@ def roles_match(row_roles, wanted, jd_admit=False):
     return bool(jd_admit and wanted and set(wanted) <= DELIVER_ROLE_KEYS)
 
 
+# THE STEM FAMILIES ARE BUILDER WORK TOO (2026-12-07). Without this, every title the STEM widening
+# admitted -- Mechanical Engineer, Chemist, Statistician -- matched neither regex above and fell
+# to "mgmt" by the default below, so the Engineering & Data button hid all of them. Built from
+# the families' own phrases so the two lists cannot drift. It re-files almost nothing already
+# stored: those phrases were vetoed or unadmitted until the same day.
+_STEM_TRACK_KEYS = frozenset(k for k, _l, g, _p in ROLE_FAMILIES
+                             if g in ("hw", "sci") or k in ("architect", "itsupport", "security"))
+_STEM_DEV_RE = re.compile(r"\b(?:%s)\b" % "|".join(
+    re.escape(p) for p in sorted({p for k, _l, _g, ph in ROLE_FAMILIES if k in _STEM_TRACK_KEYS
+                                  for p in ph}, key=len, reverse=True)), re.I)
+
+
 def role_track(title):
-    """Which career track a posting belongs to: 'dev' (software/data/infra IC work) or
-    'mgmt' (project/program/product/ops/analyst work).
+    """Which career track a posting belongs to: 'dev' (engineering, data, science and infra IC
+    work) or 'mgmt' (project/program/product/ops/analyst work).
 
     Never returns empty — every job lands in exactly one bucket, so the feed's two
     one-click filters partition the corpus instead of hiding the leftovers.
@@ -3547,7 +3677,7 @@ def role_track(title):
     t = normalize_title(title or "")
     if _MGMT_TITLE_RE.search(t):
         return "mgmt"
-    return "dev" if _DEV_TITLE_RE.search(t) else "mgmt"
+    return "dev" if (_DEV_TITLE_RE.search(t) or _STEM_DEV_RE.search(t)) else "mgmt"
 
 
 # ------------------------------------------------------------

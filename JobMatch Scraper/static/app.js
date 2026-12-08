@@ -856,7 +856,10 @@
   var ROLE_PRIORITY = ["pm", "product", "program", "coordinator", "scrum", "delivery",
     "transform", "consultant", "ba", "ops", "dataanalyst", "supply", "finance",
     "datasci", "dataeng", "ml",
-    "swe", "engmgr", "devops", "qa", "systems", "apps", "network", "security"];
+    "swe", "engmgr", "devops", "qa", "systems", "apps", "network", "security",
+    "architect", "itsupport",
+    "electrical", "mechanical", "civil", "chemical", "industrial", "energy",
+    "stats", "research", "physsci", "healthtech"];
   var ROLE_RANK = {};
   for (var _ri = 0; _ri < ROLE_PRIORITY.length; _ri++) ROLE_RANK[ROLE_PRIORITY[_ri]] = _ri;
   var ROLE_RANK_NONE = ROLE_PRIORITY.length;

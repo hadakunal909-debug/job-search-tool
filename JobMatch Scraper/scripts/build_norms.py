@@ -119,7 +119,11 @@ def build(rows):
         "corpus": {"n": n, "df": {t: c for t, c in corpus.items() if c >= KEEP_CORPUS_DF}},
         "fam": {k: {"n": fam_n[k],
                     "df": {t: c for t, c in fam_df[k].items() if c >= KEEP_FAM_DF}}
-                for k in fam_n if fam_rows[k] >= norms.MIN_FAMILY},
+                # KEPT ON THE STORED COUNT, which is the one --check and test_norms read. This used
+                # to test fam_rows -- the count BEFORE the employer cap -- so a family with 300+
+                # raw rows and fewer than 300 after the cap was written below the floor and failed
+                # both checks: engmgr, 280 capped rows, on the 2026-12-07 rebuild.
+                for k in fam_n if fam_n[k] >= norms.MIN_FAMILY},
         "co": {ck: {"n": cn, "name": co_name.get(ck, ck), "fam": dict(co_fam[ck]),
                     "tools": dict(co_tools[ck])}
                for ck, cn in co_n.items() if cn >= norms.MIN_EMPLOYER},
@@ -203,7 +207,7 @@ def main():
     print("\nwrote %s  (%.0f KB)" % (os.path.basename(a.out), os.path.getsize(a.out) / 1024.0))
     print("  %d postings, %d families kept of %d, %d employers"
           % (blob["_meta"]["postings"], len(blob["fam"]), len(fam_rows), len(blob["co"])))
-    small = sorted((v, k) for k, v in fam_rows.items() if v < norms.MIN_FAMILY)
+    small = sorted((v, k) for k, v in fam_rows.items() if k not in blob["fam"])
     if small:
         print("  below MIN_FAMILY=%d, so no norm: %s"
               % (norms.MIN_FAMILY, ", ".join("%s(%d)" % (k, v) for v, k in small)))

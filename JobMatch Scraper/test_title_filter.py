@@ -171,7 +171,6 @@ def test_the_2026_08_20_widening_still_refuses_what_it_rejected():
     was turned down -- the rows are real, they are just somebody else's job. Re-adding any of
     them needs new numbers, not an opinion.
 
-      project engineer       +349, a construction flood (Actalent 60, M.C. Dean 59)
       continuous improvement  +70, manufacturing-plant lean roles
       portfolio management    +41, INVESTMENT management (Morgan Stanley 11, BlackRock)
       vendor manager          +31, Amazon retail category buying
@@ -179,7 +178,11 @@ def test_the_2026_08_20_widening_still_refuses_what_it_rejected():
       bsa                      +6, Bank Secrecy Act, not Business Systems Analyst
       specialist           +6,473, the control case for why bare words stay out
     """
-    for t in ("Project Engineer", "Paving Project Engineer", "Continuous Improvement Analyst",
+    # "Project Engineer" (+349, a construction flood: Actalent 60, M.C. Dean 59) WAS here. It was
+    # refused as a PROJECT-MANAGEMENT keyword, and that refusal still stands: the pm family does not
+    # claim it. It came back on 2026-12-07 as a CIVIL engineering title when the owner widened the
+    # scope to every STEM field -- see test_each_stem_field_admits_its_core_titles.
+    for t in ("Continuous Improvement Analyst",
               "Sr. Vendor Manager, Canada Fashion", "Quantitative Portfolio Analyst",
               "Senior Manager, Global Portfolio Management", "APM Serverless",
               "Compliance Manager, BSA/AML Program", "Deal Operations Administrator",
@@ -346,8 +349,11 @@ def test_expansion_does_not_open_the_gate_on_everything():
 
 def test_normalisation_never_re_admits_what_EXCLUDE_turned_away():
     # EXCLUDE reads the shadow title too, so expansion cannot smuggle a title past a veto.
-    for t in ("Mechanical Engineer", "Registered Nurse", "Sr Mechanical Eng",
-              "Proj Mgr - Chemical Plant", "Project Coordinator - Part Time"):
+    # "Mechanical Engineer", "Sr Mechanical Eng" and "Proj Mgr - Chemical Plant" were the examples
+    # here until the 2026-12-07 STEM widening made them wanted titles. The invariant is unchanged;
+    # these are vetoes that survived it, each reached only through an expansion.
+    for t in ("Sr Facilities Eng", "Registered Nurse", "Sr Field Engr",
+              "Proj Mgr - Retail Sales", "Project Coordinator - Part Time"):
         assert verdict(t) == "drop-exclude", (t, scraper.title_verdict(t))
 
 
@@ -430,6 +436,123 @@ def test_every_family_has_a_rank():
     missing = [k for k in core.ROLE_KEYS if k not in core.ROLE_PRIORITY]
     assert not missing, "add these to core.ROLE_PRIORITY (and app.js's twin): %s" % missing
 
+
+# ---------------------------------------------------------------------------------------------
+# THE STEM WIDENING (2026-12-07)
+#
+# The owner asked for every STEM role, not only PM/data/software. The fields and their example
+# titles come from research/stem-roles/stem-roles-us.md (FY2026 LCA/PERM job titles). Before this
+# the discipline words were vetoes, so every assertion below used to be the opposite one.
+
+
+STEM_EXAMPLES = {
+    # field 7: electrical, electronics, semiconductor, embedded, hardware
+    "Electrical Engineer": "electrical", "ASIC Design Engineer": "electrical",
+    "Firmware Engineer II": "electrical", "Hardware Engineer": "electrical",
+    "Design Verification Engineer": "electrical", "Wireless Systems Engineer": "electrical",
+    # field 8: mechanical, aerospace, automotive, robotics
+    "Mechanical Engineer II": "mechanical", "Aerospace Engineer": "mechanical",
+    "Controls Engineer": "mechanical", "Robotics Engineer": "mechanical",
+    "Propulsion Engineer": "mechanical",
+    # field 9: civil, structural, construction; architecture
+    "Civil Engineer": "civil", "Structural Engineer": "civil", "Project Engineer": "civil",
+    "Transportation Engineer": "civil", "Solutions Architect": "architect",
+    "Cloud Architect": "architect",
+    # field 10: chemical, materials, process
+    "Chemical Engineer": "chemical", "Process Engineer": "chemical",
+    "Materials Scientist": "chemical",
+    # field 11: industrial, manufacturing, quality
+    "Industrial Engineer": "industrial", "Manufacturing Engineer": "industrial",
+    "Quality Engineer": "industrial", "Validation Engineer": "industrial",
+    # field 12: biomedical, biotech, pharma, life-science research
+    "Scientist II": "research", "Research Associate": "research",
+    "Postdoctoral Fellow": "research", "Bioinformatics Scientist": "research",
+    "Biomedical Engineer": "research",
+    # field 13: physical, environmental, earth, energy
+    "Chemist": "physsci", "Physicist": "physsci", "Geologist": "physsci",
+    "Petroleum Engineer": "energy", "Nuclear Engineer": "energy",
+    # field 14: math, statistics, actuarial, operations research, quant
+    "Statistician": "stats", "Biostatistician": "stats", "Actuarial Analyst": "stats",
+    "Operations Research Analyst": "stats", "Quantitative Researcher": "stats",
+    # field 15: healthcare-technical
+    "Medical Technologist": "healthtech", "Pharmacist": "healthtech",
+    "Medical Laboratory Scientist": "healthtech",
+    # fields 5, 4, 1-2: the titles the old list had a family for and no way in
+    "Information Security Analyst": "security", "SOC Analyst": "security",
+    "Penetration Tester": "security", "Systems Administrator": "itsupport",
+    "Help Desk Analyst": "itsupport", "Sales Engineer": "apps",
+    "Business Intelligence Engineer II": "dataanalyst", "Member of Technical Staff": "swe",
+}
+
+
+def test_each_stem_field_admits_its_core_titles():
+    """Every title is admitted AND lands in the family built for its field. A title admitted with
+    no family would be invisible to every role chip -- the defect the invariant above exists for."""
+    for title, fam in STEM_EXAMPLES.items():
+        assert verdict(title) == "keep", (title, scraper.title_verdict(title))
+        assert fam in core.roles_for_title(title), (title, fam, core.roles_for_title(title))
+
+
+def test_stem_internships_and_the_old_discipline_vetoes_now_pass():
+    """The intern vetoes and bare discipline words were what kept these out. The early-career
+    markers in INCLUDE now carry them, which is what a STEM-OPT student is looking for."""
+    for t in ("Mechanical Engineering Intern", "Research Intern", "Hardware Intern",
+              "Electrical Engineering Co-op", "Lab Intern - Analytical Chemistry",
+              "Flight Software Engineer", "Electrical Project Manager",
+              "Principal Mechanical Engineer"):
+        assert verdict(t) == "keep", (t, scraper.title_verdict(t))
+
+
+def test_the_stem_widening_still_refuses_trades_and_floor_roles():
+    """What the widening deliberately did NOT open. Technicians and the trades were the flood the
+    old discipline vetoes were really holding back, and they keep their own vetoes; a bare
+    discipline word is never an INCLUDE phrase, so an assembler or an operator stays out too."""
+    for t in ("Electrical Technician", "HVAC Technician", "Maintenance Mechanic", "Welder",
+              "Stationary Engineer", "Building Engineer", "Locomotive Engineer",
+              "Flight Attendant", "Graphic Designer", "Mechanical Designer", "Registered Nurse",
+              "Pharmacy Intern", "Wireless Sales Consultant", "Field Engineer",
+              "Facilities Engineer", "Patient Care Technician"):
+        assert verdict(t) == "drop-exclude", (t, scraper.title_verdict(t))
+    for t in ("Mechanical Assembler", "Civil Rights Investigator", "Chemical Operator",
+              "Electrical Apprentice", "Sales Manager, Silicon Valley"):
+        assert verdict(t) == "drop-no-include", (t, scraper.title_verdict(t))
+
+
+def test_stem_titles_file_under_the_engineering_track():
+    """core.role_track defaults to "mgmt", so before _STEM_DEV_RE a Mechanical Engineer was filed
+    as Management and the Engineering & Data button hid every STEM title admitted above.
+    A management title in a STEM field is still management."""
+    for t, fam in STEM_EXAMPLES.items():
+        if fam == "apps":
+            continue                  # Sales Engineer: pre-sales, filed as it always was
+        assert core.role_track(t) == "dev", (t, core.role_track(t))
+    for t in ("Electrical Project Manager", "Program Manager, Semiconductor Fab"):
+        assert core.role_track(t) == "mgmt", t
+
+
+def test_the_stem_families_sit_in_their_own_groups():
+    groups = dict(core.ROLE_GROUPS)
+    assert "hw" in groups and "sci" in groups, core.ROLE_GROUPS
+    by_key = {k: g for k, _l, g, _p in core.ROLE_FAMILIES}
+    for k in ("electrical", "mechanical", "civil", "chemical", "industrial", "energy"):
+        assert by_key[k] == "hw", k
+    for k in ("research", "physsci", "stats", "healthtech"):
+        assert by_key[k] == "sci", k
+
+def test_stem_shorthand_earns_its_match_and_the_two_traps_stay_out():
+    """core._TITLE_ABBR's 2026-12-07 additions, each measured over 255,711 US titles. "sci" and
+    "fw" were measured and REFUSED: every "sci" hit was a TS/SCI clearance, and "FW" at Nike and
+    Converse is footwear."""
+    for t, fam in (("Staff SW Engineer", "swe"), ("Senior Staff HW Engineer", "electrical"),
+                   ("DC Infra Eng II - AMZ10540776", "devops"),
+                   ("Supplier Mfg Engineer, Amazon Leo", "industrial"),
+                   ("Cyber Threat Analyst, Senior", "security")):
+        assert verdict(t) == "keep", (t, scraper.title_verdict(t))
+        assert fam in core.roles_for_title(t), (t, fam, core.roles_for_title(t))
+    for t in ("Carpenter (TS/SCI with Polygraph Clearance Required)",
+              "Senior Subcontract Administrator (TS/SCI with CI Polygraph Required)",
+              "Senior FW Product Developer, Kids Sport", "FW Product Testing Analyst II, Korea"):
+        assert verdict(t) != "keep", (t, scraper.title_verdict(t))
 
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]

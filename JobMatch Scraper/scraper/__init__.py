@@ -2303,6 +2303,105 @@ INCLUDE = (
     "test engineer", "qa engineer", "qa analyst", "quality assurance engineer",
     "sdet", "software test", "software quality",
     "security engineer", "application security", "kubernetes",
+    # --- STEM WIDENING (2026-12-07) -- the 15 fields of research/stem-roles/stem-roles-us.md ---
+    # Asked for by the owner: "all those STEM job roles", not only PM/data/software. Every field
+    # the DOL LCA/PERM files file under a BLS-STEM SOC code, which is 84.5% of FY2026 H-1B LCAs.
+    # Measured over a full read-only sweep before landing (numbers in test_title_filter.py).
+    # Phrases, never bare discipline words: "mechanical" alone admits Mechanical Assembler and
+    # "civil" admits Civil Rights Investigator. Technicians and the trades stay in EXCLUDE.
+    # Electrical, electronics, semiconductor, embedded and hardware
+    "electrical engineer", "electrical engineering", "electronics engineer",
+    "electronics engineering", "electrical design", "power engineer", "power systems engineer",
+    "power electronics", "hardware engineer", "hardware engineering", "hardware development",
+    "hardware design", "asic", "fpga", "vlsi", "soc design", "rf engineer", "rf design",
+    "analog design", "analog engineer", "mixed signal", "mixed-signal", "design verification",
+    "physical design", "silicon design", "silicon engineer", "silicon validation",
+    "post-silicon", "pre-silicon", "semiconductor engineer", "semiconductor process",
+    "semiconductor device", "circuit design", "signal integrity",
+    "power integrity", "component design", "firmware", "embedded engineer",
+    "embedded systems", "embedded developer", "photonics", "optical engineer",
+    "optics engineer", "laser engineer", "antenna", "yield engineer", "device engineer",
+    "product engineer", "packaging engineer", "wireless engineer", "wireless systems",
+    "rf systems",
+    # Mechanical, aerospace, automotive and robotics
+    "mechanical engineer", "mechanical engineering", "mechanical design", "design engineer",
+    "aerospace engineer", "aerospace engineering", "aeronautical engineer",
+    "astronautical engineer", "propulsion engineer", "avionics engineer", "flight test",
+    "flight controls", "guidance navigation", "gnc engineer", "stress engineer",
+    "structures engineer", "thermal engineer", "cfd engineer", "robotics engineer",
+    "robotics software", "mechatronics engineer", "controls engineer",
+    "control systems engineer", "control engineer", "automotive engineer", "vehicle engineer",
+    "powertrain", "battery engineer", "calibration engineer", "equipment engineer",
+    "tooling engineer", "hvac engineer", "piping engineer", "mep engineer",
+    "fire protection engineer", "acoustics engineer", "acoustic engineer",
+    # Civil, structural, environmental and construction engineering; architecture
+    "civil engineer", "civil engineering", "structural engineer", "structural engineering",
+    "geotechnical engineer", "geotechnical engineering", "transportation engineer",
+    "traffic engineer", "water resources", "wastewater engineer", "water engineer",
+    "environmental engineer", "environmental engineering", "engineer in training",
+    "project engineer", "construction engineer", "bridge engineer", "highway engineer",
+    "roadway engineer", "drainage engineer", "stormwater", "hydraulic engineer",
+    "land surveyor", "architect", "architects",
+    # Chemical, materials and process
+    "chemical engineer", "chemical engineering", "process engineer", "process engineering",
+    "process development", "process integration", "materials engineer",
+    "materials engineering", "materials scientist", "materials science",
+    "metallurgical engineer", "metallurgist", "polymer", "corrosion engineer", "chemist",
+    "chemists",
+    # Industrial, manufacturing, quality and reliability
+    "industrial engineer", "industrial engineering", "manufacturing engineer",
+    "manufacturing engineering", "quality engineer", "quality engineering",
+    "supplier quality", "validation engineer", "cqv", "commissioning engineer",
+    "production engineer", "plant engineer", "npi engineer", "logistics engineer",
+    "supply chain engineer", "continuous improvement engineer", "safety engineer",
+    "ehs engineer",
+    # Biomedical, biotech, pharma and life-science research
+    "scientist", "scientists", "research scientist", "research associate", "research engineer",
+    "research fellow", "postdoctoral", "postdoc", "post-doctoral", "post doctoral",
+    "biologist", "microbiologist", "biochemist", "bioinformatics", "bioinformatician",
+    "computational biology", "geneticist", "toxicologist", "pharmacologist", "immunologist",
+    "virologist", "epidemiologist", "bioprocess", "biomedical engineer",
+    "biomedical engineering", "bioengineer", "bioengineering", "assay development",
+    "analytical development", "qc analyst", "qc chemist", "qc microbiologist",
+    "quality control analyst",
+    # Physical, environmental, earth and energy science
+    "physicist", "geologist", "geophysicist", "geoscientist", "hydrologist",
+    "hydrogeologist", "meteorologist", "astronomer", "astrophysicist", "oceanographer",
+    "energy engineer", "solar engineer", "nuclear engineer", "reservoir engineer",
+    "petroleum engineer", "drilling engineer", "completions engineer", "mining engineer",
+    "geological engineer", "agricultural engineer", "agronomist", "food science",
+    # Mathematics, statistics, actuarial, operations research and quant
+    "statistician", "statisticians", "biostatistician", "biostatistics",
+    "statistical analyst", "statistical programmer", "statistical programming",
+    "sas programmer", "actuarial", "actuary", "operations research", "quantitative researcher",
+    "quantitative analyst", "quantitative developer", "quantitative engineer",
+    "quantitative strategist", "quant researcher", "quant analyst", "quant developer",
+    "mathematician", "econometrician",
+    # Healthcare-technical roles that count as STEM
+    "medical technologist", "medical laboratory scientist", "clinical laboratory scientist",
+    "laboratory scientist", "histotechnologist", "cytotechnologist", "pharmacist",
+    "medical physicist", "dosimetrist", "genetic counselor", "health informatics",
+    "clinical informatics", "informaticist", "clinical data manager",
+    "clinical data management",
+    # Cybersecurity (several of these sat in ROLE_FAMILIES' `security` with no way in)
+    "information security", "cybersecurity", "cyber security", "security analyst",
+    "soc analyst", "penetration tester", "penetration testing", "pen tester",
+    "incident response", "threat intelligence", "threat hunter", "vulnerability",
+    "digital forensics", "iam engineer", "identity and access", "appsec", "cloud security",
+    "network security", "security researcher", "security architect",
+    "cyber",                  # +112 measured: "Cyber Analyst", "Cyber Threat Analyst", all real
+    # IT, cloud and infrastructure
+    "systems administrator", "system administrator", "network administrator",
+    "linux administrator", "windows administrator", "sysadmin", "cloud administrator",
+    "solutions engineer", "solution engineer", "sales engineer", "presales engineer",
+    "pre-sales engineer", "customer engineer", "support engineer",
+    "technical support engineer", "it analyst", "it support", "help desk", "helpdesk",
+    "service desk", "desktop support", "it engineer", "infrastructure analyst",
+    "storage engineer", "telecommunications engineer", "noc engineer", "noc analyst",
+    "data center engineer",
+    # Data and software titles the list never had
+    "business intelligence engineer", "bi engineer", "data warehouse",
+    "member of technical staff", "data architect", "database architect",
     # --- Early-career / new-grad markers ---
     # This block used to say "low noise". Measured 2026-08-09 and that was wrong: FIVE of these
     # admitted 1,015 rows between them and NOT ONE of those rows cleared the feed's 45% default
@@ -2341,9 +2440,10 @@ INCLUDE = (
 #
 # Dropping the veto is safe because the keep rule already requires an INCLUDE match, so a
 # genuinely off-target senior title still fails on its own: "Chief Financial Officer"
-# matches no role keyword, and "Principal Mechanical Engineer" is still caught by
-# "mechanical" below. Measured on Amazon's 4,064 postings: 163 titles were vetoed by a
-# seniority word, and only 66 of those become keeps — +2.6% against 2,513 already kept.
+# matches no role keyword. ("Principal Mechanical Engineer" used to be caught by "mechanical"
+# below; since the 2026-12-07 STEM widening it is a wanted title.) Measured on Amazon's 4,064
+# postings: 163 titles were vetoed by a seniority word, and only 66 of those become keeps —
+# +2.6% against 2,513 already kept.
 #
 # The right place to express "too senior for me" is the FEED's experience filter, which
 # reads years-required out of the JD and can be changed without a re-scrape. This gate is
@@ -2353,14 +2453,15 @@ EXCLUDE_SENIORITY = ("principal", "head", "director", "vp", "vice president", "c
                      "iv", "expert")
 
 EXCLUDE = (
-    # "architect" stays here rather than in EXCLUDE_SENIORITY: it names a different JOB
-    # (solutions/enterprise architect), not a level of the target ones.
-    "architect",
+    # "architect" USED to be the first entry here, as "a different JOB (solutions/enterprise
+    # architect)". It left on 2026-12-07: architects -- software, cloud, data, building -- are
+    # STEM roles, and it was the single biggest veto in the LCA measurement (4,836 software and
+    # 4,682 IT filings). It is in INCLUDE now.
     # Clearly off-target functions. NOTE (2026-08-01): "engineer", "developer" and
     # "scientist" USED to be here — they were removed when the software-engineering
     # block was added to INCLUDE, since a bare "engineer" drops "Software Engineer"
-    # too. The non-software engineering disciplines are now named explicitly further
-    # down instead. Re-add these three words to go back to a PM/analyst-only feed.
+    # too. The non-software engineering disciplines were then named explicitly further
+    # down, until the 2026-12-07 STEM widening took most of them out again.
     "designer", "counsel", "attorney",
     "physician", "nurse", "account executive", "sales development", "sdr",
     # Trades / retail / hospitality — these sneak in via the early-career markers
@@ -2414,8 +2515,11 @@ EXCLUDE = (
     # NOT a PM/analyst/ops/STEM track. These flooded in under the wide net (T-Mobile
     # "Mobile Associate - Retail Sales", Target "Security Specialist"/"Assets Protection",
     # hospital "Patient Care Coordinator", "Postdoctoral Research Associate").
-    "mobile associate", "retail sales", "wireless", "security specialist",
-    "assets protection", "loss prevention", "patient", "postdoctoral", "postdoc",
+    # "wireless" was a bare word here and vetoed Qualcomm's "Wireless Systems Engineer"
+    # along with the T-Mobile floor; the retail phrasings are spelled out instead (2026-12-07).
+    "mobile associate", "retail sales", "wireless sales", "wireless consultant",
+    "wireless associate", "wireless retail", "wireless store", "security specialist",
+    "assets protection", "loss prevention", "patient",
     "teller", "phlebotom", "caregiver", "client service associate",
     "surgery", "surgical",          # clinical schedulers/coordinators (bare "scheduler" else slips)
     # Off-domain intern/co-op variants the word-boundary excludes above miss
@@ -2423,38 +2527,22 @@ EXCLUDE = (
     # "software intern" were REMOVED here on 2026-08-01 — they blocked "Software
     # Engineering Intern", which is now a wanted title. Non-software engineering
     # interns are caught by the discipline block below instead.
-    "hardware intern", "research intern", "design intern",
-    "laboratory intern", "lab intern",
+    # "hardware intern", "research intern", "laboratory intern" and "lab intern" left on
+    # 2026-12-07 with the STEM widening: they are STEM internships.
+    "design intern",
     "nursing intern", "clinical intern", "medical intern", "pharmacy intern",
-    # --- Non-software ENGINEERING disciplines (added 2026-08-01) ---
-    # Bare "engineer" is no longer an exclude, so the other engineering fields have to
-    # be named. These words never appear in a software/data/infra title, and they also
-    # stop the generic early-career markers ("intern", "new grad", "entry level",
-    # "trainee", "co-op") from dragging in a Mechanical Engineering Intern.
-    "mechanical", "civil", "chemical", "electrical", "structural", "geotechnical",
-    "aerospace", "aeronautical", "astronautical", "avionics", "propulsion", "flight",
-    "petroleum", "drilling", "geological", "geologist", "mining engineer",
-    "metallurgy", "metallurgical", "biomedical", "bioengineering", "biochemical",
-    "agricultural", "marine engineer", "nuclear", "hvac", "piping", "welding",
-    "thermal", "combustion", "hydraulic", "acoustic", "corrosion",
-    "industrial engineer", "industrial engineering",
-    "manufacturing engineer", "manufacturing engineering",
-    "materials engineer", "materials engineering", "materials science",
-    "environmental engineer", "environmental engineering", "environmental science",
-    "process engineer", "process engineering", "plant engineer", "facilities engineer",
-    "field engineer", "packaging engineer", "sales engineer",
-    "transportation engineer", "traffic engineer", "water resources", "wastewater",
-    "hardware engineer", "hardware engineering", "rf engineer", "optical engineer",
-    "antenna", "asic", "fpga", "vlsi",
-    # Non-software "science" fields (bare "science intern" used to be excluded, which
-    # also killed "Computer Science Intern" / "Data Science Intern").
-    "life science", "political science", "animal science", "food science",
-    "health science", "clinical science", "social science",
-    # Measured leaks from the first widened run (2026-08-01). Each of these was checked
-    # against all 8,094 new titles first and drops ONLY non-software roles — no software
-    # title anywhere in that batch matches them. Utility/rail/lab "engineer" titles get
-    # in through the generic early-career markers ("entry level", "trainee", "co-op").
-    "substation", "distribution engineer", "transmission engineer",
+    # --- Non-software ENGINEERING disciplines: what is LEFT after 2026-12-07 ---
+    # From 2026-08-01 this block named every engineering discipline (mechanical, civil,
+    # chemical, electrical, aerospace, nuclear, process, manufacturing, hardware, ASIC/FPGA,
+    # life science...) so the feed stayed PM/software. The owner widened the scope to every
+    # STEM field on 2026-12-07 and those words moved to INCLUDE as phrases. What stays is
+    # what is not a STEM engineering job, or is too often something else:
+    #   welding         a trade (welder is above); "Welding Engineer" is the rare cost
+    #   marine engineer  ship's engine-room crew far more often than naval engineering
+    #   facilities / field engineer  building maintenance and field service, mostly
+    #   flight attendant  "flight" was a bare veto and blocked Flight Software Engineer
+    "welding", "marine engineer", "facilities engineer", "field engineer", "flight attendant",
+    "political science", "social science",
     "passenger engineer", "locomotive",
     # "train engineer" USED to be a bare exclude here, and it silently vetoed
     # "Release Train Engineer" -- a core SAFe/Agile role that core.ROLE_FAMILIES already lists
@@ -2466,8 +2554,7 @@ EXCLUDE = (
     # already dropped as "no matching role keyword".
     "passenger train engineer", "freight train engineer", "train engineer trainee",
     "stationary engineer", "operating engineer", "building engineer",
-    "manufacturing test engineer", "physical security",
-    "medical laboratory", "laboratory scientist", "rfid",
+    "physical security",
 )
 
 # If sponsors.txt is loaded: True = DROP companies not on the list; False = keep
