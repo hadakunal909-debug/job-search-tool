@@ -218,6 +218,19 @@ def test_gulf_names_settle_the_state_code():
     _check([("Saudi Arabia, AL", False), ("Corniche, Al Khobar, Eastern Region, Saudi Arabia", False),
             ("Kuwait City, Al Kuwayt, Kuwait", False), ("Doha, QA", False), ("Riyadh, Saudi Arabia", False)])
 
+def test_remote_abroad_is_not_us():
+    """"Remote" made any place US-eligible unless a foreign name vetoed it, and these countries
+    were not on the list. Measured 2026-12-09 on the live corpus."""
+    _check([("Prague, Prague, Czechia (Remote)", False), ("Remote, Bulgaria", False),
+            ("Sofia, Sofia City Province, Bulgaria (Remote)", False), ("Riga, , Latvia (Remote)", False),
+            ("Zagreb, , Croatia (Remote)", False), ("Remote - Estonia", False), ("Remote, Kenya", False),
+            ("Remote Serbia", False), ("Europe - Remote", False), ("Remote (Asia-Pacific)", False),
+            ("AU-New South Wales-Remote", False), ("Remote, Ontario", False), ("Ontario Remote Work", False),
+            ("Remote", True), ("Prague, OK", True), ("Milan, MI", True), ("Milan, Michigan", True),
+            ("Sofia, NM", True), ("Ontario, CA", True), ("Ontario, New York", True),
+            ("Europe - Remote; Remote, USA", True)])
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:

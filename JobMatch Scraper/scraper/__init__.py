@@ -9285,7 +9285,14 @@ NON_US = {"india", "united kingdom", "uk", "canada", "ireland", "germany", "fran
     "rajasthan", "goa",
     # --- Added 2026-12-08: "Saudi Arabia, AL" (Flowserve) read as Alabama on the sign-in
     # page's sample cards. The Gulf names have no US homonym, so naming one settles the code.
-    "saudi arabia", "riyadh", "dhahran", "jeddah", "qatar", "doha", "kuwait", "bahrain"}
+    "saudi arabia", "riyadh", "dhahran", "jeddah", "qatar", "doha", "kuwait", "bahrain",
+    # --- Added 2026-12-09: places a "Remote" let through, measured on the live corpus. Country
+    # names, not cities: Prague, Sofia and Milan are also US towns ("Milan, Michigan" carries no
+    # code for _us_namesake_only to read), so the country is what settles them.
+    "czechia", "czech republic", "bulgaria", "latvia", "riga", "slovakia",
+    "slovak republic", "bratislava", "croatia", "zagreb", "estonia", "serbia", "belgrade",
+    "lithuania", "kenya", "nairobi", "europe", "asia pacific", "asia-pacific",
+    "new south wales", "queensland", "remote ontario", "remote, ontario", "ontario remote"}
 
 _STATE_ABBR_RE = re.compile(r",\s*([A-Za-z]{2})\b")
 # A COMMA IS NOT REQUIRED, and assuming one is the most expensive line in this file: the
