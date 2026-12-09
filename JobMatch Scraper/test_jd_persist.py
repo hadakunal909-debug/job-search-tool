@@ -81,6 +81,11 @@ class _FakeDB(object):
     def urls_missing_jd(self):
         return {u for u, r in self.rows.items() if not (r.get("jd") or "").strip()}
 
+    def urls_stale_analysis(self):
+        # The no-résumé run's queue: a description whose readings came from other text.
+        return {u for u, r in self.rows.items()
+                if r.get("jd_fp") and r.get("jd_fp") != r.get("facts_fp")}
+
     def urls_missing_jd_terms(self):
         # The analysis backlog, which is a DIFFERENT question from the one above: score_jobs
         # subtracts these two to find rows holding a description nothing ever analysed. A fake
@@ -357,6 +362,77 @@ def _run_with_fetch(rows, cache, argv, detail, ledger=None, jd_map=None):
         sys.argv = saved_argv
         os.chdir(saved_cwd)
     return fake, tried
+
+
+def test_a_resumed_cycle_takes_newer_unanalysed_rows_first_without_moving_its_cursor():
+    """The full pass resumes BELOW its cursor, so a job that arrived after a cycle started was
+    analysed only once the whole corpus had been walked. On 2026-12-09 that was ~a week away
+    (76,772 rows at 5,000 a run) and 6,660 active jobs with a full description showed no score
+    on their feed cards while /job scored them on demand. Newer rows with no current analysis
+    now go first -- and the cursor keeps naming how far down the CYCLE has got, or a run cut off
+    among them would make the next one re-walk rows this cycle already did."""
+    def jd(u):
+        return _JD + " Reference " + u.rsplit("/", 1)[1] + "."
+
+    def row(u, seen, analysed):
+        fp = real_db.jd_fingerprint(jd(u))
+        return {"url": u, "jd": jd(u), "jd_fp": fp, "facts_fp": fp if analysed else None,
+                "jd_terms": "x" if analysed else "", "location": "Boston, MA",
+                # This copy of the harness always runs WITH a résumé, so the queue the
+                # pass reads is "never scored" (NULL match_score) rather than stale analysis.
+                "match_score": 50 if analysed else None,
+                "found_date": seen, "first_seen": seen, "title": "Program Manager",
+                "company": "Ex"}
+    old1, old2, mid, walked, new = ("https://ex.com/" + k for k in
+                                    ("old1", "old2", "mid", "walked", "new"))
+    rows = [row(old1, "2026-08-01", True), row(old2, "2026-08-02", True),
+            row(mid, "2026-08-10", True),       # the row the last run stopped after
+            row(walked, "2026-08-12", True),    # above the cursor, already analysed: leave it
+            row(new, "2026-08-20", False)]      # arrived after the cycle began: FIRST
+    by_jd = {r["jd"]: r["url"] for r in rows}
+    cursor = ["2026-08-10", "2026-08-10", mid]
+    seen, saved = [], []
+    real_job_meta, real_put = sj.core.job_meta, _FakeDB.put_kv
+    real_chunk, real_env = sj.ANALYZE_CHUNK, os.environ.get("SCORE_ANALYZE_BUDGET_MIN")
+
+    def _spy(text, idf):
+        seen.append(by_jd.get(text, "?"))
+        return real_job_meta(text, idf)
+
+    def _put(self, key, obj):
+        if key == sj.CURSOR_KEY and obj:
+            saved.append((obj.get("key") or [None])[-1])
+        return real_put(self, key, obj)
+
+    # Pre-seeds the cursor the way a previous truncated run would have left it. _run_main builds
+    # its own fake, so the seed goes in through the class rather than the instance.
+    real_init = _FakeDB.__init__
+
+    def _init(self, rs):
+        real_init(self, rs)
+        resume = "Program manager. Roadmap, stakeholder management, risk, budget, delivery.\n"
+        self.kv[sj.CURSOR_KEY] = {"rev": sj._score_rev(resume), "key": list(cursor)}
+    sj.core.job_meta, _FakeDB.put_kv, _FakeDB.__init__ = _spy, _put, _init
+    sj.ANALYZE_CHUNK = 1                         # bank after every row, so each save is visible
+    os.environ["SCORE_ANALYZE_BUDGET_MIN"] = "5"  # a budget is what turns the cursor on
+    try:
+        fake = _run_main(rows, {r["url"]: r["jd"] for r in rows}, [],
+                         idf={"program": 1.0})
+    finally:
+        sj.core.job_meta, _FakeDB.put_kv, _FakeDB.__init__ = real_job_meta, real_put, real_init
+        sj.ANALYZE_CHUNK = real_chunk
+        if real_env is None:
+            os.environ.pop("SCORE_ANALYZE_BUDGET_MIN", None)
+        else:
+            os.environ["SCORE_ANALYZE_BUDGET_MIN"] = real_env
+    analysed = [u for u in seen if u in (old1, old2, mid, walked, new)]
+    assert analysed[:3] == [new, old2, old1], "wrong order: %r" % analysed
+    assert walked not in analysed and mid not in analysed, \
+        "rows this cycle had already walked were analysed again: %r" % analysed
+    assert fake.rows[new]["jd_terms"], "the new row still has no analysis"
+    assert fake.rows[new]["facts_fp"] == fake.rows[new]["jd_fp"], "and would be queued again"
+    # The bank after `new` must leave the cursor where it was; the walk then moves it down.
+    assert saved[:3] == [mid, old2, old1], "the cursor moved for a row outside the walk: %r" % saved
 
 
 def test_a_thin_row_is_probed_when_its_host_is_due():

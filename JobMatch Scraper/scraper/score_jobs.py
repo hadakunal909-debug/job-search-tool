@@ -1957,6 +1957,32 @@ def _save_cursor(rev, key):
                table=db.SCRAPE_STATUS_TABLE, pk="id")
 
 
+def _resume_order(todo_order, cursor, urgent, skey):
+    """(order, ahead): the rows a cursor-resumed pass works through, and which of them sit ABOVE
+    the cursor. `order` is empty when nothing is left below the cursor -- the cycle is over.
+
+    Below the cursor is the cycle's remainder, exactly as before. What this adds is the rows
+    ABOVE it that hold no current analysis (`urgent`: the stale-analysis queue, or NULL
+    match_score on a résumé run), put FIRST. Without them a cycle only walks downward, so every
+    job that arrives after a cycle starts waits for the whole corpus to be walked before it is
+    analysed once -- and the feed card shows no score for exactly that long, while /job scores
+    the same posting from its description on demand. MEASURED 2026-12-09: the STEM widening
+    added ~35k rows in two days, the cycle stood at "resuming below 2026-12-08 (76,772 rows
+    left)" at 5,000 a run, and 6,660 active jobs with a full description had no analysis.
+
+    The cursor must NOT move for the `ahead` rows: it names how far down the CYCLE has got, and
+    those rows are not part of that walk. The caller keeps the cursor key for them.
+
+    Not a loop risk: analysing a row stamps facts_fp, which takes it out of the stale queue, so
+    a row is ahead for one run, not every run.
+    """
+    below = [u for u in todo_order if skey(u) < cursor]
+    if not below:
+        return [], set()
+    ahead = [u for u in todo_order if not skey(u) < cursor and u in urgent]
+    return ahead + below, set(ahead)
+
+
 def _thin_host(url):
     from urllib.parse import urlparse
     return (urlparse(url or "").netloc or "?").lower()
@@ -2768,19 +2794,24 @@ def main():
     # skip any of them, and it is the mode that runs on the crons.
     rev = _score_rev(resume) if not new_only else ""
     cursor = None
+    ahead = set()
     if not new_only and analyze_deadline and not full:
         if (os.environ.get("SCORE_RESET_CURSOR") or "").strip().lower() in ("1", "true", "yes"):
             _save_cursor(rev, None)
         else:
             cursor = _load_cursor(rev)
     if cursor:
-        resumed = [u for u in todo_order if _skey(u) < cursor]
+        # ...and the rows that arrived after this cycle started go FIRST -- see _resume_order.
+        resumed, ahead = _resume_order(todo_order, cursor, unscored, _skey)
         # Empty means the previous run finished the tail. Fall through to the whole list rather
         # than score nothing: that is the start of the next cycle, not a completed one.
         if resumed:
             todo_order = resumed
             print("  resuming below %s (%d row(s) left in this cycle)."
-                  % ((cursor[0] or cursor[1] or "?"), len(todo_order)))
+                  % ((cursor[0] or cursor[1] or "?"), len(todo_order) - len(ahead)))
+            if ahead:
+                print("  taking %d newer row(s) with no current analysis first."
+                      % len(ahead))
         else:
             cursor = None
             _save_cursor(rev, None)
@@ -2791,6 +2822,10 @@ def main():
              "" if not analyze_deadline else " (%g min budget)" % analyze_min))
 
     scores, banked, last_key, unscored_left = {}, {}, None, 0
+    # Resuming: a chunk made only of `ahead` rows must bank the cursor it started from, not None
+    # -- _bank saves last_key, and None there would throw the cycle's progress away.
+    if ahead:
+        last_key = cursor
     stopped_at = len(todo_order)      # index we stopped at; the whole list unless the budget cuts in
     # The cursor must name the last row whose score actually REACHED the database, not the last
     # one analyzed. Those differ exactly when a flush fails, and taking the analyzed row there
@@ -2859,7 +2894,9 @@ def main():
         else:
             scores[u] = (0 if m["analyzed"].get("thin")
                          else core.score_pct(resume_low, m["analyzed"]))
-        last_key = _skey(u)
+        # The cursor tracks the CYCLE's walk down the corpus; an ahead row is not part of it.
+        if u not in ahead:
+            last_key = _skey(u)
         if len(scores) >= ANALYZE_CHUNK:
             if not _bank():
                 unscored_left, stopped_at = len(todo_order) - i - 1, i + 1
